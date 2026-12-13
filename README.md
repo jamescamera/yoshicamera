@@ -18,13 +18,18 @@ A project by [Yoshi Babaganoush](https://x.com/minted_i).
 
 ## The cameras
 
-Try all 41 cameras on the sample portrait before giving the browser camera
+Try all 46 cameras on the sample portrait before giving the browser camera
 access. Choose **Open camera** for a live view, or **Import** for a photo
 or video. **Adjust** opens the selected camera’s controls.
 
 | Camera | What it does |
 |---|---|
 | Gamut | Every colour, once |
+| [Trichrome](https://yoshicamera.com/#trichrome) | Three moments in one colour photograph |
+| [Rosette](https://yoshicamera.com/#rosette) | A kaleidoscope you can steer by dragging |
+| [Gravity](https://yoshicamera.com/#gravity) | Pull streaks of light through the shadows |
+| [Duplex](https://yoshicamera.com/#duplex) | A two-ink halftone print with adjustable registration |
+| [Booth](https://yoshicamera.com/#booth) | Four poses on a single contact sheet |
 | Ink | A fixed amount of ink |
 | Rain | Written in falling glyphs |
 | Mosaic | Assembled from emoji |
@@ -76,8 +81,8 @@ same file.
 
 - Tap a preview, flick through the strip or drag the ticks below it. A drag
   names each camera as you go and switches when you lift your finger.
-- Tap the camera name or **All 41** to search names and descriptions.
-  **Touch** finds cameras you can manipulate directly. **Sound** finds
+- Tap the camera name or **All 46** to search names and descriptions.
+  **New** shows the five latest cameras. **Touch** finds cameras you can manipulate directly. **Sound** finds
   the ones that respond to the microphone. Tap the star to pin the current
   camera, then choose **Pinned** to find it again.
 - Swipe the picture to switch cameras. On cameras that use drags for their
@@ -90,13 +95,28 @@ same file.
 
 The strip shows a common subject so you can compare different algorithms.
 The source is a generated British Shorthair portrait in `assets/studio.webp`.
-The 41 examples in `assets/cameras.webp` are actual Yoshi Camera renders.
-They occupy a seven-column grid indexed by camera ID in `samples`.
+The 41 previews in `assets/cameras.webp` and five in `assets/collection.webp`
+are actual Yoshi Camera renders indexed by camera ID.
 The full picker can also show your last frame from each camera.
 
 ---
 
+## Taking several exposures
+
+Try **Trichrome** with a stationary phone and Split at zero. Tap **Lock red**,
+move your subject, tap **Lock green**, move again and tap **Lock blue**.
+The background stays in colour and the moving subject splits into ghosts.
+In **Booth**, tap **Pose** four times to fill a contact sheet. You can also
+import a different photo for each exposure.
+
+The curved arrow undoes the last exposure. The white shutter saves the
+composition at any point, including any parts that are still live. Start over,
+Reset or switching to another camera clears the exposures.
+
 ## What else it does
+
+- **Camera links.** In **Adjust**, choose **Copy camera link** to share a
+  camera by name. The link leaves out your photos and settings.
 
 - **Stills and video.** The shutter saves a PNG. Recording saves MP4 where
   the browser supports it, falling back to WebM otherwise — pick a fixed
@@ -115,7 +135,8 @@ The full picker can also show your last frame from each camera.
 - **Dice.** `Dice` on the quick panel (or `Roll the dice` in **Adjust**) rolls every control on the current camera at once. Sliders land
   on a triangle centred on the middle of their range, so a roll is usually
   somewhere interesting and only sometimes at an extreme; every control in
-  the rack has been driven to both ends without breaking. `Reset` puts
+  the rack has been driven to both ends without breaking. **Undo** restores the
+  settings from just before your last roll. `Reset` puts
   the camera back.
 - **Pinned cameras.** Hold a tile in the launcher to pin it; pinned
   cameras come first, in the order you pinned them. The rail keeps the
@@ -137,16 +158,14 @@ The full picker can also show your last frame from each camera.
   GIFs and clips. It's off unless you turn it on, and every export goes
   through the one function that draws it, so there's nowhere else it can come
   back from.
-- **The shutter asks the camera for a photograph.** The preview deliberately
-  runs at 1.2 megapixels, because every camera pulls every frame through it
-  and a bigger feed costs frame rate — measured, not assumed: One Bit falls
-  from 60fps to 27 when the live track is raised to 1600×1200. So the
-  resolution goes where it costs one second instead of every frame. Gamut and
-  Stain develop from an `ImageCapture` still at the camera's own size, where
-  the browser has one (Chrome does, Safari doesn't) and where its shape
-  matches the preview's — otherwise the framing would stop matching what you
-  saw, and a sharper picture of the wrong thing is not an improvement. Either
-  way it falls back quietly to the live frame.
+- **Live photo quality.** The app requests a 1280 × 960 video feed.
+  For effects that can be drawn from a single frame, the shutter can use a
+  larger still from the browser when the framing matches. Otherwise, it
+  uses the live feed. The export keeps the viewfinder crop and is limited
+  by the source, device memory and the camera algorithm. For effects such
+  as Tide that build up trails, the app keeps more pixels as it draws the
+  preview and saves that moment directly. Hold also saves the frozen frame.
+  Framing guides stay out of exports.
 - **Extra white.** Exports a still as an Ultra HDR JPEG — an ordinary SDR
   image with a gain map appended, so HDR screens can drive the highlights
   past white. A mask overlay (`Show mask`) previews which pixels will burn.
@@ -434,10 +453,10 @@ handed to a second camera as though it were the lens. Both are chosen from
 **Adjust**, and a switch shows either camera's controls — its own
 settings, shared with that camera on its own rather than copied. Dice rolls
 the pair as well as the settings, which is the quickest way through the
-sixteen hundred combinations. A WebGL camera can go first but not second,
+1,980 combinations. A WebGL camera can go first but not second,
 because the second stage draws on the ordinary canvas the shutter saves.
 
-The other 40 cameras each implement their own transform the same way —
+The other 45 cameras each implement their own transform the same way —
 hand-written canvas/WebGL code reading the raw frame — rather than sharing
 one filter pipeline with different parameters.
 
@@ -469,7 +488,7 @@ clip reports correctly everywhere it's opened.
 **Is there depth estimation or segmentation in here?**
 
 No. No depth pass, no segmentation, no face detection, no model of any kind,
-in any of the 41 cameras. Stain looks like segmentation and isn't: your finger
+in any of the 46 cameras. Stain looks like segmentation and isn't: your finger
 does the choosing, and the camera only works out what "like that" means —
 the same colour, the same brightness, whatever is moving, or simply here. A
 tap is a perfectly good selection when the person tapping can see the picture,
@@ -513,7 +532,7 @@ readout says so when you do.
 
 ## Running it yourself
 
-The app runs directly from `index.html` and the two images under `assets/`.
+The app runs directly from `index.html` and the three images under `assets/`.
 There is no build step. Keep `sw.js`, `manifest.webmanifest` and the three
 icon files alongside it for installation and offline use.
 
@@ -529,7 +548,8 @@ Then visit `http://localhost:8000`.
 
 For the optional browser smoke test, install Python Playwright and its
 Chromium browser, then run `python3 tests/studio.py` from the project root.
-Set `CHROMIUM_BIN` to use an existing Chromium executable.
+Set `CHROMIUM_BIN` to use an existing Chromium executable. The tests use a
+synthetic video stream to check saved PNG dimensions on a small screen.
 
 ---
 
