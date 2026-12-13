@@ -154,7 +154,7 @@ def check_adjust(browser, url):
     page.goto(url + "#gamut")
     expect(page.locator("#qMix")).to_have_value("100")
     page.locator("#bSetup").tap()
-    expect(page.locator("#ctrls .on").first).to_have_text("Vivid")
+    expect(page.locator("#ctrls .on").first).to_have_text("Classic")
     # Use a small imported fixture to inspect every colour in the actual PNG.
     page.locator("#bClose").tap()
     page.set_input_files("#fPick", "icon-192.png")
@@ -186,7 +186,9 @@ def check_adjust(browser, url):
         assert distinct == 192*192, (name,distinct)
         chroma.append(spread)
     assert chroma[0] < chroma[1] < chroma[2], chroma
-    # Hold the next encoder callback until the instant print has appeared.
+    # Even the coarsest live grid must keep the original file dimensions.
+    page.get_by_label("Preview grid", exact=True).press("Home")
+    # Hold the encoder past the moment when the viewfinder should clear.
     page.evaluate("""() => {
         const original = HTMLCanvasElement.prototype.toBlob;
         HTMLCanvasElement.prototype.toBlob = function(cb, ...args) {
@@ -197,24 +199,26 @@ def check_adjust(browser, url):
     with page.expect_download() as downloaded:
         page.locator("#sheetShot").tap()
         page.wait_for_function("typeof window.releasePrint === 'function'")
-        # The print should emerge through the slot, including on rotation.
-        for w,h in [(390,844), (844,390), (320,568), (390,844)]:
-            page.set_viewport_size({"width":w, "height":h})
-            page.wait_for_function("""() => {
-                const rect = id => document.getElementById(id).getBoundingClientRect();
-                const paper = rect('proofPaper'), slot = rect('printer');
-                return paper.top > rect('viewer').top &&
-                    paper.width < slot.width*.84 &&
-                    Math.abs((paper.left+paper.right)-(slot.left+slot.right)) < 2 &&
-                    Math.abs(paper.bottom-slot.top-9) < 1;
-            }""", timeout=4000)
         expect(page.locator("#proofName")).to_have_text("Gamut")
         expect(page.locator("#proofText")).to_have_text("Developing")
+        page.wait_for_function("""() => {
+            const rect = id => document.getElementById(id).getBoundingClientRect();
+            const paper = rect('proofPaper'), slot = rect('printer');
+            return paper.top > rect('viewer').top &&
+                paper.width < slot.width*.84 &&
+                Math.abs((paper.left+paper.right)-(slot.left+slot.right)) < 2 &&
+                Math.abs(paper.bottom-slot.top-9) < 1;
+        }""", timeout=1800)
+        expect(page.locator("#proof")).to_be_hidden(timeout=1700)
+        expect(page.locator("#saveLamp")).to_be_visible()
+        page.set_viewport_size({"width":844, "height":390})
+        expect(page.locator("#saveLamp")).to_be_in_viewport()
+        page.set_viewport_size({"width":390, "height":844})
         page.evaluate("window.releasePrint()")
     data = downloaded.value.path().read_bytes()
     assert data.startswith(b"\x89PNG")
     assert struct.unpack(">II", data[16:24]) == (192,192)
-    expect(page.locator("#proofText")).to_have_text("Ready")
+    expect(page.locator("#saveLamp")).to_be_hidden()
     expect(page.locator("#proof")).to_be_hidden()
     page.get_by_label("Mix %", exact=True).press("ArrowLeft")
     page.locator("#bClose").tap()
@@ -232,11 +236,13 @@ def check_live_pixels(browser, url):
                                   user_agent="Mozilla/5.0 (Linux; Android 14) Chrome/130 Mobile",
                                   has_touch=True, device_scale_factor=3)
     page = context.new_page()
+    page.add_init_script("Object.defineProperty(navigator, 'deviceMemory', {value:8})")
     page.goto(url + "#onebit")
     expect(page.locator("#hName")).to_have_text("One Bit")
     page.evaluate("""() => {
         window.ImageCapture = undefined;
-        navigator.mediaDevices.getUserMedia = async () => {
+        navigator.mediaDevices.getUserMedia = async ({video}) => {
+            window.requestedWidth = video.width.ideal;
             const c = document.createElement('canvas');
             c.width = 1280;
             c.height = 960;
@@ -254,7 +260,8 @@ def check_live_pixels(browser, url):
     }""")
     page.locator("#bStart").tap()
     expect(page.locator("#source")).to_have_text("Live")
-    for camera in ("One Bit", "ASCII Deluxe", "Tide", "Melt", "Rush", "Mercury", "Rip"):
+    assert page.evaluate("window.requestedWidth") >= 1600
+    for camera in ("Gamut", "One Bit", "ASCII Deluxe", "Tide", "Melt", "Rush", "Mercury", "Rip"):
         page.locator("#rack").get_by_text(camera, exact=True).tap()
         with page.expect_download() as download:
             page.locator("#bShot").tap()
@@ -279,12 +286,27 @@ def check_live_pixels(browser, url):
     # A larger 4:3 photo should be used. A 16:9 photo would change the crop.
     page.evaluate("""() => {
         window.ImageCapture = class {
-            async takePhoto() {
+            async getPhotoCapabilities() {
+                return {imageWidth:{max:3264}, imageHeight:{max:2448}};
+            }
+            async takePhoto(opts) {
+                window.photoOptions = opts;
+                if (window.rejectOptions && opts) throw new Error("unsupported");
+                if (window.rejectOptions) {
+                    // Simulate a slow lens delivering just past the old timeout.
+                    await new Promise(resolve => setTimeout(resolve, 2700));
+                    return window.highResStill;
+                }
                 const c = document.createElement('canvas');
-                c.width = 2560;
+                c.width = window.stillWidth || 2560;
                 c.height = window.stillHeight;
-                c.getContext('2d').fillRect(0,0,c.width,c.height);
-                return new Promise(resolve => c.toBlob(resolve));
+                const x=c.getContext('2d');
+                x.fillRect(0,0,c.width,c.height);
+                x.fillStyle='white';
+                for(let i=0;i<c.width;i+=2) x.fillRect(i,0,1,32);
+                const blob = await new Promise(resolve => c.toBlob(resolve));
+                if (c.width === 3264) window.highResStill = blob;
+                return blob;
             }
         };
     }""")
@@ -299,6 +321,33 @@ def check_live_pixels(browser, url):
             assert 960 < h <= height, (w,h)
         else:
             assert h == 960, (w,h)
+    # Verify a detailed sensor shot survives the crop and the background sort.
+    page.goto(url + "#gamut")
+    page.evaluate("window.stillWidth = 3264; window.stillHeight = 2448")
+    with page.expect_download(timeout=30000) as download:
+        page.locator("#bShot").tap()
+    assert page.evaluate("window.photoOptions") == {"imageWidth":3264, "imageHeight":2448}
+    with download.value.path().open("rb") as png:
+        w, h = struct.unpack(">II", png.read(24)[16:24])
+    assert w*h > 3400000 and h == 2448, (w,h)
+    page.goto(url + "#melt")
+    page.evaluate("window.rejectOptions = true")
+    with page.expect_download() as download:
+        page.locator("#bShot").tap()
+    data = download.value.path().read_bytes()
+    size = struct.unpack(">II", data[16:24])
+    assert size == (w,h), (size,(w,h),page.locator("#toast").text_content())
+    # Melt leaves the upper edge untouched. At native size the two
+    # neighbouring columns should be black and white, never both grey.
+    assert page.evaluate("""async encoded => {
+        const image = new Image();
+        image.src = 'data:image/png;base64,' + encoded;
+        await image.decode();
+        const c = document.createElement('canvas').getContext('2d');
+        c.drawImage(image, 0, 0);
+        const pixels = c.getImageData(0,0,2,1).data;
+        return Math.abs(pixels[0]-pixels[4]) > 245;
+    }""", base64.b64encode(data).decode())
     context.close()
 
 

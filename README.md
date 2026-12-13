@@ -138,9 +138,9 @@ Reset or switching to another camera clears the exposures.
 - **Camera links.** In **Adjust → Info**, choose **Copy camera link** to share a
   camera by name. The link leaves out your photos and settings.
 
-- **Instant print.** On slower captures, a dated print slides out of the
-  slot below the viewfinder. The display changes from **Developing** to
-  **Ready** when encoding finishes. The paper and date only appear on screen.
+- **Instant print.** A dated print feeds out and develops, then clears the
+  finder after about a second. If the file needs longer, a small **Saving**
+  light stays in the slot. The paper and date only appear on screen.
   Quick saves skip the reveal. Reduced motion keeps the print still.
 - **Stills and video.** The shutter saves a PNG. Recording saves MP4 where
   the browser supports it, falling back to WebM otherwise — pick a fixed
@@ -182,14 +182,15 @@ Reset or switching to another camera clears the exposures.
   GIFs and clips. It's off unless you turn it on, and every export goes
   through the one function that draws it, so there's nowhere else it can come
   back from.
-- **Live photo quality.** The app requests a 1280 × 960 video feed.
-  For effects that can be drawn from a single frame, the shutter can use a
-  larger still from the browser when the framing matches. Otherwise, it
-  uses the live feed. The export keeps the viewfinder crop and is limited
-  by the source, device memory and the camera algorithm. For effects such
-  as Tide that build up trails, the app keeps more pixels as it draws the
-  preview and saves that moment directly. Hold also saves the frozen frame.
-  Framing guides stay out of exports.
+- **Live photo quality.** On supported cameras, Yoshi asks for the largest
+  reported still up to 32 MP and retries with the device defaults if needed.
+  If that fails, times out or changes the framing, Yoshi keeps the video
+  frame from the shutter tap. The preferred stream width is 1920 pixels,
+  2560 without a still API or 1600 on low-memory phones. The browser and
+  camera choose the actual stream. The export keeps the viewfinder crop.
+  Single-frame exports have processing budgets of 3.2 to 8.5 MP on phones
+  and up to 12 MP on desktop. Effects can have smaller internal limits.
+  Cameras that depend on motion, and Hold, save the rendered moment.
 - **Extra white.** Exports a still as an Ultra HDR JPEG — an ordinary SDR
   image with a gain map appended, so HDR screens can drive the highlights
   past white. A mask overlay (`Show mask`) previews which pixels will burn.
@@ -228,8 +229,8 @@ Four steps for Gamut, no machine learning anywhere:
 3. Those ranks are sorted.
 4. Rank *n* receives palette colour *n*.
 
-In **Adjust → Look**, choose **Classic** for the original full RGB cube,
-**Vivid** for richer colours (the default), or **Electric** for the
+In **Adjust → Look**, choose **Classic** (the default) for the original full RGB cube,
+**Vivid** for richer colours, or **Electric** for the
 strongest separation. The latter two sample small cubes near the outer
 faces of the RGB cube, in Hilbert order. Electric also includes colours
 with a large gap between their brightest and darkest channels. For very
@@ -238,8 +239,15 @@ large imports the selection widens to fit every pixel.
 Gamut remembers its own **Mix**. Keep it at 100% for pure palette colours.
 Lower it to bring the original photo back. The previous Fidelity setting
 is preserved as the inverse of Mix. **Smoothness** groups neighbouring
-colours before sorting. **Resolution** sets the pixel budget of the still,
-so changing the phone’s shape keeps the budget consistent.
+colours before sorting while preserving high-contrast edges. The default
+uses no extra dither. **Preview grid** controls the live texture without
+lowering still resolution, even when you roll the dice.
+
+In **Gamut → Adjust → Look → View → Plate**, the shutter saves a square
+4096 × 4096 Hilbert plate using all 16,777,216 RGB colours. Use plain PNG
+with Signature, Extra white and Rot the file off for exact colours.
+Camera view uses one distinct colour per pixel at full Mix. Full-size
+sorts run in a local worker where supported.
 
 Stain runs that same sort over part of a frame instead of all of it. Whatever
 the selection comes to, the palette is built to exactly that many colours and
