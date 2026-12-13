@@ -1,5 +1,5 @@
 /* Yoshi Camera offline shell. Only handle our own resources. */
-var CACHE = 'yoshi-v3';
+var CACHE = 'yoshi-v4';
 var CORE = ['./', './index.html', './manifest.webmanifest',
             './assets/studio.webp', './assets/cameras.webp', './assets/collection.webp',
             './icon-192.png', './icon-512.png', './icon-maskable.png'];

@@ -147,8 +147,8 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:17px;heigh
 #bShot:active{transform:scale(.91)}
 #bShot.gif{background-color:var(--lime);border-color:var(--lime)}
 #bShot.busy{animation:pulse .5s infinite}
-#scrim,#lscrim{position:fixed;inset:0;background:#0007;z-index:44;visibility:hidden;opacity:0;transition:opacity .2s}
-#scrim.on,#lscrim.on{opacity:1;visibility:visible}
+#lscrim{position:fixed;inset:0;background:#0007;z-index:44;visibility:hidden;opacity:0;transition:opacity .2s}
+#lscrim.on{opacity:1;visibility:visible}
 #sheet,#launch{position:fixed;z-index:46;inset:16px max(16px,env(safe-area-inset-right)) 16px auto;width:clamp(380px,39vw,540px);max-width:100vw;overflow:auto;overscroll-behavior:contain;background:var(--panel);border-radius:23px;padding:0 22px 24px;transform:translateX(115%);transition:transform .23s ease,opacity .18s;visibility:hidden}
 #sheet.on,#launch.on{visibility:visible;transform:none}
 #sheetTop,#launchTop{position:sticky;top:0;z-index:2;background:var(--panel);padding:14px 0;display:flex;justify-content:space-between;align-items:center}
@@ -294,6 +294,40 @@ select.pick{width:100%;margin-top:6px}
 @container(max-height:215px){
   #frame #series,#frame #compare{bottom:8px}
 }
+
+/* Adjust replaces the control deck, leaving the viewfinder at its shooting size. */
+.sheet-open #panel{visibility:hidden}
+#sheet{inset:var(--dock-y,0) 0 env(safe-area-inset-bottom) var(--dock-x,0);width:auto;max-height:none;overflow:hidden;padding:0;display:flex;flex-direction:column;border-radius:20px 20px 0 0;transition:none;border-top:1px solid var(--rule)}
+#sheet.side{right:var(--dock-right);bottom:var(--dock-bottom);border-radius:20px}
+#sheetTop,#sections{flex:none;padding:0 12px;gap:4px;display:flex;align-items:center}
+#sheetTop{height:56px}
+#camName{font-size:clamp(16px,5vw,20px);letter-spacing:-.7px;line-height:1.04;flex:1;min-width:0;overflow-wrap:anywhere}
+#ctlTools{display:flex;align-items:center}
+#sheetTop button{min-width:40px;height:42px;font-size:13px;font-weight:600;border-radius:12px}
+#sheetTop #bClose{background:none;color:var(--lime);padding:0 5px}
+#sheetTop #bReset{color:#d2d2d6;padding:0 6px}
+#sheetShot:before{content:'';border-radius:50%;width:26px;height:26px;background:#fff;outline:2px solid #fff;outline-offset:3px}
+body:has(#bShot.busy) #sheetShot{animation:pulse .5s infinite}
+#sections{border-bottom:1px solid var(--rule);gap:8px}
+#sections button{height:40px;flex:1;font-size:13px;color:var(--muted);font-weight:600;border-bottom:2px solid transparent}
+#sections button[aria-pressed=true]{color:var(--lime);border-color:currentColor}
+#options{flex:1;overflow:auto;overscroll-behavior:contain;padding:14px 16px 24px;scrollbar-width:thin;scrollbar-color:#555 transparent}
+#options #ctrls,#sourcePane #hw,#savePane .row,#sourcePane .field:first-child{margin-top:0}
+#options .grid2{gap:12px;grid-template-columns:minmax(0,1fr)}
+#options .seg{margin-top:6px;gap:5px}
+#options .seg button{padding:4px 8px;min-height:40px}
+#options input[type=range]{height:38px;touch-action:pan-y}
+#options input[type=range]::-webkit-slider-thumb{height:21px;width:21px;margin-top:-8.5px}
+#options .field>label{font-weight:600;font-size:13px}
+#options #camLine{font-weight:bold;font-size:16px;color:#fff}
+#options .note{font-size:14px}
+#options #hw:empty+.field,#options #hw:empty+.field .row{margin-top:0}
+@media(max-width:365px),(orientation:landscape) and (max-height:570px){
+  #sheetTop{padding:0 8px;gap:1px;height:50px}
+  #sheetTop button{min-width:36px;font-size:12px}
+  #camName{font-size:15px}
+  #options{padding:12px}
+}
 </style>
 </head>
 <body>
@@ -380,21 +414,32 @@ select.pick{width:100%;margin-top:6px}
 <video id="vid" playsinline autoplay muted></video>
 <input type="file" id="fPick" accept="image/*,video/*" hidden>
 
-<div id="scrim"></div>
-
-<div id="sheet" role="dialog" aria-modal="true" aria-label="Adjust camera" inert>
+<div id="sheet" role="region" aria-label="Adjust camera" inert>
   <div id="sheetTop">
     <h2 id="camName">—</h2>
-    <button id="bClose" data-icon="close" aria-label="Close settings"></button>
+    <div id="ctlTools">
+      <button id="bDice" data-icon="dice" aria-label="Roll the dice" title="Roll the dice"></button>
+      <button id="undoRoll" data-icon="reset" aria-label="Undo roll" title="Undo roll" hidden></button>
+      <button id="bReset">Reset</button>
+    </div>
+    <button id="sheetShot" aria-label="Save photo" title="Save photo"></button>
+    <button id="bClose" aria-label="Close settings">Done</button>
   </div>
-  <p id="camLine">—</p>
-  <div class="row" id="ctlTools">
-    <button class="b" id="bDice">Roll the dice</button>
-    <button class="b" id="bReset">Defaults</button>
-    <button class="b" id="undoRoll" hidden>Undo roll</button>
+  <div id="sections" role="group" aria-label="Settings sections">
+    <button aria-controls="lookPane" aria-pressed="true">Look</button>
+    <button aria-controls="sourcePane" aria-pressed="false">Source</button>
+    <button aria-controls="savePane" aria-pressed="false">Export</button>
+    <button aria-controls="infoPane" aria-pressed="false">Info</button>
   </div>
-  <div id="ctrls"></div>
-  <p class="seclabel">Source and sound</p>
+  <div id="options">
+  <section id="lookPane">
+    <div id="ctrls"></div>
+  </section>
+  <section id="sourcePane" hidden>
+  <div class="field" id="vidScrubField" style="display:none">
+    <label for="vidScrub">Video position <b id="vidScrubVal">0:00 / 0:00</b></label>
+    <input type="range" id="vidScrub" min="0" max="1000" value="0" step="1">
+  </div>
   <div id="hw"></div>
   <div class="field">
     <div class="row">
@@ -407,7 +452,10 @@ select.pick{width:100%;margin-top:6px}
       <button class="b" id="bSample">Use sample</button>
       <button class="b" id="bVidPlay" style="display:none">Pause video</button>
     </div>
-    <p class="seclabel">Capture and export</p>
+  </div>
+  </section>
+  <section id="savePane" hidden>
+  <div>
     <div class="row">
       <button class="b on" id="bFmt">MP4</button>
       <button class="b" id="bAspect">Screen</button>
@@ -425,10 +473,9 @@ select.pick{width:100%;margin-top:6px}
     <label for="rotAmt">File damage <b id="rotVal">45</b></label>
     <input type="range" id="rotAmt" min="1" max="100" value="45" step="1">
   </div>
-  <div class="field" id="vidScrubField" style="display:none">
-    <label for="vidScrub">Video position <b id="vidScrubVal">0:00 / 0:00</b></label>
-    <input type="range" id="vidScrub" min="0" max="1000" value="0" step="1">
-  </div>
+  </section>
+  <section id="infoPane" hidden>
+  <p id="camLine">—</p>
   <p class="note" id="camNote"></p>
   <div class="credit">
     <button class="b" id="copyCamera">Copy camera link</button>
@@ -437,6 +484,8 @@ select.pick{width:100%;margin-top:6px}
     <button hidden id="install">Add to home screen</button>
     <a href="https://x.com/minted_i">By Yoshi Babaganoush</a>
     <span>Your camera feed never leaves your device</span>
+  </div>
+  </section>
   </div>
 </div>
 
@@ -497,7 +546,6 @@ select.pick{width:100%;margin-top:6px}
   var errEl = document.getElementById('err');
   var flash = document.getElementById('flash');
   var sheet = document.getElementById('sheet');
-  var scrim = document.getElementById('scrim');
   var toastEl = document.getElementById('toast');
   var hName = document.getElementById('hName');
   var hSub  = document.getElementById('hSub');
@@ -1020,8 +1068,7 @@ select.pick{width:100%;margin-top:6px}
        Every colour is still spent exactly once. */
     var blurA=null, blurB=null;
     function clumpK(max){
-      if(v.clump<=0) return 1;
-      return 1+Math.round((v.clump/100)*(max-1));
+      return v.clump<=2?1:1+(v.clump-2)*(max-1)/98;
     }
     /* Push keys the sort off local contrast instead of the plain picture:
        subtract a wide blur and every small patch gets the run of the whole
@@ -1036,8 +1083,6 @@ select.pick{width:100%;margin-top:6px}
       var p=v.push/100, det=(base-wide[o+c])*(1+2*p);
       return base*(1-p) + p*(128+det);
     }
-    /* live view: shrink only, and read the key off the small copy —
-       one small readback per frame instead of a second full-size one */
     function softSmall(srcCan,w,h,k){
       if(k<=1) return null;
       var sw=Math.ceil(w/k), sh=Math.ceil(h/k);
@@ -1046,15 +1091,15 @@ select.pick{width:100%;margin-top:6px}
       blurA.x.imageSmoothingEnabled=true;
       blurA.x.clearRect(0,0,sw,sh);
       blurA.x.drawImage(srcCan,0,0,sw,sh);
-      return { d:blurA.x.getImageData(0,0,sw,sh).data, w:sw, h:sh };
+      return true;
     }
-    /* shutter: shrink then grow back, so the key is smooth, not blocky */
+    /* Interpolate the softened sort key for preview and export. */
     function softCopy(srcCan,w,h,k){
       if(k<=1) return null;
       var s=softSmall(srcCan,w,h,k);
       if(!s) return null;
       if(!blurB) blurB=mk();
-      blurB.c.width=w; blurB.c.height=h;
+      if(blurB.c.width!==w || blurB.c.height!==h){ blurB.c.width=w; blurB.c.height=h; }
       blurB.x.imageSmoothingEnabled=true;
       blurB.x.drawImage(blurA.c,0,0,w,h);
       return blurB.x.getImageData(0,0,w,h).data;
@@ -1067,7 +1112,7 @@ select.pick{width:100%;margin-top:6px}
     var LUTS={}, small=null, keys=null, outImg=null, pal=null, palOrdered=null, palN=0, gw=0, gh=0;
     var NS=64, noiseTile=null, noiseKind='';
     var plateCan=null, plateRot=0, PS=256;
-    var v={ order:'hilbert', dither:'blue', view:'camera', boil:'still',
+    var v={ colour:'vivid', order:'hilbert', dither:'blue', view:'camera', boil:'still',
             grain:340, fid:0, agit:18, clump:2, push:0 };
 
     function lutFor(mode){
@@ -1189,17 +1234,48 @@ select.pick{width:100%;margin-top:6px}
       }
       return order;
     }
-    function buildPalette(n){
-      var p=new Int32Array(n), i, st=16777216/n, pt;
-      for(i=0;i<n;i++){ pt=hPoint(Math.floor(i*st),8); p[i]=(pt[0]<<16)|(pt[1]<<8)|pt[2]; }
+    // A Hilbert prefix covers a whole 8 × 8 × 8 cube. Keep the outer
+    // cubes in curve order to favour saturated colour without clipping
+    // the final RGB values (which would create duplicate colours).
+    var colourBlocks={};
+    function gamutBlocks(look,n){
+      if(!look || look==='classic') return null;
+      var edge=look==='electric'?1:3;
+      for(;edge<16;edge++){
+        var tag=look+edge;
+        if(!colourBlocks[tag]){
+          var blocks=[];
+          for(var i=0;i<32768;i++){
+            var rgb=hPoint(i,5);
+            var lo=Math.min(rgb[0],rgb[1],rgb[2]),hi=Math.max(rgb[0],rgb[1],rgb[2]);
+            if(lo<edge || hi>=32-edge || (look==='electric' && hi-lo>=20)) blocks.push(i*512);
+          }
+          colourBlocks[tag]=new Int32Array(blocks);
+        }
+        // Widen the band on very large imports to guarantee a distinct
+        // colour per pixel. The full cube is the final fallback.
+        if(colourBlocks[tag].length*512>=n) return colourBlocks[tag];
+      }
+      return null;
+    }
+    function palettePoint(rank,n,blocks){
+      var pos=Math.floor(rank*((blocks?blocks.length*512:16777216)/n));
+      return hPoint(blocks?blocks[pos>>9]+(pos&511):pos,8);
+    }
+    function buildPalette(n,look){
+      var p=new Int32Array(n), blocks=gamutBlocks(look,n), pt;
+      for(var i=0;i<n;i++){
+        pt=palettePoint(i,n,blocks);
+        p[i]=(pt[0]<<16)|(pt[1]<<8)|pt[2];
+      }
       return p;
     }
     function orderPalette(p,mode){
       var n=p.length,i;
       if(mode==='hilbert') return p;
-      var idx=new Array(n), ks=new Float64Array(n), c;
-      for(i=0;i<n;i++){ c=p[i]; ks[i]=keyExact((c>>16)&255,(c>>8)&255,c&255,mode); idx[i]=i; }
-      idx.sort(function(a2,b2){ return ks[a2]-ks[b2]; });
+      var ks=new Int32Array(n), c;
+      for(i=0;i<n;i++){ c=p[i]; ks[i]=keyExact((c>>16)&255,(c>>8)&255,c&255,mode); }
+      var idx=radix(ks,n,8,3);
       var out=new Int32Array(n);
       for(i=0;i<n;i++) out[i]=p[idx[i]];
       return out;
@@ -1213,20 +1289,20 @@ select.pick{width:100%;margin-top:6px}
       small.c.width=gw; small.c.height=gh;
       outImg=small.x.createImageData(gw,gh);
       keys=new Int32Array(n);
-      pal=buildPalette(n);
+      pal=buildPalette(n,v.colour);
       palN=n;
       palOrdered=orderPalette(pal,v.order);
       lutFor(v.order);
       if(v.dither!=='off') tileFor(v.dither);
     }
-    function reorder(){ if(pal) palOrdered=orderPalette(pal,v.order); lutFor(v.order); }
+
 
     function drawPlate(){
       if(!plateCan) plateCan=mk(PS,PS);
       var n=PS*PS, img=plateCan.x.createImageData(PS,PS), d=img.data;
-      var k, xy, o, st=16777216/n, pt;
+      var k, xy, o, blocks=gamutBlocks(v.colour,n), pt;
       for(k=0;k<n;k++){
-        pt=hPoint(Math.floor(((k+plateRot)%n)*st),8);
+        pt=palettePoint((k+plateRot)%n,n,blocks);
         xy=d2xy(PS,k);
         o=(xy[1]*PS+xy[0])*4;
         d[o]=pt[0]; d[o+1]=pt[1]; d[o+2]=pt[2]; d[o+3]=255;
@@ -1245,10 +1321,17 @@ select.pick{width:100%;margin-top:6px}
       var btn=document.getElementById('bShot');
       btn.className='busy';
       toast('Developing…');
+      var settings=Object.assign({},v),aspect=H/Math.max(W,1);
+      var lens=stream, input=srcEl();
       setTimeout(function(){ fullFrame(function(){
+        var current=v;
         try{
-          var aspect=H/Math.max(W,1);
-          /* Grain sets how many pixels, not how many across. It used to set
+          if(lens!==stream || (!chainSrc && input!==srcEl())){
+            toast('Source changed. Please take another photo.');
+            return;
+          }
+          v=settings;
+          /* Resolution sets how many pixels, not how many across. It used to set
              the width and let the screen's shape supply the height, so the
              same setting developed a full plate on a tall phone and half of
              one on a square screen — unfold a folding phone and the
@@ -1261,12 +1344,12 @@ select.pick{width:100%;margin-top:6px}
           var lim=devCap();
           /* an imported file is developed at its own size, not at a size
              guessed from the screen — that is the whole point of feeding it
-             a real camera's picture. Grain still scales it, so the message in
+             a real camera's picture. Resolution still scales it, so the message in
              the catch below stays true and a huge frame stays recoverable. */
           if(PHOTO.on()){
-            var f=clamp(v.grain/340, 0.25, 1);
-            bw=Math.max(2,Math.round(PHOTO.w()*f));
-            bh=Math.max(2,Math.round(PHOTO.h()*f));
+            var fraction=clamp(v.grain/340, 0.25, 1);
+            bw=Math.max(2,Math.round(PHOTO.w()*fraction));
+            bh=Math.max(2,Math.round(PHOTO.h()*fraction));
             lim=PHOTO.cap();
           }
           var n=bw*bh, kk;
@@ -1297,8 +1380,8 @@ select.pick{width:100%;margin-top:6px}
           }
           ks=null; wide=null; dropSoft();
           var order=radix(bigKeys,n,8,3,coherentOrder(bw,bh));
-          var bigPal=orderPalette(buildPalette(n),mode);
-          var f=1-(1-v.fid/100)*quickMix/100, g2=1-f, rank, pp, cc;
+          var bigPal=orderPalette(buildPalette(n,v.colour),mode);
+          var f=v.fid/100, g2=1-f, rank, pp, cc;
           for(rank=0;rank<n;rank++){
             pp=order[rank]*4; cc=bigPal[rank];
             if(f<=0){ src[pp]=(cc>>16)&255; src[pp+1]=(cc>>8)&255; src[pp+2]=cc&255; }
@@ -1311,11 +1394,11 @@ select.pick{width:100%;margin-top:6px}
           }
           big.x.putImageData(img,0,0);
           shellFlash();
-          shellSaveCanvas(big.c, fileName('gamut','png'), commas(n)+' colours · saved');
+          shellSaveCanvas(big.c, fileName('gamut','png'), bw+'×'+bh+(f?' · blended':' · unique colours')+' · saved');
         } catch(e){ toast(PHOTO.on()
-            ? 'Not enough memory at that size — lower the grain and shoot again'
-            : 'Not enough memory — lower the grain'); }
-        btn.className='';
+            ? 'Not enough memory at that size — lower Resolution and shoot again'
+            : 'Not enough memory — lower Resolution'); }
+        finally { v=current; btn.className=''; }
       }); }, 60);
     }
 
@@ -1324,43 +1407,36 @@ select.pick{width:100%;margin-top:6px}
 
     reg({
       id:'gamut', name:'Gamut', line:'Every colour, once',
-      note:'A palette with exactly as many colours as there are pixels, every one spent, none twice. The shutter asks the camera for a full-size photograph and develops that — a second or two. Dither moves the sort order, not the output, so the rule still holds. Clump lets the sort listen to a softened copy of the picture, so neighbouring pixels take neighbouring colours instead of every speck of grain being ranked as if it were detail — turn it up in the dark, down for confetti. Local detail judges each pixel against its surroundings rather than against the whole frame, so a patch that was one flat colour gets the run of the entire palette. It is the same idea as HDR, pushed until it stops being reasonable.',
+      note:'Classic samples the full colour cube. Vivid favours its outer faces. Electric pushes bright colours further. At full Mix each pixel gets a different colour in the developed PNG. Lowering Mix brings the original photo back. Smoothness groups similar areas. Resolution controls the size of the developed photo. Plate shows the palette by itself.',
       v:v,
       ctrl:[
-        {t:'seg',k:'order',label:'Thread',opts:[['hilbert','Hilbert'],['luma','Luma'],['hue','Hue']]},
-        {t:'seg',k:'dither',label:'Dither',opts:[['blue','Blue'],['ordered','Ordered'],['white','White'],['off','Off']]},
-        {t:'seg',k:'view',label:'View',opts:[['camera','Camera'],['plate','Plate']]},
-        {t:'seg',k:'boil',label:'Noise',opts:[['still','Still'],['boil','Boil']]},
-        {t:'sld',k:'grain',label:'Grain',min:40,max:340,rebuild:true},
-        {t:'sld',k:'clump',label:'Clump',min:0,max:100},
+        {t:'seg',k:'colour',label:'Colour',rebuild:true,opts:[['classic','Classic'],['vivid','Vivid'],['electric','Electric']]},
+        {t:'sld',k:'clump',label:'Smoothness',min:0,max:100},
+        {t:'sld',k:'fid',label:'Original photo %',min:0,max:100},
         {t:'sld',k:'push',label:'Local detail',min:0,max:100},
-        {t:'sld',k:'agit',label:'Agitate',min:0,max:100},
-        {t:'sld',k:'fid',label:'Fidelity',min:0,max:100}
+        {t:'sld',k:'agit',label:'Noise amount',min:0,max:100},
+        {t:'sld',k:'grain',label:'Resolution',min:40,max:340,rebuild:true},
+        {t:'seg',k:'order',label:'Colour order',rebuild:true,opts:[['hilbert','Hilbert'],['luma','Luma'],['hue','Hue']]},
+        {t:'seg',k:'dither',label:'Dither',opts:[['blue','Blue'],['ordered','Ordered'],['white','White'],['off','Off']]},
+        {t:'seg',k:'boil',label:'Noise movement',opts:[['still','Still'],['boil','Boil']]},
+        {t:'seg',k:'view',label:'View',opts:[['camera','Camera'],['plate','Plate']]}
       ],
       init:build,
       size:build,
       shoot:function(){ if(v.view==='plate'){ shellFlash(); shellSaveCanvas(stage, fileName('gamut-plate','png'), 'Plate saved'); } else develop(); },
       frame:function(){
-        if(palOrdered && palOrdered.length!==palN) reorder();
         if(v.view==='plate'){ drawPlate(); return; }
         if(!grabInto(small,gw,gh)) return;
         var n=gw*gh, src=small.x.getImageData(0,0,gw,gh).data, L=lutFor(v.order), i, o;
         var wide=(v.push>0)?softCopy(small.c,gw,gh,pushK(16)):null;
-        var kk=clumpK(3), sm=softSmall(small.c,gw,gh,kk);
-        var sd=sm?sm.d:null, sw=sm?sm.w:0, sh=sm?sm.h:0;
+        var sd=softCopy(small.c,gw,gh,clumpK(3)) || src;
         var amt=ditherAmt();
         var nt=(amt>0)?tileFor(v.dither):null;
         var ox=(amt>0&&v.boil==='boil')?(Math.random()*NS)|0:0;
         var oy=(amt>0&&v.boil==='boil')?(Math.random()*NS)|0:0;
-        var x=0, y=0, r2, g2, b2, rq, gq, bq, sx, sy;
+        var x=0, y=0, r2, g2, b2, rq, gq, bq;
         for(i=0;i<n;i++){
-          if(sd){
-            sx=(x/kk)|0; sy=(y/kk)|0;
-            if(sx>=sw) sx=sw-1; if(sy>=sh) sy=sh-1;
-            o=(sy*sw+sx)*4; r2=sd[o]; g2=sd[o+1]; b2=sd[o+2];
-          } else {
-            o=i*4; r2=src[o]; g2=src[o+1]; b2=src[o+2];
-          }
+          o=i*4; r2=sd[o]; g2=sd[o+1]; b2=sd[o+2];
           if(wide){ o=i*4; r2=pushed(r2,wide,o,0); g2=pushed(g2,wide,o,1); b2=pushed(b2,wide,o,2); }
           if(amt>0){
             r2+=nt[((((y+oy)&63)<<6)|((x+ox)&63))]*amt;
@@ -1390,11 +1466,6 @@ select.pick{width:100%;margin-top:6px}
       }
     });
 
-    /* Thread changes need the palette resorted */
-    var _lastOrder=v.order;
-    setInterval(function(){
-      if(v.order!==_lastOrder){ _lastOrder=v.order; reorder(); lastEffectAt=0; }
-    }, 200);
   })();
 
   /* ---------------- INK — a fixed amount of ink ---------------- */
@@ -9272,15 +9343,16 @@ select.pick{width:100%;margin-top:6px}
           var b=document.createElement('button');
           b.className = ctlObj(c,spec)[spec.k]===o[0] ? 'b on' : 'b';
           b.textContent=o[1];
+          b.setAttribute('aria-pressed',String(b.classList.contains('on')));
           b.addEventListener('click', function(){
             var kids=seg.getElementsByTagName('button'), j;
-            for(j=0;j<kids.length;j++) kids[j].className='b';
+            for(j=0;j<kids.length;j++){ kids[j].className='b'; kids[j].setAttribute('aria-pressed','false'); }
+            b.setAttribute('aria-pressed','true');
             b.className='b on';
             ctlObj(c,spec)[spec.k]=o[0];
             var own=ctlCam(c,spec);
             if(spec.rebuild && own.size) own.size();
             if(spec.relayout) relayout(c);
-            glimpse();
             STORE.save();
           });
           seg.appendChild(b);
@@ -9305,37 +9377,38 @@ select.pick{width:100%;margin-top:6px}
           var own=ctlCam(c,spec);
           if(spec.rebuild && own.size) own.size();
           if(spec.relayout) relayout(c);
-          glimpse();
           STORE.save();
         });
         f.appendChild(sel);
       } else {
+        // The stored Fidelity value is the inverse of the visible Mix.
+        var blend=c.id==='gamut' && spec.k==='fid';
+        var label=blend?'Mix %':spec.label;
         var l=document.createElement('label');
-        l.appendChild(document.createTextNode(spec.label+' '));
+        l.appendChild(document.createTextNode(label+' '));
         var bb=document.createElement('b');
-        bb.textContent=ctlObj(c,spec)[spec.k];
+        bb.textContent=blend?100-c.v.fid:ctlObj(c,spec)[spec.k];
         l.appendChild(bb);
         f.appendChild(l);
         var s=document.createElement('input');
-        s.setAttribute('aria-label',spec.label);
+        s.setAttribute('aria-label',label);
         s.type='range'; s.min=spec.min; s.max=spec.max;
         if(spec.step) s.step=spec.step;
-        s.value=ctlObj(c,spec)[spec.k];
+        s.value=bb.textContent;
         sheetInputs[spec.k]={i:s,b:bb};
         var t=null;
         s.addEventListener('input', function(){
           if(spec.k===qOneKey){ qOne.value=s.value; qOneL.innerHTML=spec.label+' <b>'+s.value+'</b>'; }
-          ctlObj(c,spec)[spec.k]=parseInt(s.value,10);
-          bb.textContent=ctlObj(c,spec)[spec.k];
+          ctlObj(c,spec)[spec.k]=blend?100-s.valueAsNumber:parseInt(s.value,10);
+          bb.textContent=s.value;
+          if(blend) syncMix(c);
           STORE.save();
           var own=ctlCam(c,spec);
           if(spec.rebuild && own.size){
             if(t) cancelAnimationFrame(t);
-            t=requestAnimationFrame(function(){ own.size(); glimpse(); });
+            t=requestAnimationFrame(function(){ own.size(); lastEffectAt=0; });
           }
         });
-        s.addEventListener('touchstart', function(){ peek(true); }, false);
-        s.addEventListener('mousedown', function(){ peek(true); }, false);
         f.appendChild(s);
       }
       grid.appendChild(f);
@@ -9449,8 +9522,7 @@ select.pick{width:100%;margin-top:6px}
       return Math.sqrt(dx*dx+dy*dy);
     }
     document.addEventListener('touchstart', function(e){
-      if(e.target===frame && e.touches.length===2 && camCaps && camCaps.zoom && camCaps.zoom.max>camCaps.zoom.min &&
-         sheet.className!=='on'){
+      if(e.target===frame && e.touches.length===2 && camCaps && camCaps.zoom && camCaps.zoom.max>camCaps.zoom.min){
         pinching=true; d0=gap(e.touches); z0=zNow;
       }
     }, false);
@@ -9489,7 +9561,6 @@ select.pick{width:100%;margin-top:6px}
         setZoom(parseFloat(zi.value), 'sheet');
         zb.textContent=(Math.round(zi.value*10)/10)+'x';
       });
-      zi.addEventListener('touchstart', function(){ peek(true); }, false);
       zf.appendChild(zi);
       hwEl.appendChild(zf);
     }
@@ -9518,7 +9589,6 @@ select.pick{width:100%;margin-top:6px}
           HDR.v[sp.k]=parseFloat(ii.value)/sp.scale;
           bb.textContent=readout(sp);
         });
-        ii.addEventListener('touchstart', function(){ peek(true); }, false);
         f.appendChild(ii);
         hwEl.appendChild(f);
       });
@@ -9576,8 +9646,12 @@ select.pick{width:100%;margin-top:6px}
   (function(){
     var qm=document.getElementById('qMix'), qv=document.getElementById('qMixV');
     qm.addEventListener('input', function(){
-      quickMix=parseInt(qm.value,10);
-      qv.textContent=quickMix;
+      var amount=parseInt(qm.value,10);
+      if(CAMS[cur].id==='gamut'){
+        CAMS[cur].v.fid=100-amount;
+        sheetInputs.fid.i.value=sheetInputs.fid.b.textContent=amount;
+      }else quickMix=amount;
+      qv.textContent=amount;
       STORE.save();
     });
   })();
@@ -9608,9 +9682,15 @@ select.pick{width:100%;margin-top:6px}
   document.addEventListener('input',function(){ fillRanges(); lastEffectAt=0; });
   document.addEventListener('click',function(){ lastEffectAt=0; });
 
+  // Gamut owns its blend. Other cameras keep the shared quick setting.
+  function syncMix(c){
+    var amount=c.id==='gamut'?100-c.v.fid:quickMix;
+    byId('qMix').value=byId('qMixV').textContent=amount;
+  }
   function bindQuick(){
     var c=CAMS[cur], i, sp=null;
     for(i=0;i<c.ctrl.length;i++) if(c.ctrl[i].t==='sld'){ sp=c.ctrl[i]; break; }
+    syncMix(c);
     quickEl.className = !sp ? 'off' : '';
     byId('qMix').parentNode.hidden=!!c.gl;
     if(!sp){ qOneKey=null; return; }
@@ -9798,26 +9878,6 @@ select.pick{width:100%;margin-top:6px}
     st.addEventListener('click',function(){ openLauncher(true); });
   })();
 
-  var peekT=null;
-  function peek(on){
-    if(!sheet.classList.contains('on') || matchMedia('(min-width:1000px)').matches) return;
-    if(on){
-      if(peekT){ clearTimeout(peekT); peekT=null; }
-      sheet.style.opacity='.08'; scrim.style.opacity='0';
-    } else {
-      if(peekT) clearTimeout(peekT);
-      peekT=setTimeout(function(){ sheet.style.opacity=''; scrim.style.opacity=''; },260);
-    }
-  }
-  /* a tap changes something instantly, so show the result for a moment */
-  function glimpse(){
-    peek(true);
-    if(peekT) clearTimeout(peekT);
-    peekT=setTimeout(function(){ sheet.style.opacity=''; scrim.style.opacity=''; },620);
-  }
-  window.addEventListener('touchend', function(){ peek(false); }, false);
-  window.addEventListener('mouseup', function(){ peek(false); }, false);
-
   /* swipe the picture to change instrument */
   (function(){
     var x0=0,y0=0,t0=0,tracking=false;
@@ -9855,7 +9915,7 @@ select.pick{width:100%;margin-top:6px}
       byStamp=!!(e.timeStamp && e.timeStamp>0);
       x0=t.clientX; y0=t.clientY; t0=stampOf(e); tracking=true;
       dragCam=false;
-      edge=edgeBand(t.clientX);
+      edge=!sheet.classList.contains('on') && edgeBand(t.clientX);
       var c=CAMS[cur];
       if(c && c.touch && !edge){ var q=onStage(t); c.touch(q[0], q[1], 'down'); lastEffectAt=0; }
     }
@@ -9873,7 +9933,7 @@ select.pick{width:100%;margin-top:6px}
     function up(e){
       if(!tracking) return;
       tracking=false;
-      if(now()-lastSwitch < 600) return;
+      if(sheet.classList.contains('on') || now()-lastSwitch < 600) return;
       var t=e.changedTouches?e.changedTouches[0]:e;
       var dx=t.clientX-x0, dy=t.clientY-y0, dt=stampOf(e)-t0;
       // a deliberate flick still changes camera, even on a camera you can drag
@@ -9917,6 +9977,7 @@ select.pick{width:100%;margin-top:6px}
     frame.style.height=Math.max(2,Math.round(Math.min(h,w/ar)))+'px';
   }
   function expand(on){
+    if(on && sheet.classList.contains('on')) openSheet(false);
     expanded=on;
     document.body.classList.toggle('expanded',on);
     byId('expand').setAttribute('aria-pressed',String(on));
@@ -10243,7 +10304,7 @@ select.pick{width:100%;margin-top:6px}
   /* the plain picture, laid back over the effect */
   var quickMix=STORE.mix();
   function drawRaw(a){
-    if(a<=0 || !srcReady()) return;
+    if(a<=0 || !srcReady() || CAMS[cur].id==='gamut') return;
     var SW=stage.width, SH=stage.height;
     var vw=srcW(), vh=srcH();
     var vr=vw/vh, cr=SW/SH, ax=0, ay=0, aw=vw, ah=vh;
@@ -12110,21 +12171,52 @@ select.pick{width:100%;margin-top:6px}
   });
 
   /* ---------- sheet ---------- */
+  var lastPanelCamera=null;
+  function dockSheet(){
+    if(!sheet.classList.contains('on')) return;
+    var box=byId('viewer').getBoundingClientRect(), deck=byId('panel').getBoundingClientRect();
+    var side=deck.left>=box.right-1;
+    sheet.classList.toggle('side',side);
+    sheet.style.setProperty('--dock-y',Math.ceil(side?box.top:box.bottom+5)+'px');
+    sheet.style.setProperty('--dock-x',side?Math.floor((box.right+deck.left)/2)+'px':'0px');
+    sheet.style.setProperty('--dock-right',Math.max(0,innerWidth-deck.right-6)+'px');
+    sheet.style.setProperty('--dock-bottom',Math.max(0,innerHeight-box.bottom)+'px');
+  }
+  if(window.ResizeObserver){
+    var dockObserver=new ResizeObserver(dockSheet);
+    dockObserver.observe(byId('viewer'));
+    dockObserver.observe(byId('panel'));
+  }
+  window.addEventListener('resize',dockSheet);
+  function selectSection(button){
+    byId('sections').querySelectorAll('button').forEach(function(b){
+      b.setAttribute('aria-pressed',String(b===button));
+      byId(b.getAttribute('aria-controls')).hidden=b!==button;
+    });
+    byId('options').scrollTop=0;
+  }
+  byId('sections').onclick=function(e){
+    if(e.target.matches('button')) selectSection(e.target);
+  };
+  byId('sheetShot').onclick=function(){ byId('bShot').click(); };
   function openSheet(v2){
     sheet.inert=!v2;
-    byId('top').inert=byId('studio').inert=v2;
     sheet.className=v2?'on':'';
-    if(peekT) clearTimeout(peekT);
-    sheet.style.opacity=scrim.style.opacity='';
-    if(v2){ sheet.scrollTop=0; fillRanges(); }
-    byId(v2?'bClose':'bSetup').focus({preventScroll:true});
-    scrim.className=v2?'on':'';
+    if(v2){
+      dockSheet();
+      if(lastPanelCamera!==CAMS[cur].id){
+        selectSection(byId('sections').firstElementChild);
+        lastPanelCamera=CAMS[cur].id;
+      }
+      fillRanges();
+    }
     document.body.classList.toggle('sheet-open',!!v2);
+    byId(v2?'bClose':'bSetup').focus({preventScroll:true});
     document.getElementById('bSetup').className=v2?'tab on':'tab';
     document.getElementById('bSetup').setAttribute('aria-expanded',v2?'true':'false');
   }
   document.getElementById('bSetup').setAttribute('aria-expanded','false');
-  document.getElementById('bSetup').addEventListener('click', function(){ openSheet(sheet.className!=='on'); });
+  document.getElementById('bSetup').addEventListener('click', function(){ openSheet(!sheet.classList.contains('on')); });
   document.getElementById('bClose').addEventListener('click', function(){ openSheet(false); });
 
   /* ---------- dice ----------
@@ -12141,7 +12233,6 @@ select.pick{width:100%;margin-top:6px}
     if(c.prep) c.prep();
     buildControls();
     bindQuick();
-    glimpse();
     STORE.save();
   }
   function rollDice(){
@@ -12173,7 +12264,7 @@ select.pick{width:100%;margin-top:6px}
     showUndo(null);
     if(c.series){ c.series.clear(); syncSeries(); }
     if(c.resetPoint) c.resetPoint();
-    quickMix=100;
+    if(c.id!=='gamut') quickMix=100;
     byId('qMix').value=100;
     byId('qMixV').textContent=100;
     (c.ctrl||[]).forEach(function(sp){
@@ -12207,7 +12298,6 @@ select.pick{width:100%;margin-top:6px}
   }
   window.addEventListener('pagehide', stashNow);
   document.addEventListener('visibilitychange', function(){ if(document.hidden) stashNow(); });
-  scrim.addEventListener('click', function(){ openSheet(false); });
 
   document.getElementById('bHold').addEventListener('click', function(){
     held=!held;
@@ -12314,7 +12404,6 @@ select.pick{width:100%;margin-top:6px}
       if(!v) return;
       scrubbing=true;
       if(!v.paused) v.pause();   // dragging a moving target is no fun
-      peek(true);
     }
     vidScrub.addEventListener('touchstart', scrubStart, false);
     vidScrub.addEventListener('mousedown', scrubStart, false);

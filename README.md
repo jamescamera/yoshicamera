@@ -20,7 +20,11 @@ A project by [Yoshi Babaganoush](https://x.com/minted_i).
 
 Try all 46 cameras on the sample portrait before giving the browser camera
 access. Choose **Open camera** for a live view, or **Import** for a photo
-or video. **Adjust** opens the selected camera’s controls.
+or video. **Adjust** opens the controls beneath or beside the picture.
+The viewfinder keeps its framing and brightness. Use **Look** for effect
+controls, **Source** for the lens and sound, **Export** for file options
+and **Info** for instructions, links and preview storage. Press the small
+white shutter to take a photo while adjusting. **Done** returns to the strip.
 
 | Camera | What it does |
 |---|---|
@@ -115,7 +119,7 @@ Reset or switching to another camera clears the exposures.
 
 ## What else it does
 
-- **Camera links.** In **Adjust**, choose **Copy camera link** to share a
+- **Camera links.** In **Adjust → Info**, choose **Copy camera link** to share a
   camera by name. The link leaves out your photos and settings.
 
 - **Stills and video.** The shutter saves a PNG. Recording saves MP4 where
@@ -146,7 +150,7 @@ Reset or switching to another camera clears the exposures.
   room: noise raises Turf's fury, pours more Rain, and damages Bitrot's
   file further. The level is relative to the room — a slow floor follows
   its hum and a slowly falling peak its loudest moments — so a quiet room
-  and a loud one both use the whole range. `Reacts to sound` in **Adjust** turns it off without turning off the recorded sound.
+  and a loud one both use the whole range. `Reacts to sound` in **Adjust → Source** turns it off without turning off the recorded sound.
 - **It remembers.** The last camera, the mix, every setting you moved and
   the launcher's last frames come back next time — kept in the browser's
   own storage on the phone, and nowhere else. Only settings that differ
@@ -185,7 +189,7 @@ Reset or switching to another camera clears the exposures.
   a live feed, and recording from it carries the clip's own audio through
   to the export, not just the mic.
 - **Zoom, torch and focus.** Where the browser exposes them (Chrome on
-  Android), lens controls appear on the picture itself and in **Adjust**. iOS hands out none of these, by Apple's own design.
+  Android), lens controls appear on the picture itself and in **Adjust → Source**. iOS hands out none of these, by Apple's own design.
 - **Hold.** Freeze a frame, then tap the shutter to save exactly that
   preview. Tap **Held** to resume.
 - **Installable, and works offline.** It's a PWA — add it to your home
@@ -204,18 +208,18 @@ Four steps for Gamut, no machine learning anywhere:
 3. Those ranks are sorted.
 4. Rank *n* receives palette colour *n*.
 
-The palette is built by walking the same Hilbert curve through all
-16,777,216 possible colours and taking evenly spaced samples — so it's a
-bijection between pixels and colours, not an approximation. The whole thing
-runs in about 10 milliseconds a frame using a precomputed lookup table and a
-two-pass radix sort.
+In **Adjust → Look**, choose **Classic** for the original full RGB cube,
+**Vivid** for richer colours (the default), or **Electric** for the
+strongest separation. The latter two sample small cubes near the outer
+faces of the RGB cube, in Hilbert order. Electric also includes colours
+with a large gap between their brightest and darkest channels. For very
+large imports the selection widens to fit every pixel.
 
-Gamut's **Grain** sets how many pixels that plate has, not how many across.
-It used to set the width and let the screen's shape supply the height, which
-meant one setting developed a full plate on a tall phone and half of one on a
-square screen: unfold a folding phone and the photograph quietly got worse for
-no reason anyone could see. Fixing the area and dividing it by the shape makes
-the setting mean the same thing on any screen.
+Gamut remembers its own **Mix**. Keep it at 100% for pure palette colours.
+Lower it to bring the original photo back. The previous Fidelity setting
+is preserved as the inverse of Mix. **Smoothness** groups neighbouring
+colours before sorting. **Resolution** sets the pixel budget of the still,
+so changing the phone’s shape keeps the budget consistent.
 
 Stain runs that same sort over part of a frame instead of all of it. Whatever
 the selection comes to, the palette is built to exactly that many colours and
@@ -507,26 +511,18 @@ monotonic, so shading gradients survive as gradients.
 
 **Does Gamut really use every colour exactly once?**
 
-Yes, and it's been verified by histogramming the output: at a 900×1600
-still, 1,440,000 pixels produce 1,440,000 distinct colours, and the maximum
-number of times any single colour appears is 1.
+At 100% **Mix**, a developed Gamut PNG contains one distinct palette
+colour per pixel. A 192 × 192 test photo has 36,864 different colours
+in each of the three palettes. The RGB cube contains 16,777,216 colours,
+so the algorithm selects a subset for smaller images.
 
-Two honest caveats:
-
-- The palette is always the same size as the pixel count, spread evenly
-  through the full cube. A large still uses around 8–13% of all 16.7 million
-  colours, each exactly once. It is not "every colour that exists" unless
-  the image is 4096×4096.
-- **Video does not preserve this.** H.264 is lossy and subsamples chroma by
-  design. A recorded clip is a lossy record of frames that did hold true.
-  The PNG from the shutter is exact, because PNG is lossless.
+The guarantee applies to plain PNG photographs in Camera view.
+Blending the original, stamping a signature, holding a preview frame
+or using video, HDR or file damage can introduce repeats.
 
 **What does Dither do to the guarantee?**
 
-Nothing. The noise is applied to the sort key, never to the output — it
-changes which pixel receives a colour, not which colours exist. Verified at
-every setting. Raising **Fidelity** above zero *does* break it, and the
-readout says so when you do.
+Dither changes which pixel receives each colour. The palette stays intact.
 
 ---
 
@@ -556,13 +552,13 @@ synthetic video stream to check saved PNG dimensions on a small screen.
 ## Privacy
 
 Processing happens on your device. Camera access starts when you choose
-**Open camera**. **Adjust → Stop camera** returns to the sample. Imports
+**Open camera**. **Adjust → Source → Stop camera** returns to the sample. Imports
 also release the live lens. Exports download locally or go to a destination
 you choose through the system share sheet.
 
 Settings, pins and small previews from cameras you have used are stored
 locally in your browser. To clear the previews and prevent new ones from
-being saved, switch off **Remember previews** in **Adjust**. This leaves
+being saved, switch off **Remember previews** in **Adjust → Info**. This leaves
 your settings, pins and downloaded files intact.
 
 ---

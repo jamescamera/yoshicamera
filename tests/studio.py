@@ -78,6 +78,7 @@ def check_studio(browser, url):
     page.locator("#next").click()
     expect(page.locator("#qHold")).to_have_text("Hold")
     page.locator("#bSetup").click()
+    page.locator("[aria-controls=infoPane]").tap()
     page.locator("#remember").click()
     page.locator("#bClose").click()
     page.set_input_files("#fPick", "icon-192.png")
@@ -89,6 +90,80 @@ def check_studio(browser, url):
     expect(page.locator("#rack button")).to_have_count(46)
     assert page.evaluate("localStorage.getItem('yoshi.thumbs.v1')===null")
     assert page.evaluate("JSON.parse(localStorage.getItem('yoshi.state.v1')).pins.includes('vhs')")
+    assert not errors, errors
+    context.close()
+
+
+def check_adjust(browser, url):
+    context = browser.new_context(viewport={"width": 382, "height": 877}, has_touch=True)
+    page = context.new_page()
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.goto(url + "#onebit")
+    expect(page.locator("#hName")).to_have_text("One Bit")
+    before = page.locator("#stage").bounding_box()
+    page.locator("#bSetup").tap()
+    assert before == page.locator("#stage").bounding_box()
+    for w,h in [(320,568), (382,877), (844,390), (1366,865), (390,844)]:
+        page.set_viewport_size({"width":w, "height":h})
+        page.wait_for_function("""() => {
+            const box = id => document.getElementById(id).getBoundingClientRect();
+            const p = box('stage'), s = box('sheet');
+            return s.width > 240 && s.height > 180 &&
+              (p.bottom <= s.top || p.right <= s.left) &&
+              s.bottom <= innerHeight+1 && s.right <= innerWidth+1;
+        }""")
+    page.locator("#compare").hover()
+    page.mouse.down()
+    expect(page.locator("#original")).to_be_visible()
+    page.mouse.up()
+    for name in ("sourcePane", "savePane", "infoPane", "lookPane"):
+        page.locator("[aria-controls="+name+"]").tap()
+        expect(page.locator("#"+name)).to_be_visible()
+    page.locator("#ctrls input").first.press("ArrowRight")
+    expect(page.locator("#sheet")).to_have_css("opacity","1")
+    page.locator("#bClose").tap()
+    page.locator("#qMix").press("Home")
+    page.goto(url + "#gamut")
+    expect(page.locator("#qMix")).to_have_value("100")
+    page.locator("#bSetup").tap()
+    expect(page.locator("#ctrls .on").first).to_have_text("Vivid")
+    # Use a small imported fixture to inspect every colour in the actual PNG.
+    page.locator("#bClose").tap()
+    page.set_input_files("#fPick", "icon-192.png")
+    expect(page.locator("#source")).to_have_text("Photo")
+    page.locator("#bSetup").tap()
+    chroma = []
+    for name in ("Classic", "Vivid", "Electric"):
+        page.locator("#ctrls").get_by_text(name, exact=True).tap()
+        with page.expect_download() as download:
+            page.locator("#sheetShot").tap()
+        data = download.value.path().read_bytes()
+        assert data.startswith(b"\x89PNG")
+        distinct, spread = page.evaluate("""async encoded => {
+            const im = new Image();
+            im.src = 'data:image/png;base64,' + encoded;
+            await im.decode();
+            const canvas = document.createElement('canvas');
+            canvas.width = im.width;
+            canvas.height = im.height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(im,0,0);
+            const d = ctx.getImageData(0,0,im.width,im.height).data;
+            let total = 0;
+            for(let i=0;i<d.length;i+=4) {
+                total += Math.max(d[i],d[i+1],d[i+2])-Math.min(d[i],d[i+1],d[i+2]);
+            }
+            return [new Set(new Uint32Array(d.buffer)).size, total/(d.length/4)];
+        }""", base64.b64encode(data).decode())
+        assert distinct == 192*192, (name,distinct)
+        chroma.append(spread)
+    assert chroma[0] < chroma[1] < chroma[2], chroma
+    page.get_by_label("Mix %", exact=True).press("ArrowLeft")
+    page.locator("#bClose").tap()
+    expect(page.locator("#qMix")).to_have_value("99")
+    page.goto(url + "#onebit")
+    expect(page.locator("#qMix")).to_have_value("0")
     assert not errors, errors
     context.close()
 
@@ -176,6 +251,7 @@ if __name__ == "__main__":
         Thread(target=server.serve_forever, daemon=True).start()
         browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM_BIN"))
         check_studio(browser, "http://127.0.0.1:%s/" % server.server_port)
+        check_adjust(browser, "http://127.0.0.1:%s/" % server.server_port)
         check_live_pixels(browser, "http://127.0.0.1:%s/" % server.server_port)
         browser.close()
         server.shutdown()
