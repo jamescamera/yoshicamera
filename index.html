@@ -5,15 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0C0D10">
 <title>YOSHI CAMERA — one shutter, every camera</title>
-<meta name="description" content="Forty-one cameras that refuse to behave, on one shutter. Runs entirely in your browser — your camera feed never leaves your device.">
+<meta name="description" content="Forty-six cameras that refuse to behave, on one shutter. Runs entirely in your browser — your camera feed never leaves your device.">
 
 <meta property="og:type" content="website">
-<meta property="og:title" content="Yoshi Camera — forty-one cameras, one shutter">
-<meta property="og:description" content="Forty-one cameras that refuse to behave, on one shutter. Your camera feed never leaves your device.">
+<meta property="og:title" content="Yoshi Camera — forty-six cameras, one shutter">
+<meta property="og:description" content="Forty-six cameras that refuse to behave, on one shutter. Your camera feed never leaves your device.">
 <meta property="og:image" content="share.png">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Yoshi Camera — forty-one cameras, one shutter">
-<meta name="twitter:description" content="Forty-one cameras that refuse to behave, on one shutter.">
+<meta name="twitter:title" content="Yoshi Camera — forty-six cameras, one shutter">
+<meta name="twitter:description" content="Forty-six cameras that refuse to behave, on one shutter.">
 <meta name="twitter:image" content="share.png">
 <meta name="twitter:creator" content="@minted_i">
 
@@ -59,6 +59,7 @@ h1{display:flex;align-items:center;gap:10px;font-size:26px;letter-spacing:-1.45p
 #viewer{min-height:0;min-width:0;height:100%;position:relative;display:grid;place-items:center}
 #frame{position:absolute;overflow:hidden;border-radius:20px;touch-action:none;isolation:isolate;background:#060607}
 .stage,#flash{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+#guide{z-index:3}
 #maskv{z-index:3;opacity:0}
 #maskv.on{opacity:1}
 #original{z-index:4}
@@ -268,6 +269,31 @@ select.pick{width:100%;margin-top:6px}
 }
 @media(max-width:360px){#top #bStart{font-size:0;width:40px;gap:0}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+#quickUndo,#series{position:absolute;z-index:7;display:flex;align-items:center;gap:6px}
+#series{left:18px;bottom:18px}
+#quickUndo{left:50%;transform:translateX(-50%);top:18px}
+#series button,#quickUndo{height:42px;border-radius:26px;color:white;background:#101012df;backdrop-filter:blur(10px);padding:0 14px;font-size:13px;font-weight:600}
+#advance:before{content:'';height:10px;width:10px;border-radius:50%;background:var(--plate)}
+#series #retake{padding:0;width:42px}
+#quickUndo svg,#retake svg{width:17px}
+#filters [data-filter=fresh]:not([aria-pressed=true]){color:var(--lime)}
+#filters button{min-width:0}
+#frame{container-type:size}
+@media(max-width:800px){
+  #series{left:10px;bottom:10px}
+  #quickUndo{top:10px}
+  #series button,#quickUndo{height:38px;font-size:12px;padding:0 10px}
+  #series #retake{width:38px}
+  #filters button{padding:0 3px}
+}
+@container(max-width:345px){
+  #frame #compare{font-size:0;gap:0;padding:0;width:38px}
+  #frame #quickUndo{left:auto;right:58px;transform:none;padding:0 9px}
+}
+.expanded #series{bottom:calc(98px + env(safe-area-inset-bottom))}
+@container(max-height:215px){
+  #frame #series,#frame #compare{bottom:8px}
+}
 </style>
 </head>
 <body>
@@ -289,14 +315,20 @@ select.pick{width:100%;margin-top:6px}
     <div id="frame">
       <canvas id="stage" class="stage"></canvas>
       <canvas id="gl" class="stage"></canvas>
+      <canvas id="guide" class="stage" hidden></canvas>
       <canvas id="maskv" class="stage"></canvas>
       <canvas id="original" class="stage" hidden></canvas>
       <div id="flash"></div>
       <div id="lens" aria-label="Lens controls"></div>
       <span id="source">Sample</span>
       <span id="recDot" role="status"><i></i><span id="recTime">0:00</span></span>
+      <button id="quickUndo" data-icon="reset" title="Undo last dice roll" hidden>Undo</button>
       <button id="expand" data-icon="expand" title="Expand preview" aria-label="Expand preview" aria-pressed="false"></button>
       <span id="hSub"></span>
+      <div id="series" hidden>
+        <button id="advance" aria-live="polite"></button>
+        <button id="retake" data-icon="reset" title="Retake last exposure" aria-label="Retake last exposure"></button>
+      </div>
       <button id="compare" data-icon="compare" aria-label="Hold to compare with original" title="Hold to see original">Compare</button>
     </div>
     <div id="gate" hidden>
@@ -359,6 +391,7 @@ select.pick{width:100%;margin-top:6px}
   <div class="row" id="ctlTools">
     <button class="b" id="bDice">Roll the dice</button>
     <button class="b" id="bReset">Defaults</button>
+    <button class="b" id="undoRoll" hidden>Undo roll</button>
   </div>
   <div id="ctrls"></div>
   <p class="seclabel">Source and sound</p>
@@ -398,6 +431,7 @@ select.pick{width:100%;margin-top:6px}
   </div>
   <p class="note" id="camNote"></p>
   <div class="credit">
+    <button class="b" id="copyCamera">Copy camera link</button>
     <button class="b" id="remember">Remember previews</button>
     <p>Save small previews from your camera and files in this browser. Switch off to clear them.</p>
     <button hidden id="install">Add to home screen</button>
@@ -415,6 +449,7 @@ select.pick{width:100%;margin-top:6px}
   <input type="search" id="search" placeholder="Search cameras or effects" aria-label="Search cameras or effects" autocomplete="off">
   <div id="filters">
     <button data-filter="all" aria-pressed="true">All</button>
+    <button data-filter="fresh" aria-pressed="false">New</button>
     <button data-filter="pinned" aria-pressed="false">Pinned</button>
     <button data-filter="touch" aria-pressed="false">Touch</button>
     <button data-filter="ears" aria-pressed="false">Sound</button>
@@ -3722,7 +3757,7 @@ select.pick{width:100%;margin-top:6px}
       init:build,size:build,
       frame:function(){
         var SW=stage.width, SH=stage.height, stamp=now();
-        if(SLOW_DEVICE && stamp-lastDraw<(LOW_MEMORY?125:92)) return;
+        if(!developing && SLOW_DEVICE && stamp-lastDraw<(LOW_MEMORY?125:92)) return;
         lastDraw=stamp;
         if(paint.c.width!==SW || paint.c.height!==SH) build();
         var cell=densityCell(SW,SH), cols=Math.max(8,Math.ceil(SW/cell)+1), rows=Math.max(8,Math.ceil(SH/cell)+1);
@@ -3783,7 +3818,7 @@ select.pick{width:100%;margin-top:6px}
       init:build,size:build,
       touch:function(x,y){ targetX=x; targetY=y; },
       frame:function(){
-        var SW=stage.width, SH=stage.height, stamp=now(); if(SLOW_DEVICE && stamp-lastDraw<55) return; lastDraw=stamp; var cell=clamp(v.cell|0,4,18); if(boardW!==Math.max(24,Math.ceil(SW/cell)) || boardH!==Math.max(24,Math.ceil(SH/cell)) || !stateA) build(); if(!grabInto(src,boardW,boardH)) return;
+        var SW=stage.width, SH=stage.height, stamp=now(); if(!developing && SLOW_DEVICE && stamp-lastDraw<55) return; lastDraw=stamp; var cell=clamp(v.cell|0,4,18); if(boardW!==Math.max(24,Math.ceil(SW/cell)) || boardH!==Math.max(24,Math.ceil(SH/cell)) || !stateA) build(); if(!grabInto(src,boardW,boardH)) return;
         var data=src.x.getImageData(0,0,boardW,boardH).data, bg=v.palette==='petri'?'#081108':v.palette==='amber'?'#130C05':v.palette==='ice'?'#061018':'#06080D', glow=v.glow/100, density=v.density/100, mutate=v.mutate/100, decay=v.decay/100; var frameStep=1 + Math.round((100-v.speed)/24); accum=(accum+1)%frameStep; focusX += (targetX-focusX)*.12; focusY += (targetY-focusY)*.12;
         var i,j,idx,p,r,g,b,lum,left,right,up,down,edge,sat,motion,sig,col;
         for(j=0;j<boardH;j++) for(i=0;i<boardW;i++){
@@ -3841,7 +3876,7 @@ select.pick{width:100%;margin-top:6px}
       init:build, size:build,
       frame:function(){
         var stamp=now();
-        if(SLOW_DEVICE && stamp-lastDraw<58) return;
+        if(!developing && SLOW_DEVICE && stamp-lastDraw<58) return;
         lastDraw=stamp;
         if(!grabInto(src,FW,FH)) return;
         var img=src.x.getImageData(0,0,FW,FH), d=img.data;
@@ -3962,7 +3997,7 @@ select.pick{width:100%;margin-top:6px}
       touch:function(x,y){ targetX=clamp(x,.05,.95); targetY=clamp(y,.05,.95); },
       frame:function(){
         var stamp=now();
-        if(SLOW_DEVICE && stamp-lastDraw<62) return;
+        if(!developing && SLOW_DEVICE && stamp-lastDraw<62) return;
         lastDraw=stamp;
         if(!grabInto(src,FW,FH)) return;
         if(!held) pushHist();
@@ -4115,7 +4150,7 @@ select.pick{width:100%;margin-top:6px}
       init:build, size:build,
       frame:function(){
         var stamp=now();
-        if(SLOW_DEVICE && stamp-lastDraw<(LOW_MEMORY?46:32)) return;
+        if(!developing && SLOW_DEVICE && stamp-lastDraw<(LOW_MEMORY?46:32)) return;
         lastDraw=stamp;
         if(paint.c.width!==stage.width || paint.c.height!==stage.height) build();
         var SW=stage.width, SH=stage.height, live=(v.ground==='live');
@@ -4217,7 +4252,7 @@ select.pick{width:100%;margin-top:6px}
       init:build, size:build,
       frame:function(){
         var stamp=now();
-        if(SLOW_DEVICE && stamp-lastDraw<(LOW_MEMORY?116:86)) return;
+        if(!developing && SLOW_DEVICE && stamp-lastDraw<(LOW_MEMORY?116:86)) return;
         lastDraw=stamp;
         if(acc.c.width!==stage.width || acc.c.height!==stage.height) build();
         if(!grabInto(src,FW,FH)) return;
@@ -4729,7 +4764,7 @@ select.pick{width:100%;margin-top:6px}
       init:build, size:build,
       frame:function(){
         var stamp=now();
-        if(SLOW_DEVICE && stamp-lastDraw<52) return;
+        if(!developing && SLOW_DEVICE && stamp-lastDraw<52) return;
         lastDraw=stamp;
         sizeFor();
         if(!grabInto(src,RW,RH)) return;
@@ -7994,7 +8029,8 @@ select.pick{width:100%;margin-top:6px}
       shoot:function(){
         if(v.block!=='pick' || filled<2 || !shownN){
           shutterFlash();
-          saveStillCanvas(sourceCanvas(), fileName(null,'png'));
+          var surface=sourceCanvas();
+    saveStillCanvas(surface, fileName(null,'png'),surface.width+'×'+surface.height+' · photo saved');
           return;
         }
         var slot=ring[(head-shownPick+cap*2)%cap];
@@ -8375,7 +8411,7 @@ select.pick{width:100%;margin-top:6px}
       init:build, size:build,
       frame:function(){
         var stamp=now();
-        if(SLOW_DEVICE && stamp-lastDraw<(LOW_MEMORY?46:32)) return;
+        if(!developing && SLOW_DEVICE && stamp-lastDraw<(LOW_MEMORY?46:32)) return;
         lastDraw=stamp;
         var wantW=Math.max(16,Math.round(Math.max(24,Math.round(rows()))*(stage.width/Math.max(1,stage.height))));
         if(!A || gw!==wantW || Math.round(v.factions)!==NF) build();
@@ -8457,6 +8493,280 @@ select.pick{width:100%;margin-top:6px}
     });
   })();
 
+  /* Five cameras, one contact sheet. Use IDs so changing the strip order
+     doesn't change which preview belongs to which instrument. */
+  var additions=['trichrome','rosette','gravity','duplex','booth'];
+
+  // Limit per-frame readbacks and keep still exports larger than previews.
+  function workSize(limit){
+    var w=stage.width,h=stage.height;
+    var cap=(developing || (PHOTO.kind()==='image' && !chainSrc))?Math.max(limit,devCap()):limit;
+    var k=Math.min(1,Math.sqrt(cap/(w*h)));
+    return [Math.max(1,Math.round(w*k)),Math.max(1,Math.round(h*k))];
+  }
+  function showWork(surface){
+    ctx.save();
+    ctx.setTransform(1,0,0,1,0,0);
+    ctx.imageSmoothingEnabled=true;
+    ctx.drawImage(surface.c,0,0,stage.width,stage.height);
+    ctx.restore();
+  }
+  function fitSurface(surface,w,h){
+    if(surface.c.width!==w || surface.c.height!==h){
+      surface.c.width=w; surface.c.height=h;
+    }
+  }
+
+  /* Take several exposures before saving. Keep the negatives only while this
+     camera is selected. Changing the file lets a user combine separate photos.
+     Stack always uses the live version of both instruments. */
+  function exposures(labels){
+    var shots=[];
+    function clear(){ shots.length=0; }
+    function advance(){
+      if(shots.length===labels.length){ clear(); return; }
+      var k=Math.min(1,Math.sqrt((LOW_MEMORY?500000:1400000)/(srcW()*srcH())));
+      var w=Math.max(1,Math.round(srcW()*k)), h=Math.max(1,Math.round(srcH()*k));
+      var copy=mk(w,h);
+      if(grabInto(copy,w,h)) shots.push(copy.c);
+      shutterFlash();
+    }
+    function read(i,target,w,h){
+      var image=shots[i];
+      if(!image) return grabInto(target,w,h);
+      fitSurface(target,w,h);
+      var scale=Math.max(w/image.width,h/image.height);
+      target.x.drawImage(image,(w-image.width*scale)/2,(h-image.height*scale)/2,
+        image.width*scale,image.height*scale);
+      return true;
+    }
+    return {read:read,clear:clear,advance:advance,undo:function(){ shots.pop(); },
+            count:function(){ return shots.length; },
+            label:function(){ return labels[shots.length]||'Start over'; }};
+  }
+
+  /* TRICHROME — three plates exposed at different moments. */
+  (function(){
+    var v={split:22,axis:'across',paper:'colour'};
+    var source=mk(), plate=mk(), buffer=mk();
+    var series=exposures(['Lock red','Lock green','Lock blue']);
+    function render(){
+      var size=workSize(LOW_MEMORY?230000:650000), w=size[0],h=size[1];
+      if(!grabInto(source,w,h)) return;
+      var gap=Math.round(v.split*Math.min(w,h)/600);
+      var dx=v.axis==='down'?0:gap, dy=v.axis==='across'?0:gap;
+      var rgb=['#f00','#0f0','#00f'];
+      fitSurface(plate,w,h); fitSurface(buffer,w,h);
+      var g=buffer.x, p=plate.x;
+      g.save(); g.fillStyle='black'; g.fillRect(0,0,w,h);
+      g.globalCompositeOperation='lighter';
+      for(var i=0;i<3;i++){
+        p.save();
+        if(i<series.count()) series.read(i,plate,w,h);
+        else p.drawImage(source.c,0,0);
+        p.globalCompositeOperation='multiply';
+        p.fillStyle=rgb[i]; p.fillRect(0,0,w,h);
+        p.restore();
+        var x=(i-1)*dx, y=(i-1)*dy;
+        g.drawImage(plate.c,x-dx,y-dy,w+2*dx,h+2*dy);
+      }
+      g.restore();
+      if(v.paper==='negative'){
+        g.save(); g.globalCompositeOperation='difference'; g.fillStyle='white'; g.fillRect(0,0,w,h); g.restore();
+      }
+      showWork(buffer);
+      hSub.textContent=series.count()+' of 3 plates';
+    }
+    reg({id:'trichrome',name:'Trichrome',line:'Three moments in one colour photo',
+      note:'Lock red, change your pose, then lock green and blue. Still objects stay in register while movement leaves coloured ghosts. Try Split at zero with a steady phone, or import three different pictures. Use the white shutter to save. Start over clears the plates.',
+      series:series, v:v,init:function(){},frame:render,
+      ctrl:[{t:'sld',k:'split',label:'Split',min:0,max:100},
+            {t:'seg',k:'axis',label:'Registration',opts:[['across','Across'],['down','Down'],['diagonal','Diagonal']]},
+            {t:'seg',k:'paper',label:'Film',opts:[['colour','Positive'],['negative','Negative']]}]});
+  })();
+
+  /* BOOTH — the next pose stays live while the earlier ones stay put. */
+  (function(){
+    var series=exposures(['Pose 1 / 4','Pose 2 / 4','Pose 3 / 4','Pose 4 / 4']);
+    var v={border:24,stock:'ivory',crop:'punch',tone:'colour'};
+    var shot=mk(), crops=[[1,0.5,0.5],[1.68,0.42,0.4],[2.25,0.57,0.5],[1.22,0.5,0.47]];
+    function render(){
+      var w=stage.width,h=stage.height, pad=Math.round(Math.min(w,h)*v.border/1000);
+      var tw=Math.max(1,Math.floor((w-pad*3)/2)),th=Math.max(1,Math.floor((h-pad*3)/2));
+      var g=ctx;
+      g.save();
+      g.setTransform(1,0,0,1,0,0);
+      g.fillStyle={ivory:'#fff8e9',black:'#121213',pink:'#ff8fbc'}[v.stock];
+      g.fillRect(0,0,w,h);
+      g.imageSmoothingEnabled=true;
+      for(var i=0;i<4;i++){
+        var crop=crops[v.crop==='punch'?i:0];
+        var k=Math.min(crop[0],Math.sqrt(1500000/(tw*th)));
+        var sw=Math.max(1,Math.round(tw*k)), sh=Math.max(1,Math.round(th*k));
+        if(!series.read(i,shot,sw,sh)) continue;
+        var cw=sw/crop[0],ch=sh/crop[0];
+        g.drawImage(shot.c,(sw-cw)*crop[1],(sh-ch)*crop[2],cw,ch,
+          pad+(i%2)*(tw+pad),pad+(i>>1)*(th+pad),tw,th);
+      }
+      if(v.tone==='mono'){
+        g.globalCompositeOperation='saturation'; g.fillStyle='#777'; g.fillRect(0,0,w,h);
+      }
+      g.restore();
+      hSub.textContent=series.count()+' poses saved in this sheet';
+    }
+    reg({id:'booth',name:'Booth',line:'Four poses on one contact sheet',
+      note:'Tap Pose to freeze each square in turn. Change expressions, point somewhere else or import another photo between poses. Use Even for matching crops. The shutter saves the whole sheet, including any squares that are still live.',
+      series:series,v:v,init:function(){},frame:render,
+      ctrl:[{t:'sld',k:'border',label:'Border',min:0,max:85},
+            {t:'seg',k:'crop',label:'Framing',opts:[['punch','Close-ups'],['even','Even']]},
+            {t:'seg',k:'stock',label:'Paper',opts:[['ivory','Ivory'],['black','Black'],['pink','Pink']]},
+            {t:'seg',k:'tone',label:'Film',opts:[['colour','Colour'],['mono','Mono']]}]});
+  })();
+
+  /* ROSETTE — fold the polar angle, then reflect coordinates at the edges
+     of the source. Rebuild the map only when geometry changes. */
+  (function(){
+    var v={petals:6,zoom:90,angle:18,twist:12};
+    var cx=.46,cy=.29,src=mk(),out=mk(),map=null,key='',image;
+    function reflect(t,n){
+      t=Math.abs(Math.floor(t))%(2*n);
+      return t<n?t:2*n-1-t;
+    }
+    function build(w,h){
+      var n=w*h, unit=Math.PI/v.petals, rot=v.angle*Math.PI/180;
+      var s=Math.sin(rot),c=Math.cos(rot), scale=100/v.zoom;
+      var px=cx*w,py=cy*h;
+      map=new Uint32Array(n);
+      fitSurface(out,w,h); image=out.x.createImageData(w,h);
+      for(var y=0,i=0;y<h;y++) for(var x=0;x<w;x++,i++){
+        var dx=x-w/2,dy=y-h/2, r=Math.sqrt(dx*dx+dy*dy);
+        var a=Math.atan2(dy,dx)+v.twist*.025*r/Math.min(w,h);
+        a=Math.abs((a+Math.PI*6)%(2*unit)-unit);
+        var u=Math.cos(a)*r*scale, z=Math.sin(a)*r*scale;
+        map[i]=reflect(px+u*c-z*s,w)+w*reflect(py+u*s+z*c,h);
+      }
+    }
+    function render(){
+      var size=workSize(SLOW_DEVICE?200000:470000),w=size[0],h=size[1];
+      var tag=[w,h,v.petals,v.zoom,v.angle,v.twist,cx,cy].join('/');
+      if(tag!==key){ build(w,h); key=tag; }
+      if(!grabInto(src,w,h)) return;
+      var input=new Uint32Array(src.x.getImageData(0,0,w,h).data.buffer);
+      var output=new Uint32Array(image.data.buffer);
+      for(var i=0;i<map.length;i++) output[i]=input[map[i]];
+      out.x.putImageData(image,0,0); showWork(out);
+      hSub.textContent=v.petals+' petals · drag to sample';
+    }
+    reg({id:'rosette',name:'Rosette',line:'Drag to grow a kaleidoscope',
+      note:'The centre of the flower comes from the point under your finger. Drag slowly across an eye, a window or a bright edge. Twist turns the mirrors into a spiral. Reset restores the original sampling point.',
+      init:function(){},v:v,frame:render,touch:function(x,y){ cx=x;cy=y; },
+      resetPoint:function(){ cx=.46;cy=.29; },
+      ctrl:[{t:'sld',k:'petals',label:'Petals',min:2,max:16},
+            {t:'sld',k:'zoom',label:'Magnification',min:40,max:240},
+            {t:'sld',k:'angle',label:'Angle',min:-180,max:180},
+            {t:'sld',k:'twist',label:'Twist',min:-100,max:100}]});
+  })();
+
+  /* GRAVITY — sort intact pixels inside short runs, stopping at shadows.
+     Bucket offsets let us redistribute colours without per-column arrays. */
+  (function(){
+    var v={pull:52,floor:47,axis:'down',order:'light'};
+    var src=mk(), counts=new Uint32Array(64), bucket=new Uint8Array(0),temp=new Uint32Array(0);
+    var pivot=.5;
+    function render(){
+      var size=workSize(SLOW_DEVICE?200000:450000),w=size[0],h=size[1];
+      if(!grabInto(src,w,h)) return;
+      var im=src.x.getImageData(0,0,w,h), bytes=im.data,pixels=new Uint32Array(bytes.buffer);
+      var vert=v.axis==='down',len=vert?h:w,lines=vert?w:h,step=vert?w:1;
+      if(temp.length<len){ temp=new Uint32Array(len);bucket=new Uint8Array(len); }
+      var span=Math.max(2,Math.round(len*v.pull/100)), start=Math.floor(len*pivot);
+      for(var line=0;line<lines;line++){
+        var pos=0,base=vert?line:line*w;
+        while(pos<len){
+          var begin=pos, end=Math.min(len,pos+span);
+          if(pos<start) end=Math.min(end,start);
+          while(pos<end){
+            var off=(base+pos*step)*4;
+            var l=(bytes[off]*3+bytes[off+1]*6+bytes[off+2])*.1;
+            if(l<v.floor) break;
+            var b=v.order==='red'?bytes[off]>>2:l>>2;
+            if(begin<start) b=63-b;
+            bucket[pos]=b; counts[b]++; pos++;
+          }
+          if(pos-begin>1){
+            var total=0;
+            for(var k=0;k<64;k++){ var n=counts[k]; counts[k]=total;total+=n; }
+            for(var j=begin;j<pos;j++) temp[counts[bucket[j]]++]=pixels[base+j*step];
+            for(j=begin;j<pos;j++) pixels[base+j*step]=temp[j-begin];
+            counts.fill(0);
+          } else if(pos>begin) counts[bucket[begin]]=0;
+          if(pos<end) pos++;
+        }
+      }
+      src.x.putImageData(im,0,0);showWork(src);
+      hSub.textContent='Drag the split · '+Math.round(pivot*100)+'%';
+    }
+    reg({id:'gravity',name:'Gravity',line:'Pull the light through the shadows',
+      note:'A pixel sorting camera. Dark pixels act as dams. Brighter ones slide away from a dividing line you drag around the picture. Lower the threshold to let long streaks through, or sort by red to separate colours.',
+      init:function(){},v:v,frame:render,touch:function(x,y){pivot=v.axis==='down'?y:x;},
+      resetPoint:function(){pivot=.5;},
+      ctrl:[{t:'sld',k:'pull',label:'Pull',min:2,max:100},
+            {t:'sld',k:'floor',label:'Threshold',min:0,max:210},
+            {t:'seg',k:'axis',label:'Flow',opts:[['down','Vertical'],['across','Horizontal']]},
+            {t:'seg',k:'order',label:'Sort by',opts:[['light','Light'],['red','Red']]}]});
+  })();
+
+  /* DUPLEX — separate warm and cool values onto two rotated ink screens.
+     The second plate can slip out of register independently of the first. */
+  (function(){
+    var v={dots:62,slip:14,inks:'blue',press:54};
+    var src=mk();
+    var palettes={
+      blue:['#ff5136','#1738c6','#fff5dc'],
+      pop:['#ff2180','#008b93','#fff6ec'],
+      moss:['#f4af16','#124b3e','#fbf1db']
+    };
+    function print(g,w,h,angle,ink,index,spacing,shift,data){
+      var c=Math.cos(angle),s=Math.sin(angle),d=Math.ceil(Math.sqrt(w*w+h*h)/spacing)+2;
+      var sw=src.c.width,sh=src.c.height;
+      g.save();g.translate(w/2+shift,h/2-shift*.45);g.rotate(angle);g.fillStyle=ink;
+      g.beginPath();
+      for(var y=-d;y<=d;y+=2) for(var x=-d;x<=d;x+=2){
+        var px=x*spacing/2,py=y*spacing/2;
+        var u=((px*c-py*s)/w+.5)*sw, z=((px*s+py*c)/h+.5)*sh;
+        if(u<0 || z<0 || u>=sw || z>=sh) continue;
+        var i=((z|0)*sw+(u|0))*4;
+        var density=1-(data[i+(index?0:2)]*.8+data[i+1]*.2)/255;
+        var r=spacing*Math.sqrt(Math.max(0,density-.06))*(.33+v.press*.005);
+        if(r<.25) continue;
+        g.moveTo(px+r,py);g.arc(px,py,r,0,Math.PI*2);
+      }
+      g.fill();g.restore();
+    }
+    function render(){
+      var w=stage.width,h=stage.height,step=Math.min(w,h)/v.dots;
+      step=Math.max(step,Math.sqrt((w*w+h*h)/50000));
+      if(!grabInto(src,Math.max(1,Math.round(w/step)),Math.max(1,Math.round(h/step)))) return;
+      var data=src.x.getImageData(0,0,src.c.width,src.c.height).data;
+      var palette=palettes[v.inks],shift=v.slip*Math.min(w,h)/1700;
+      var g=ctx;
+      g.save();g.setTransform(1,0,0,1,0,0);
+      g.fillStyle=palette[2];g.fillRect(0,0,w,h);
+      g.globalCompositeOperation='multiply';
+      print(g,w,h,.26,palette[0],0,step,-shift,data);
+      print(g,w,h,-.52,palette[1],1,step,shift,data);
+      g.restore();
+      hSub.textContent='Two inks · '+v.dots+' dots across';
+    }
+    reg({id:'duplex',name:'Duplex',line:'A two-ink printing press',
+      note:'A halftone print in two passes. One screen reads warm shapes and the other cool ones. Slip moves the plates apart, so a fringe of bare paper appears beside the overprinted edge. Increase Pressure for denser ink.',
+      init:function(){},v:v,frame:render,
+      ctrl:[{t:'sld',k:'dots',label:'Dots',min:16,max:110},
+            {t:'seg',k:'inks',label:'Inks',opts:[['blue','Scarlet / Blue'],['pop','Pink / Teal'],['moss','Gold / Pine']]},
+            {t:'sld',k:'slip',label:'Slip',min:0,max:80},
+            {t:'sld',k:'press',label:'Pressure',min:10,max:95}]});
+  })();
+
   /* ---------------- STACK — any camera, through any other ----------------
      Two prototypes proved the idea: run one camera, then hand its finished
      picture to a second camera as though it were the lens. They were fixed
@@ -8529,7 +8839,8 @@ select.pick{width:100%;margin-top:6px}
       var c=CAMS.splice(k,1)[0]; CAMS.splice(to,0,c);
     }
     var order=[
-      'gamut','infinite','onebit','bluehell','ridge','ascii','shatter','prism','halo',
+      'gamut','trichrome','rosette','gravity','duplex','booth',
+      'infinite','onebit','bluehell','ridge','ascii','shatter','prism','halo',
       'interference','litho','ribbon','ink','facet','fold','joiner','mosaic','goober',
       'vhs','potato','lifeform','rain'
     ];
@@ -8726,10 +9037,85 @@ select.pick{width:100%;margin-top:6px}
     if(t&&t.tagName==='BUTTON') haptic(5);
   },true);
 
+  function syncSeries(){
+    var c=CAMS[cur], s=c.series;
+    byId('series').hidden=!s;
+    byId('hSub').hidden=!!s;
+    if(!s) return;
+    byId('advance').textContent=s.label();
+    byId('advance').style.setProperty('--plate',c.id==='booth'?'var(--lime)':
+      ['#ff6357','#78ed92','#69bcff','white'][s.count()]);
+    byId('retake').hidden=!s.count();
+  }
+  function changeSeries(action){
+    if(!ready || !srcReady() || !CAMS[cur].series || developing) return;
+    if(held) byId('bHold').click();
+    CAMS[cur].series[action]();
+    syncSeries();
+    refreshPreview();
+  }
+  byId('advance').onclick=function(){ changeSeries('advance'); };
+  byId('retake').onclick=function(){ changeSeries('undo'); };
+  function refreshPreview(){
+    lastEffectAt=0;
+    if(ready && srcReady() && !held){
+      CAMS[cur].frame();
+      if(!glActive()) drawRaw(1-quickMix/100);
+    }
+  }
+
+  // A camera link identifies an instrument only. No settings or source data.
+  function linkedCamera(){
+    var slug=location.hash.slice(1).toLowerCase();
+    return CAMS.findIndex(function(c){return c.id===slug;});
+  }
+  var linked=linkedCamera();
+  if(linked>=0) cur=linked;
+  window.addEventListener('hashchange',function(){
+    var i=linkedCamera();
+    if(i<0 || i===cur) return;
+    if(sheet.classList.contains('on')) openSheet(false);
+    if(launchEl.classList.contains('on')) openLauncher(false);
+    if(ready) activate(i,true); else cur=i;
+  });
+  byId('copyCamera').onclick=async function(){
+    var url=location.origin+location.pathname+'#'+CAMS[cur].id;
+    try{ await navigator.clipboard.writeText(url); toast('Camera link copied'); }
+    catch(e){ window.prompt('Copy camera link',url); }
+  };
+
+  // Keep the exact pre-roll values, including the active stage of a Stack.
+  // Never clone a camera or a frame, only its exposed settings.
+  var previousRoll=null;
+  function showUndo(snapshot){
+    previousRoll=snapshot;
+    byId('undoRoll').hidden=!snapshot;
+    byId('quickUndo').hidden=!snapshot;
+  }
+  function undoRoll(){
+    if(!previousRoll) return;
+    var c=CAMS[cur], snapshot=previousRoll;
+    showUndo(null);
+    snapshot.forEach(function(entry){ entry.obj[entry.key]=entry.value; });
+    if(c.size) c.size();
+    applySettings(c,[]);
+    lastEffectAt=0;
+    toast('Restored '+c.name);
+  }
+  byId('undoRoll').onclick=byId('quickUndo').onclick=undoRoll;
+
   function activate(i,quiet){
     i=(i+CAMS.length)%CAMS.length;
     if(CAMS[cur] && i!==cur) grabThumb(CAMS[cur].id);   // keep what is being left
+    if(i!==cur){
+      if(location.hash && linkedCamera()>=0){
+        try{ history.replaceState(null,'','#'+CAMS[i].id); }catch(e){}
+      }
+      if(CAMS[cur].series) CAMS[cur].series.clear();
+      showUndo(null);
+    }
     cur=i;
+    syncSeries();
     lastEffectAt=0;
     var c=CAMS[i];
     if(held) byId('bHold').click();
@@ -8760,7 +9146,7 @@ select.pick{width:100%;margin-top:6px}
     paintPips();
     fillRanges();
     STORE.save();
-    if(!quiet) toast(c.name +
+    if(!quiet && !c.series) toast(c.name +
       ((c.ears && EAR.on()) ? ' — listening' : '') +
       (c.touch ? ' — drag the picture; flick in from the side to move on'
                : ((PHOTO.on() && PHOTO.kind()==='image' && WANTS_MOTION[c.id]) ? ' — this one wants movement' : '')));
@@ -8774,6 +9160,14 @@ select.pick{width:100%;margin-top:6px}
   var samples=["gamut", "infinite", "ridge", "shatter", "halo", "onebit", "ascii", "prism", "bluehell", "interference", "litho", "ribbon", "ink", "facet", "fold", "joiner", "mosaic", "goober", "vhs", "potato", "lifeform", "rain", "veil", "fresco", "colony", "afterimage", "glass", "bokeh", "bitrot", "thread", "tide", "passes", "portal", "stain", "impasto", "wash", "stitch", "pareidolia", "loaf", "turf", "stack"];
   function example(c){
     var i=samples.indexOf(c.id), el=document.createElement('div');
+    var slot=additions.indexOf(c.id);
+    if(slot>=0){
+      el.className='preview';
+      el.style.backgroundImage="url('assets/collection.webp')";
+      el.style.backgroundSize='500% 100%';
+      el.style.backgroundPosition=slot*25+'% 0';
+      return el;
+    }
     el.className='preview';
     if(i<0) el.style.backgroundImage='none';
     else el.style.backgroundPosition=((i%7)*100/6)+'% '+(Math.floor(i/7)*20)+'%';
@@ -8810,7 +9204,7 @@ select.pick{width:100%;margin-top:6px}
     byId('subtitle').textContent=CAMS[cur].line;
     showPin();
   }
-  /* one tick per instrument. At forty-one they are three pixels apart, so
+  /* one tick per instrument. At forty-six they are three pixels apart, so
      the two either side of the current one are lifted as well — that is
      what makes a tick you are dragging towards visible before you reach it. */
   function paintPips(){
@@ -8824,7 +9218,7 @@ select.pick{width:100%;margin-top:6px}
   }
 
   /* ---------- thumbnails ----------
-     Forty-one live previews is not possible; forty-one remembered ones very
+     Forty-six live previews is not possible; forty-six remembered ones very
      nearly is. Each camera's last rendered frame is kept as it is left, so
      the launcher fills in with pictures of the actual room rather than
      stock. Unvisited cameras use the bundled contact sheet. */
@@ -9285,7 +9679,7 @@ select.pick{width:100%;margin-top:6px}
   })();
 
   /* ---------- the launcher ----------
-     A rack of forty-one is 3200px of horizontal scrolling four buttons at a
+     A rack of forty-six is 3200px of horizontal scrolling four buttons at a
      time, which is hunting rather than browsing. The same instruments as a
      grid are two screens of vertical scroll with a picture on every one. */
   var launchEl=document.getElementById('launch'), lscrim=document.getElementById('lscrim');
@@ -9299,7 +9693,8 @@ select.pick{width:100%;margin-top:6px}
     var query=search.value.trim().toLowerCase(), count=0;
     Array.from(launchGrid.children).forEach(function(tile){
       var c=CAMS[tile.dataset.index];
-      var match=filter==='all' || (filter==='pinned'?STORE.pinned(c.id):!!c[filter]);
+      var match=filter==='all' || (filter==='fresh'?additions.indexOf(c.id)>=0:
+        filter==='pinned'?STORE.pinned(c.id):!!c[filter]);
       tile.hidden=!match || !(c.name+' '+c.line+' '+c.note).toLowerCase().includes(query);
       if(!tile.hidden) count++;
     });
@@ -9462,7 +9857,7 @@ select.pick{width:100%;margin-top:6px}
       dragCam=false;
       edge=edgeBand(t.clientX);
       var c=CAMS[cur];
-      if(c && c.touch && !edge){ var q=onStage(t); c.touch(q[0], q[1], 'down'); }
+      if(c && c.touch && !edge){ var q=onStage(t); c.touch(q[0], q[1], 'down'); lastEffectAt=0; }
     }
     function move(e){
       if(!tracking) return;
@@ -9471,7 +9866,7 @@ select.pick{width:100%;margin-top:6px}
       if(edge){ if(e.preventDefault && e.cancelable) e.preventDefault(); return; }
       if(c && c.touch){
         dragCam=true;
-        var q=onStage(t); c.touch(q[0], q[1], 'move');
+        var q=onStage(t); c.touch(q[0], q[1], 'move'); lastEffectAt=0;
         if(e.preventDefault) e.preventDefault();
       }
     }
@@ -9572,6 +9967,12 @@ select.pick{width:100%;margin-top:6px}
     lastEffectAt=0;
     DPR=Math.min(window.devicePixelRatio||1, SLOW_DEVICE ? (LOW_MEMORY?1:1.12) : 2);
     W=stage.clientWidth; H=stage.clientHeight;
+    // Keep a useful render budget even on a small phone. Time-based cameras
+    // need the detail as the history accumulates, before the shutter fires.
+    var budget=LOW_MEMORY?380000:(SLOW_DEVICE?620000:920000);
+    var detail=Math.sqrt(budget/Math.max(1,W*H));
+    var sourceScale=Math.min(srcW()/W,srcH()/H);
+    DPR=Math.max(DPR,Math.min(detail,sourceScale,4));
     stage.width=Math.round(W*DPR/2)*2;
     stage.height=Math.round(H*DPR/2)*2;
     glCanvas.width=stage.width; glCanvas.height=stage.height;
@@ -9711,6 +10112,10 @@ select.pick{width:100%;margin-top:6px}
     gate.hidden=false;
   }
   function effectDelay(id){
+    // The five additions are deterministic for still files. Changes to
+    // controls, touch position, source or size invalidate lastEffectAt.
+    if(PHOTO.kind()==='image' && additions.indexOf(id)>=0 && lastEffectAt &&
+       !recording && !gifOn) return Infinity;
     if(sampleImage && !recording && !gifOn){
       // A still Gamut plate is deterministic. Render only when a control changes.
       if(id==='gamut' && CAMS[cur].v.boil==='still' && CAMS[cur].v.view==='camera' && lastEffectAt) return Infinity;
@@ -9770,7 +10175,7 @@ select.pick{width:100%;margin-top:6px}
         }
         if(gifOn){ try { gifGrab(stamp); } catch(e){} }
         try { paintMask(); } catch(e){}
-        if(!glActive()){ try { drawGuide(); } catch(e){} }
+        drawGuide();
       }
       if(recording){
         if(lastGoodFrame && stamp-lastGoodFrame > 2500){
@@ -9804,8 +10209,8 @@ select.pick{width:100%;margin-top:6px}
   var maskSmall=null, maskAt=0;
   function paintMask(){
     if(!HDR.showingMask()){
-      if(maskCan.className){
-        maskCan.className='';
+      if(maskCan.classList.contains('on')){
+        maskCan.classList.remove('on');
         maskCtx.clearRect(0,0,maskCan.width,maskCan.height);
       }
       return;
@@ -9832,7 +10237,7 @@ select.pick{width:100%;margin-top:6px}
     maskCtx.imageSmoothingEnabled=true;
     maskCtx.drawImage(maskSmall.c,0,0,mw,mh,0,0,maskCan.width,maskCan.height);
     maskCtx.globalCompositeOperation='source-over';
-    maskCan.className='on';
+    maskCan.classList.add('on');
   }
 
   /* the plain picture, laid back over the effect */
@@ -9860,9 +10265,17 @@ select.pick{width:100%;margin-top:6px}
     if(recAspect==='wide')   return 16/9;
     return (W&&H)?(W/H):(9/16);
   }
+  // Framing marks are UI only. Never burn them into a photo, clip or GIF.
+  var guide=byId('guide'),guideKey='';
   function drawGuide(){
-    if(recAspect==='screen' || PHOTO.on()) return;   // the letterbox is the frame
     var SW2=stage.width, SH2=stage.height;
+    var key=SW2+'x'+SH2+recAspect+PHOTO.on();
+    if(key===guideKey) return;
+    guideKey=key;
+    guide.hidden=recAspect==='screen' || PHOTO.on();
+    if(guide.hidden) return;
+    guide.width=SW2;guide.height=SH2;
+    var ctx=guide.getContext('2d');
     var ar=frameRatio(), cw, ch;
     if(SW2/SH2>ar){ ch=SH2; cw=SH2*ar; } else { cw=SW2; ch=SW2/ar; }
     var x=(SW2-cw)/2, y=(SH2-ch)/2;
@@ -10507,7 +10920,7 @@ select.pick{width:100%;margin-top:6px}
       photoCap.takePhoto()
         .then(function(b){ return createImageBitmap(b); })
         .then(function(bmp){
-          if(settled) return;
+          if(settled){ if(bmp.close) bmp.close(); return; }
           settled=true; clearTimeout(timer);
           var vw=srcW(), vh=srcH();
           var same = bmp && bmp.width && vw && vh &&
@@ -10847,7 +11260,8 @@ select.pick{width:100%;margin-top:6px}
     var c=CAMS[cur];
     if(c && c.shoot){ c.shoot(); return; }
     shutterFlash();
-    saveStillCanvas(sourceCanvas(), fileName(null,'png'));
+    var surface=sourceCanvas();
+    saveStillCanvas(surface, fileName(null,'png'),surface.width+'×'+surface.height+' · photo saved');
   }
 
   /* Cameras that build up over time need a run-up before they are worth
@@ -10919,8 +11333,58 @@ select.pick{width:100%;margin-top:6px}
       } catch(e3){}
       btn.className='';
       developing=false;
+      lastEffectAt=0;
       scheduleTick();
     }, 60);
+  }
+
+  // Only rebuild effects that can be reconstructed from one exposure.
+  // Motion history, paintings, held frames and recordings keep their actual
+  // pixels, so a still never replaces a trail with a newly empty buffer.
+  var singleExposure=['onebit','vhs','ascii','mosaic','facet','bluehell','prism',
+    'litho','bokeh','passes','trichrome','rosette','gravity','duplex','booth'];
+  function developLens(){
+    var c=CAMS[cur];
+    if(c.shoot || recording || singleExposure.indexOf(c.id)<0){ shotNow(); return; }
+    var lens=stream, button=byId('bShot'), ar=stage.width/stage.height;
+    var name=fileName(c.id,'png');
+    button.className='busy';
+    developing=true;
+    fullFrame(function(){
+      try{
+        if(!ready || stream!==lens || CAMS[cur]!==c || held || recording){
+          toast('Camera changed during capture. Please take another photo.');
+          return;
+        }
+        // Use the largest matching crop of the source within the memory
+        // budget. The dimensions of the controls no longer limit a still.
+        var scale=Math.min(srcW()/ar,srcH(),Math.sqrt(devCap()/ar));
+        var w=Math.round(scale*ar),h=Math.round(scale);
+        if(w<=stage.width || h<=stage.height){ shotNow(); return; }
+        var preview=stage, previewCtx=ctx, oldRatio=DPR;
+        var print=mk(w,h);
+        try{
+          stage=print.c; ctx=print.x;
+          // Physical pixels increase while the composition and CSS geometry stay put.
+          DPR=w/W;
+          c.init();
+          c.frame();
+          drawRaw(1-quickMix/100);
+        } finally {
+          stage=preview; ctx=previewCtx; DPR=oldRatio;
+          c.init();
+          lastEffectAt=0;
+        }
+        shutterFlash();
+        saveStillCanvas(print.c,name,w+'×'+h+' · photo saved');
+      } catch(e){
+        shutterFlash();
+        saveStillCanvas(stage,name,'Saved at preview size');
+      } finally {
+        developing=false;
+        button.className='';
+      }
+    });
   }
 
   /* A tap is a photograph and a hold is a GIF — the same button, told apart
@@ -10931,7 +11395,7 @@ select.pick{width:100%;margin-top:6px}
     var holdTimer=0, wasHold=false, down=false;
 
     function press(e){
-      if(down || gifBusy) return;
+      if(down || gifBusy || developing || btn.classList.contains('busy')) return;
       down=true; wasHold=false;
       holdTimer=setTimeout(function(){
         holdTimer=0;
@@ -10958,14 +11422,14 @@ select.pick{width:100%;margin-top:6px}
 
     btn.addEventListener('click', function(){
       if(wasHold){ wasHold=false; return; }   // that was a GIF, not a photograph
-      if(gifOn || gifBusy) return;
+      if(gifOn || gifBusy || developing || btn.classList.contains('busy')) return;
       if(held){
         shutterFlash();
         saveStillCanvas(sourceCanvas(),fileName(null,'png'),'Held frame saved');
         return;
       }
       if(PHOTO.on()){ developPhoto(); return; }
-      shotNow();
+      developLens();
     });
   })();
 
@@ -11683,6 +12147,10 @@ select.pick{width:100%;margin-top:6px}
   function rollDice(){
     var c=CAMS[cur], sized=[];
     if(!c.ctrl || !c.ctrl.length){ toast('Nothing on '+c.name+' to roll'); return; }
+    showUndo(c.ctrl.map(function(sp){
+      var obj=ctlObj(c,sp);
+      return {obj:obj,key:sp.k,value:obj[sp.k]};
+    }));
     c.ctrl.slice().forEach(function(sp){
       var obj=ctlObj(c,sp), own=ctlCam(c,sp), old=obj[sp.k], val=old;
       if(sp.t==='sld'){
@@ -11702,6 +12170,9 @@ select.pick{width:100%;margin-top:6px}
   }
   function resetCam(){
     var c=CAMS[cur], d=STORE.defaults(c), sized=[];
+    showUndo(null);
+    if(c.series){ c.series.clear(); syncSeries(); }
+    if(c.resetPoint) c.resetPoint();
     quickMix=100;
     byId('qMix').value=100;
     byId('qMixV').textContent=100;
@@ -11888,6 +12359,7 @@ select.pick{width:100%;margin-top:6px}
     byId('sample').onclick=byId('bSample').onclick=function(){
       if(recording || gifOn){ toast('Finish recording first'); return; }
       openSheet(false);
+      if(CAMS[cur].series){ CAMS[cur].series.clear(); syncSeries(); }
       if(stream){
         stopStream();
         stopMicForPage();

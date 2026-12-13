@@ -1,5 +1,7 @@
 """Run from the project root with Python Playwright and Chromium installed."""
+import base64
 import os
+import struct
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
@@ -17,13 +19,23 @@ def check_studio(browser, url):
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.goto(url)
-    page.wait_for_function("document.querySelectorAll('#rack button').length===41")
+    page.wait_for_function("document.querySelectorAll('#rack button').length===46")
     assert page.evaluate("document.getElementById('vid').srcObject === null")
     page.evaluate("navigator.serviceWorker.ready.then(() => true)")
     context.set_offline(True)
     page.reload()
-    expect(page.locator("#rack button")).to_have_count(41)
+    expect(page.locator("#rack button")).to_have_count(46)
     assert page.evaluate("fetch('assets/cameras.webp').then(r=>r.ok)")
+    assert page.evaluate("fetch('assets/collection.webp').then(r=>r.ok)")
+    page.goto(url + "#trichrome")
+    expect(page.locator("#advance")).to_have_text("Lock red")
+    page.locator("#advance").tap()
+    expect(page.locator("#advance")).to_have_text("Lock green")
+    page.locator("#retake").tap()
+    expect(page.locator("#advance")).to_have_text("Lock red")
+    page.locator("#qDice").tap()
+    page.locator("#quickUndo").tap()
+    expect(page.locator("#quickUndo")).to_be_hidden()
     context.set_offline(False)
 
     for w, h in [(320,568), (390,844), (844,390), (1366,865), (390,844)]:
@@ -43,6 +55,9 @@ def check_studio(browser, url):
     expect(page.locator("#source")).to_have_text("Sample")
     expect(page.locator("#bShot")).to_be_enabled()
     page.locator("#railGrid").tap()
+    page.locator("[data-filter=fresh]").tap()
+    expect(page.locator(".tile:visible")).to_have_count(5)
+    page.locator("[data-filter=all]").tap()
     page.fill("#search","VHS")
     expect(page.locator(".tile:visible")).to_have_count(1)
     page.locator(".tile:visible").tap()
@@ -71,10 +86,87 @@ def check_studio(browser, url):
         page.locator("#bShot").tap()
     assert download.value.path().read_bytes().startswith(b"\x89PNG")
     page.reload()
-    expect(page.locator("#rack button")).to_have_count(41)
+    expect(page.locator("#rack button")).to_have_count(46)
     assert page.evaluate("localStorage.getItem('yoshi.thumbs.v1')===null")
     assert page.evaluate("JSON.parse(localStorage.getItem('yoshi.state.v1')).pins.includes('vhs')")
     assert not errors, errors
+    context.close()
+
+
+def check_live_pixels(browser, url):
+    # Small phone viewport with a controlled 4:3 video feed. Exercise the
+    # fallback available even on browsers without a hardware still API.
+    context = browser.new_context(viewport={"width": 390, "height": 844},
+                                  user_agent="Mozilla/5.0 (Linux; Android 14) Chrome/130 Mobile",
+                                  has_touch=True, device_scale_factor=3)
+    page = context.new_page()
+    page.goto(url + "#onebit")
+    expect(page.locator("#hName")).to_have_text("One Bit")
+    page.evaluate("""() => {
+        window.ImageCapture = undefined;
+        navigator.mediaDevices.getUserMedia = async () => {
+            const c = document.createElement('canvas');
+            c.width = 1280;
+            c.height = 960;
+            const ctx = c.getContext('2d');
+            const paint = () => {
+                ctx.fillStyle = 'white';
+                ctx.fillRect(0,0,640,960);
+                ctx.fillStyle = 'black';
+                ctx.fillRect(640,0,640,960);
+            };
+            paint();
+            setInterval(paint, 80);
+            return c.captureStream(12);
+        };
+    }""")
+    page.locator("#bStart").tap()
+    expect(page.locator("#source")).to_have_text("Live")
+    for camera in ("One Bit", "ASCII Deluxe", "Tide"):
+        page.locator("#rack").get_by_text(camera, exact=True).tap()
+        with page.expect_download() as download:
+            page.locator("#bShot").tap()
+        data = download.value.path().read_bytes()
+        header = data[:24]
+        assert header.startswith(b"\x89PNG")
+        w, h = struct.unpack(">II", header[16:24])
+        if camera != "Tide":
+            assert max(w,h) <= 1280 and min(w,h) == 960, (w,h)
+            # A skipped preview frame must never produce a transparent still.
+            assert page.evaluate("""async encoded => {
+                const image = new Image();
+                image.src = 'data:image/png;base64,' + encoded;
+                await image.decode();
+                const ctx = document.createElement('canvas').getContext('2d');
+                ctx.drawImage(image, 0, 0, 1, 1);
+                return ctx.getImageData(0,0,1,1).data[3] > 0;
+            }""", base64.b64encode(data).decode())
+        else:
+            assert w * h >= 375000, (w,h)
+            assert [w,h] == page.locator("#stage").evaluate("c => [c.width,c.height]")
+    # A larger 4:3 photo should be used. A 16:9 photo would change the crop.
+    page.evaluate("""() => {
+        window.ImageCapture = class {
+            async takePhoto() {
+                const c = document.createElement('canvas');
+                c.width = 2560;
+                c.height = window.stillHeight;
+                c.getContext('2d').fillRect(0,0,c.width,c.height);
+                return new Promise(resolve => c.toBlob(resolve));
+            }
+        };
+    }""")
+    page.locator("#rack").get_by_text("One Bit", exact=True).tap()
+    for height in (1920, 1440):
+        page.evaluate("h => window.stillHeight = h", height)
+        with page.expect_download() as download:
+            page.locator("#bShot").tap()
+        with download.value.path().open("rb") as png:
+            w, h = struct.unpack(">II", png.read(24)[16:24])
+        if height == 1920:
+            assert 960 < h <= height, (w,h)
+        else:
+            assert h == 960, (w,h)
     context.close()
 
 
@@ -84,6 +176,7 @@ if __name__ == "__main__":
         Thread(target=server.serve_forever, daemon=True).start()
         browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM_BIN"))
         check_studio(browser, "http://127.0.0.1:%s/" % server.server_port)
+        check_live_pixels(browser, "http://127.0.0.1:%s/" % server.server_port)
         browser.close()
         server.shutdown()
         print("Studio smoke tests passed")
