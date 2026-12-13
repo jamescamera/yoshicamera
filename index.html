@@ -2,17 +2,17 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0C0D10">
 <title>YOSHI CAMERA — one shutter, every camera</title>
 <meta name="description" content="Forty-one cameras that refuse to behave, on one shutter. Runs entirely in your browser — your camera feed never leaves your device.">
 
 <meta property="og:type" content="website">
-<meta property="og:title" content="Yoshi Camera — thirty-one cameras, one shutter">
+<meta property="og:title" content="Yoshi Camera — forty-one cameras, one shutter">
 <meta property="og:description" content="Forty-one cameras that refuse to behave, on one shutter. Your camera feed never leaves your device.">
 <meta property="og:image" content="share.png">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Yoshi Camera — thirty-one cameras, one shutter">
+<meta name="twitter:title" content="Yoshi Camera — forty-one cameras, one shutter">
 <meta name="twitter:description" content="Forty-one cameras that refuse to behave, on one shutter.">
 <meta name="twitter:image" content="share.png">
 <meta name="twitter:creator" content="@minted_i">
@@ -26,740 +26,356 @@
 <link rel="icon" href="icon-192.png">
 
 <style>
-  :root{
-    --void:#0C0D10;
-    --card:#E7E4DB;
-    --ink:#1A1A17;
-    --ink-soft:#6a675d;
-    --accent:#C9A227;
-    --rule:rgba(26,26,23,.22);
-  }
-  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
-  html,body{height:100%;margin:0;background:var(--void);overflow:hidden;}
-  body{
-    font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;
-    color:var(--ink);-webkit-user-select:none;user-select:none;
-  }
-  canvas.stage{position:fixed;top:0;left:0;width:100%;height:100%;display:block;touch-action:none;z-index:2;}
-  /* the mask preview sits ON TOP of the picture rather than in it, so it can
-     never end up in a still, a GIF or a recording */
-  #maskv{z-index:3;opacity:0;pointer-events:none;transition:opacity .2s;}
-  #maskv.on{opacity:1;}
-  #gl{opacity:0;z-index:1;pointer-events:none;}
-  video{position:fixed;width:2px;height:2px;opacity:0;pointer-events:none;top:0;left:0;}
-
-  #hud{
-    position:fixed;top:0;left:0;right:0;z-index:30;
-    padding:calc(env(safe-area-inset-top,0px) + 12px) 15px 12px;
-    display:flex;justify-content:space-between;align-items:flex-start;gap:12px;
-    pointer-events:none;
-  }
-  #hud .stack{text-shadow:0 1px 6px rgba(0,0,0,.9);}
-  #hud .n{font-size:12px;font-weight:700;letter-spacing:.28em;text-transform:uppercase;color:#F0EDE3;margin:0 0 3px;}
-  #hud .sub{font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:rgba(240,237,227,.6);margin:0;}
-  #recDot{
-    display:none;align-items:center;gap:7px;flex:none;
-    font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:#F0EDE3;
-    background:rgba(12,13,16,.7);padding:5px 9px;border-radius:20px;
-  }
-  #recDot.on{display:flex;}
-  #recDot i{width:7px;height:7px;border-radius:50%;background:#E5484D;animation:pulse 1.1s infinite;}
-  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
-
-  /* pips showing where you are in the set */
-  #quick{
-    position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 154px);
-    z-index:33;padding:0 14px;pointer-events:none;
-  }
-  #quick.off{display:none;}
-  .qrow{display:flex;gap:12px;margin:0 0 8px;}
-  .qs{flex:1 1 0;pointer-events:auto;background:rgba(12,13,16,.5);padding:6px 10px 2px;}
-  .qs label{
-    display:flex;justify-content:space-between;font-size:8.5px;letter-spacing:.16em;
-    text-transform:uppercase;color:rgba(240,237,227,.78);margin-bottom:1px;
-  }
-  .qs label b{font-weight:400;color:#F0EDE3;font-variant-numeric:tabular-nums;}
-  .qs input[type=range]{height:22px;}
-  .qs input[type=range]::-webkit-slider-runnable-track{height:1px;background:rgba(240,237,227,.35);}
-  .qs input[type=range]::-webkit-slider-runnable-track{height:3px;background:rgba(240,237,227,.3);border-radius:3px;}
-  .qs input[type=range]::-webkit-slider-thumb{
-    -webkit-appearance:none;appearance:none;width:19px;height:19px;margin-top:-8px;
-    background:linear-gradient(to bottom,#FFFFFF,#B9B6AC);
-    border:1px solid rgba(0,0,0,.45);border-radius:50%;
-    box-shadow:0 2px 4px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.9);
-  }
-  .qs input[type=range]::-moz-range-track{height:1px;background:rgba(240,237,227,.35);}
-  .qs input[type=range]::-moz-range-thumb{
-    width:19px;height:19px;border-radius:50%;
-    background:linear-gradient(to bottom,#FFFFFF,#B9B6AC);
-    border:1px solid rgba(0,0,0,.45);box-shadow:0 2px 4px rgba(0,0,0,.55);}
-  .qchips{display:flex;gap:6px;justify-content:center;}
-  .qchips button{
-    pointer-events:auto;font:inherit;font-size:9px;letter-spacing:.13em;text-transform:uppercase;
-    color:#F0EDE3;cursor:pointer;padding:9px 13px;border-radius:20px;
-    background:linear-gradient(to bottom, rgba(58,60,66,.92), rgba(24,26,30,.92));
-    border:1px solid rgba(255,255,255,.16);
-    box-shadow:0 2px 5px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.13);
-    transition:transform .08s, background .14s;
-  }
-  .qchips button:active{transform:translateY(1px);
-    box-shadow:0 1px 2px rgba(0,0,0,.5), inset 0 2px 5px rgba(0,0,0,.45);}
-  .qchips button.on{
-    background:linear-gradient(to bottom, #E8C24E, var(--accent));
-    color:var(--void);border-color:rgba(0,0,0,.35);
-    box-shadow:0 2px 5px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.5);}
-
-  /* the lens itself, on the picture — only appears when the driver allows it */
-  #lens{
-    position:fixed;right:9px;top:50%;transform:translateY(-50%);
-    z-index:34;display:none;flex-direction:column;align-items:center;gap:7px;
-    pointer-events:none;
-  }
-  #lens.on{display:flex;}
-  #lens .zv{
-    font-size:9px;letter-spacing:.1em;color:#F0EDE3;font-variant-numeric:tabular-nums;
-    background:rgba(12,13,16,.62);padding:4px 7px;border-radius:11px;
-    border:1px solid rgba(255,255,255,.12);
-  }
-  #lens button{
-    pointer-events:auto;font:inherit;font-size:10.5px;letter-spacing:.01em;
-    color:#F0EDE3;cursor:pointer;width:42px;height:42px;border-radius:50%;
-    display:flex;align-items:center;justify-content:center;
-    background:linear-gradient(to bottom, rgba(58,60,66,.92), rgba(24,26,30,.92));
-    border:1px solid rgba(255,255,255,.16);
-    box-shadow:0 2px 5px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.13);
-    transition:transform .08s, background .14s;
-  }
-  #lens button:active{transform:scale(.94);}
-  #lens button.on{
-    background:linear-gradient(to bottom, #E8C24E, var(--accent));
-    color:var(--void);border-color:rgba(0,0,0,.35);
-    box-shadow:0 2px 5px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.5);
-  }
-  #lens button.tor{font-size:16px;margin-top:4px;}
-  @media (max-height:620px){ #lens button{width:36px;height:36px;font-size:9.5px;} }
-
-  #deck{
-    position:fixed;left:0;right:0;bottom:0;z-index:40;
-    padding:0 18px calc(env(safe-area-inset-bottom,0px) + 20px);
-    display:flex;align-items:center;justify-content:space-between;gap:14px;pointer-events:none;
-  }
-  #deck > *{pointer-events:auto;}
-  .tab{
-    font:inherit;font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;
-    background:var(--card);color:var(--ink);border:0;padding:11px 13px;cursor:pointer;min-width:74px;
-    box-shadow:0 4px 16px rgba(0,0,0,.55);
-  }
-  .tab.on{background:var(--accent);color:var(--void);}
-  #bShot{
-    width:72px;height:72px;border-radius:50%;flex:none;cursor:pointer;padding:0;
-    background:var(--card);border:3px solid rgba(12,13,16,.6);
-    box-shadow:0 5px 22px rgba(0,0,0,.6), inset 0 0 0 3px rgba(231,228,219,.95);
-    transition:transform .1s;
-  }
-  #bShot:active{transform:scale(.92);}
-  #bShot.busy{background:#9a978d;}
-  /* holding the shutter is a different act from pressing it, and has to look it */
-  #bShot.gif{
-    background:var(--accent);
-    box-shadow:0 5px 22px rgba(0,0,0,.6), inset 0 0 0 3px rgba(12,13,16,.35);
-    animation:gifPulse .9s ease-in-out infinite;
-  }
-  @keyframes gifPulse{0%,100%{transform:scale(1)}50%{transform:scale(.94)}}
-  #bRec{
-    width:52px;height:52px;border-radius:50%;flex:none;cursor:pointer;padding:0;position:relative;
-    background:rgba(12,13,16,.5);border:2px solid rgba(231,228,219,.9);transition:transform .1s;
-  }
-  #bRec:after{
-    content:"";position:absolute;left:50%;top:50%;width:20px;height:20px;margin:-10px 0 0 -10px;
-    border-radius:50%;background:#E5484D;transition:all .18s;
-  }
-  #bRec.on:after{width:17px;height:17px;margin:-8.5px 0 0 -8.5px;border-radius:3px;}
-  #bRec:active{transform:scale(.92);}
-
-  #scrim{
-    position:fixed;top:0;left:0;right:0;bottom:0;z-index:44;background:rgba(12,13,16,.12);
-    opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s;
-  }
-  #scrim.on{opacity:1;visibility:visible;}
-  #sheet{
-    position:fixed;left:0;right:0;bottom:0;z-index:46;max-height:42vh;overflow-y:auto;
-    -webkit-overflow-scrolling:touch;background:rgba(231,228,219,.9);
-    -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
-    padding:22px 16px calc(env(safe-area-inset-bottom,0px) + 18px);
-    transform:translateY(102%);transition:transform .3s cubic-bezier(.2,.8,.25,1), opacity .18s;
-    box-shadow:0 -10px 34px rgba(0,0,0,.6);
-  }
-  #sheet.on{transform:translateY(0);}
-  #sheet:before{
-    content:"";position:absolute;top:0;left:0;right:0;height:7px;
-    background:linear-gradient(to right,#C9A227 0 12%,#2E5FA3 12% 24%,#8C3B2E 24% 36%,
-      #3F6E4B 36% 48%,#7A5EA8 48% 60%,#B8791E 60% 72%,#2A2A28 72% 84%,#D8D5CC 84% 100%);
-    opacity:.8;
-  }
-
-  /* the rack of instruments */
-  #rack{display:flex;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding:2px 0 10px;margin:0 0 4px;}
-  #rack::-webkit-scrollbar{display:none;}
-  #rack button{
-    font:inherit;font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;flex:0 0 auto;
-    color:var(--ink);border:1px solid rgba(26,26,23,.28);border-radius:20px;padding:9px 13px;cursor:pointer;
-    background:linear-gradient(to bottom,#FFFDF7,#DFDBD0);
-    box-shadow:0 1px 2px rgba(26,26,23,.2), inset 0 1px 0 rgba(255,255,255,.9);
-  }
-  #rack button:active{transform:translateY(1px);}
-  #rack button.on{
-    background:linear-gradient(to bottom,#E8C24E,var(--accent));color:var(--void);
-    border-color:rgba(0,0,0,.3);}
-
-  .seclabel{font-size:9.5px;letter-spacing:.3em;text-transform:uppercase;color:var(--ink-soft);margin:14px 0 2px;}
-  #hw .qs{background:transparent;padding:0;}
-  #hw .qs label{color:var(--ink-soft);}
-  #hw .qs label b{color:var(--ink);}
-  #hw .qchips button{background:linear-gradient(to bottom,#FFFDF7,#DFDBD0);color:var(--ink);
-    border:1px solid rgba(26,26,23,.3);}
-  #hw .qchips button.on{background:linear-gradient(to bottom,#E8C24E,var(--accent));color:var(--void);}
-  #camName{font-size:15px;font-weight:700;letter-spacing:.03em;margin:8px 0 2px;}
-  #camLine{font-size:9.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--ink-soft);margin:0 0 4px;}
-  #ctlTools{margin:6px 0 2px;}
-  select.pick{
-    width:100%;font:inherit;font-size:12px;letter-spacing:.04em;color:var(--ink);
-    padding:9px 30px 9px 12px;border-radius:14px;border:1px solid rgba(26,26,23,.18);
-    -webkit-appearance:none;appearance:none;
-    background:linear-gradient(to bottom,#FFFDF7,#DFDBD0) no-repeat;
-    box-shadow:0 2px 5px rgba(26,26,23,.12),inset 0 1px 0 rgba(255,255,255,.7);
-    background-image:linear-gradient(45deg,transparent 50%,var(--ink) 50%),linear-gradient(135deg,var(--ink) 50%,transparent 50%),linear-gradient(to bottom,#FFFDF7,#DFDBD0);
-    background-position:calc(100% - 17px) 52%,calc(100% - 12px) 52%,0 0;
-    background-size:5px 5px,5px 5px,100% 100%;
-  }
-  .hr{height:1px;background:var(--rule);margin:12px 0 0;}
-
-  .row{display:flex;gap:5px;flex-wrap:wrap;}
-  button.b{
-    font:inherit;font-size:9.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--ink);
-    border:1px solid rgba(26,26,23,.3);border-radius:7px;padding:10px 6px;cursor:pointer;
-    flex:1 1 22%;min-width:0;
-    background:linear-gradient(to bottom,#FFFDF7,#DFDBD0);
-    box-shadow:0 1px 2px rgba(26,26,23,.22), inset 0 1px 0 rgba(255,255,255,.9);
-    transition:transform .08s, background .14s, color .14s;
-  }
-  button.b:active{transform:translateY(1px);
-    background:linear-gradient(to bottom,#D6D2C6,#E9E5DA);
-    box-shadow:inset 0 2px 4px rgba(26,26,23,.28);}
-  button.b.on{
-    background:linear-gradient(to bottom,#2E2E2A,#171714);color:var(--accent);
-    border-color:#12120F;
-    box-shadow:0 1px 2px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.14);}
-  button:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
-
-  .grid2{display:flex;flex-wrap:wrap;gap:0 18px;}
-  .field{margin:14px 0 0;flex:1 1 190px;}
-  .field > label{
-    display:flex;justify-content:space-between;align-items:baseline;font-size:9.5px;letter-spacing:.13em;
-    text-transform:uppercase;color:var(--ink-soft);margin-bottom:4px;
-  }
-  .field > label b{font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;}
-  .note{font-size:9px;letter-spacing:.09em;line-height:1.8;color:var(--ink-soft);margin:14px 0 0;text-transform:uppercase;}
-  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:18px;background:transparent;margin:0;display:block;}
-  input[type=range]::-webkit-slider-runnable-track{height:1px;background:var(--rule);}
-  input[type=range]::-webkit-slider-runnable-track{height:3px;background:rgba(26,26,23,.2);border-radius:3px;}
-  input[type=range]::-webkit-slider-thumb{
-    -webkit-appearance:none;appearance:none;width:22px;height:22px;margin-top:-10px;
-    background:linear-gradient(to bottom,#FFFDF7,#CFCBBF);
-    border:1px solid rgba(26,26,23,.42);border-radius:50%;
-    box-shadow:0 2px 4px rgba(26,26,23,.35), inset 0 1px 0 rgba(255,255,255,.95);
-  }
-  input[type=range]::-moz-range-track{height:1px;background:var(--rule);}
-  input[type=range]::-moz-range-thumb{
-    width:22px;height:22px;border-radius:50%;
-    background:linear-gradient(to bottom,#FFFDF7,#CFCBBF);
-    border:1px solid rgba(26,26,23,.42);
-    box-shadow:0 2px 4px rgba(26,26,23,.35);}
-  .seg{
-    display:flex;border:1px solid rgba(26,26,23,.28);border-radius:8px;overflow:hidden;
-    background:linear-gradient(to bottom,#D9D5C9,#EDE9DF);
-    box-shadow:inset 0 2px 4px rgba(26,26,23,.18);
-  }
-  .seg button{
-    border:0;border-right:1px solid rgba(26,26,23,.16);flex:1 1 0;padding:10px 3px;border-radius:0;
-    background:transparent;box-shadow:none;
-  }
-  .seg button:last-child{border-right:0;}
-  .seg button.on{
-    border-radius:0;
-    background:linear-gradient(to bottom,#2E2E2A,#171714);
-    box-shadow:0 1px 3px rgba(0,0,0,.35);}
-
-  .credit{
-    display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;margin:16px 0 0;padding-top:14px;
-    border-top:1px solid var(--rule);font-size:9px;letter-spacing:.13em;text-transform:uppercase;
-  }
-  .credit a{color:inherit;text-decoration:none;border-bottom:1px solid currentColor;opacity:.75;}
-  .credit span{opacity:.55;}
-
-  #gate{
-    position:fixed;top:0;left:0;right:0;bottom:0;z-index:60;background:var(--void);
-    display:flex;align-items:center;justify-content:center;padding:30px;
-  }
-  #gate .card{background:var(--card);padding:26px 26px 24px;max-width:340px;width:100%;position:relative;}
-  #gate .card:before{
-    content:"";position:absolute;top:0;left:0;right:0;height:7px;
-    background:linear-gradient(to right,#C9A227 0 12%,#2E5FA3 12% 24%,#8C3B2E 24% 36%,
-      #3F6E4B 36% 48%,#7A5EA8 48% 60%,#B8791E 60% 72%,#2A2A28 72% 84%,#D8D5CC 84% 100%);
-    opacity:.8;
-  }
-  #gate h1{font-size:15px;font-weight:700;letter-spacing:.34em;text-transform:uppercase;margin:14px 0 10px;}
-  #gate p{font-size:10px;line-height:1.9;letter-spacing:.09em;color:var(--ink-soft);margin:0 0 18px;text-transform:uppercase;}
-  #gate button{width:100%;flex:none;padding:12px;font-size:10px;border:1px solid var(--ink);}
-  #gate button.alt{margin-top:9px;border-color:var(--rule);color:var(--ink-soft);background:transparent;}
-  #err{margin-top:13px;font-size:10px;line-height:1.7;color:#B4472B;letter-spacing:.03em;text-transform:none;display:none;}
-
-  #flash{position:fixed;top:0;left:0;right:0;bottom:0;background:#fff;opacity:0;pointer-events:none;z-index:50;}
-  #hint{
-    position:fixed;left:0;right:0;top:50%;transform:translateY(-50%);z-index:43;
-    display:none;align-items:center;justify-content:center;gap:16px;pointer-events:none;
-  }
-  #hint.on{display:flex;animation:hintIn .4s ease-out;}
-  #hint .harrow{
-    font-size:30px;line-height:1;color:#F0EDE3;text-shadow:0 2px 10px rgba(0,0,0,.9);
-    animation:nudge 1.5s ease-in-out infinite;
-  }
-  #hint .harrow:last-child{animation-delay:.75s;}
-  #hint .hlabel{
-    font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:#F0EDE3;
-    background:rgba(12,13,16,.72);padding:11px 16px;border-radius:24px;
-    box-shadow:0 4px 18px rgba(0,0,0,.6);
-  }
-  @keyframes nudge{0%,100%{transform:translateX(0);opacity:.55}50%{transform:translateX(-7px);opacity:1}}
-  @keyframes hintIn{from{opacity:0}to{opacity:1}}
-  #toast{
-    position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 74px);transform:translateX(-50%);z-index:55;
-    background:rgba(12,13,16,.92);color:var(--card);font-size:9.5px;letter-spacing:.13em;
-    text-transform:uppercase;padding:9px 14px;opacity:0;transition:opacity .25s;pointer-events:none;
-    max-width:82%;text-align:center;
-  }
-  #toast.on{opacity:1;}
-
-  @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;}}
-  @media (min-width:760px){
-    #sheet{left:auto;right:20px;bottom:20px;width:440px;max-height:80vh;transform:translateY(120%);}
-    #sheet.on{transform:translateY(0);}
-  }
-
-  /* =====================================================================
-     LIQUID GLASS POLISH — deliberately CSS-first so the camera engines,
-     recording path and WebKit/Android safeguards remain untouched.
-     ===================================================================== */
-  :root{
-    --glass:rgba(244,242,236,.16);
-    --glass-strong:rgba(244,242,236,.28);
-    --glass-line:rgba(255,255,255,.36);
-    --glass-shadow:0 14px 38px rgba(0,0,0,.38), inset 0 1px 0 rgba(255,255,255,.24);
-    --accent-rgb:201,162,39;
-  }
-  html{color-scheme:dark;overscroll-behavior:none;}
-  body{-webkit-touch-callout:none;overscroll-behavior:none;background:#08090C;}
-  button,input{font:inherit;}
-  button{position:relative;isolation:isolate;}
-  button:disabled{opacity:.46;cursor:default;}
-
-  #hud{padding-left:max(15px,env(safe-area-inset-left,0px));padding-right:max(15px,env(safe-area-inset-right,0px));}
-  #hud .stack{
-    padding:8px 10px 7px;border-radius:17px;
-    background:linear-gradient(145deg,rgba(255,255,255,.14),rgba(18,19,24,.22));
-    border:1px solid rgba(255,255,255,.16);
-    box-shadow:0 5px 18px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.12);
-    -webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);
-  }
-  #recDot{
-    border:1px solid rgba(255,255,255,.18);
-    background:linear-gradient(145deg,rgba(255,255,255,.14),rgba(9,10,14,.48));
-    box-shadow:0 5px 18px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.14);
-    -webkit-backdrop-filter:blur(14px) saturate(1.35);backdrop-filter:blur(14px) saturate(1.35);
-  }
-
-  #quick{
-    left:max(10px,env(safe-area-inset-left,0px));right:max(10px,env(safe-area-inset-right,0px));
-    bottom:calc(env(safe-area-inset-bottom,0px) + 152px);
-    padding:10px 12px 9px;border:1px solid var(--glass-line);border-radius:25px;
-    background:linear-gradient(145deg,rgba(255,255,255,.18),rgba(15,16,21,.28));
-    box-shadow:var(--glass-shadow);
-    -webkit-backdrop-filter:blur(22px) saturate(1.55);backdrop-filter:blur(22px) saturate(1.55);
-    transition:opacity .22s,transform .28s cubic-bezier(.2,.8,.25,1);
-  }
-  .qrow{gap:16px;margin-bottom:7px;}
-  .qs{background:transparent;padding:1px 3px 0;}
-  .qs label{font-weight:600;text-shadow:0 1px 5px rgba(0,0,0,.6);}
-  .qchips{gap:6px;}
-  .qchips button{
-    min-height:38px;padding:8px 10px;border-radius:19px;white-space:nowrap;
-    background:linear-gradient(155deg,rgba(255,255,255,.18),rgba(16,17,22,.34));
-    border:1px solid rgba(255,255,255,.2);
-    box-shadow:0 4px 11px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.18);
-  }
-  .qchips button.on{
-    background:linear-gradient(155deg,rgba(var(--accent-rgb),.92),rgba(var(--accent-rgb),.58));
-    color:#fff;border-color:rgba(255,255,255,.3);
-    box-shadow:0 5px 14px rgba(0,0,0,.28),0 0 22px rgba(var(--accent-rgb),.22),inset 0 1px 0 rgba(255,255,255,.36);
-  }
-
-  /* ---------- the rail ----------
-     Forty-one dots needed 445px on a 390px screen, so they were squeezed to
-     nothing and sat in the dead band between the quick panel and the deck.
-     The same band now carries something that earns it: a scrubber you drag
-     to move through the rack, which is also the only way to change camera
-     on the nineteen instruments that want the picture for themselves. */
-  #rail{
-    position:fixed;z-index:34;
-    left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));
-    bottom:calc(env(safe-area-inset-bottom,0px) + 106px);
-    height:34px;display:flex;align-items:center;gap:8px;padding:0 10px;
-    border:1px solid var(--glass-line);border-radius:16px;
-    background:linear-gradient(145deg,rgba(255,255,255,.14),rgba(15,16,21,.26));
-    box-shadow:0 8px 22px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.18);
-    -webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);
-    transition:opacity .22s,transform .28s cubic-bezier(.2,.8,.25,1);
-    touch-action:none;
-  }
-  #railTicks{
-    position:relative;flex:1 1 auto;height:100%;display:flex;align-items:center;
-    justify-content:space-between;cursor:pointer;
-  }
-  #railTicks i{
-    flex:1 1 0;height:9px;margin:0 .5px;border-radius:2px;
-    background:rgba(240,237,227,.26);
-    transition:background .18s,height .18s,box-shadow .18s;
-  }
-  #railTicks i.on{
-    height:19px;background:rgb(var(--accent-rgb));
-    box-shadow:0 0 11px rgba(var(--accent-rgb),.75);
-  }
-  #railTicks i.near{background:rgba(240,237,227,.5);height:13px;}
-  #railGrid{
-    flex:0 0 auto;width:22px;height:22px;padding:0;border:0;border-radius:7px;cursor:pointer;
-    background:rgba(255,255,255,.12);
-    display:grid;grid-template-columns:1fr 1fr;gap:2.5px;place-content:center;
-  }
-  #railGrid i{width:5px;height:5px;border-radius:1.5px;background:rgba(240,237,227,.82);}
-  #railGrid:active{background:rgba(255,255,255,.26);}
-  body.sheet-open #rail, body.launch-open #rail{opacity:0;pointer-events:none;transform:translateY(8px);}
-
-  /* the name of whatever the finger is currently over, while scrubbing */
-  #railTag{
-    position:fixed;z-index:35;left:50%;transform:translateX(-50%) translateY(6px);
-    bottom:calc(env(safe-area-inset-bottom,0px) + 152px);
-    padding:7px 13px;border-radius:14px;opacity:0;pointer-events:none;
-    border:1px solid rgba(255,255,255,.2);
-    background:linear-gradient(145deg,rgba(255,255,255,.18),rgba(15,16,21,.44));
-    -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
-    box-shadow:0 8px 22px rgba(0,0,0,.4);
-    transition:opacity .16s,transform .16s;
-    white-space:nowrap;
-  }
-  #railTag.on{opacity:1;transform:translateX(-50%) translateY(0);}
-  #railTag b{font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:#F4F2EC;}
-  #railTag span{font-size:10px;letter-spacing:.14em;color:rgba(244,242,236,.6);margin-left:8px;}
-
-  /* ---------- the launcher ---------- */
-  #lscrim{
-    position:fixed;inset:0;z-index:47;background:rgba(4,5,8,.55);
-    -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);
-    opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s;
-  }
-  #lscrim.on{opacity:1;visibility:visible;}
-  #launch{
-    position:fixed;z-index:48;
-    left:max(8px,env(safe-area-inset-left,0px));right:max(8px,env(safe-area-inset-right,0px));
-    bottom:8px;top:max(8px,calc(env(safe-area-inset-top,0px) + 8px));
-    border-radius:29px;overflow:hidden;display:flex;flex-direction:column;
-    background:linear-gradient(150deg,rgba(250,248,242,.72),rgba(219,216,210,.56));
-    border:1px solid rgba(255,255,255,.66);
-    -webkit-backdrop-filter:blur(25px) saturate(1.52);backdrop-filter:blur(25px) saturate(1.52);
-    box-shadow:0 18px 55px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.64);
-    transform:translateY(102%);opacity:0;
-    transition:transform .32s cubic-bezier(.2,.8,.25,1),opacity .2s;
-  }
-  #launch.on{transform:translateY(0);opacity:1;}
-  #launchTop{
-    flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;
-    padding:16px 16px 10px;
-  }
-  #launchN{
-    flex:1 1 auto;margin:0;font-size:10px;letter-spacing:.3em;text-transform:uppercase;
-    color:var(--ink-soft);
-  }
-  #launchTop .b{flex:0 0 auto;}
-  /* the launcher is the topmost surface: a toast must not land on its
-     close button */
-  body.launch-open #toast{display:none;}
-  #launchGrid{
-    flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;
-    display:grid;grid-template-columns:repeat(3,1fr);gap:9px;
-    /* both of these are load-bearing: without them the grid has a definite
-       height from the flex column and fits its fourteen rows into it, so
-       every tile is crushed to a third of its content and the names, which
-       are the point of a launcher, are clipped away entirely */
-    grid-auto-rows:max-content;align-content:start;
-    padding:2px 14px calc(env(safe-area-inset-bottom,0px) + 16px);
-  }
-  @media (min-width:620px){ #launchGrid{grid-template-columns:repeat(5,1fr);} }
-  @media (min-width:980px){ #launchGrid{grid-template-columns:repeat(7,1fr);} }
-  /* block layout, not flex: as flex children the picture and the caption
-     both shrank to nothing, which collapsed every row and let all fourteen
-     of them fit on one screen with no names on any of them */
-  .tile{
-    position:relative;padding:0;border:1px solid rgba(26,26,23,.2);border-radius:14px;
-    overflow:hidden;cursor:pointer;background:#111;
-    display:block;text-align:left;
-    box-shadow:0 2px 7px rgba(26,26,23,.18);
-  }
-  .tile canvas, .tile .swatch{display:block;width:100%;height:auto;aspect-ratio:3/4;}
-  .tile .swatch{background:linear-gradient(150deg,rgba(var(--tile-rgb),.9),rgba(var(--tile-rgb),.28));}
-  .tile .cap{
-    padding:6px 7px 7px;background:linear-gradient(to bottom,#FFFDF7,#DFDBD0);
-  }
-  .tile .cap b{
-    display:block;font-size:9.5px;letter-spacing:.11em;text-transform:uppercase;color:var(--ink);
-  }
-  .tile .cap span{
-    display:block;font-size:8.5px;letter-spacing:.02em;color:var(--ink-soft);margin-top:2px;
-    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
-  }
-  .tile.on{border-color:rgb(var(--accent-rgb));box-shadow:0 0 0 2px rgba(var(--accent-rgb),.6);}
-  .tile.on .cap{background:linear-gradient(to bottom,#E8C24E,var(--accent));}
-  .tile:active{transform:translateY(1px);}
-  .tile{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;}
-  .tile.pinned::after{
-    content:'';position:absolute;top:7px;right:7px;width:9px;height:9px;border-radius:50%;
-    background:rgb(var(--accent-rgb));box-shadow:0 0 0 2px rgba(255,255,255,.85),0 1px 4px rgba(0,0,0,.4);
-  }
-  .tile.pressing{transform:scale(.96);transition:transform .35s;}
-
-  #deck{
-    padding-left:max(18px,env(safe-area-inset-left,0px));
-    padding-right:max(18px,env(safe-area-inset-right,0px));
-  }
-  .tab{
-    min-height:44px;border-radius:23px;color:#fff;
-    background:linear-gradient(145deg,rgba(255,255,255,.19),rgba(12,13,17,.38));
-    border:1px solid rgba(255,255,255,.24);
-    box-shadow:0 8px 22px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.2);
-    -webkit-backdrop-filter:blur(18px) saturate(1.45);backdrop-filter:blur(18px) saturate(1.45);
-  }
-  .tab.on{
-    background:linear-gradient(155deg,rgba(var(--accent-rgb),.94),rgba(var(--accent-rgb),.6));
-    color:#fff;border-color:rgba(255,255,255,.32);
-    box-shadow:0 8px 24px rgba(0,0,0,.34),0 0 26px rgba(var(--accent-rgb),.2),inset 0 1px 0 rgba(255,255,255,.38);
-  }
-  #bShot{
-    width:76px;height:76px;border:1px solid rgba(255,255,255,.58);
-    background:
-      radial-gradient(circle at 35% 25%,rgba(255,255,255,.98) 0 10%,rgba(255,255,255,.65) 32%,rgba(230,229,224,.54) 68%,rgba(145,145,142,.42) 100%);
-    box-shadow:0 9px 28px rgba(0,0,0,.48),0 0 0 4px rgba(7,8,11,.46),inset 0 2px 2px rgba(255,255,255,.88),inset 0 -4px 9px rgba(0,0,0,.16);
-    -webkit-backdrop-filter:blur(16px) saturate(1.2);backdrop-filter:blur(16px) saturate(1.2);
-  }
-  #bShot:before{
-    content:"";position:absolute;inset:10px;border-radius:50%;
-    border:1px solid rgba(255,255,255,.72);
-    box-shadow:inset 0 0 0 1px rgba(0,0,0,.08),0 2px 7px rgba(0,0,0,.18);
-    background:linear-gradient(145deg,rgba(255,255,255,.2),rgba(255,255,255,.02));
-    pointer-events:none;
-  }
-  #bShot:after{
-    content:"";position:absolute;left:20px;top:13px;width:24px;height:9px;border-radius:50%;
-    background:rgba(255,255,255,.58);filter:blur(3px);transform:rotate(-18deg);pointer-events:none;
-  }
-  #bShot.busy{filter:saturate(.35);opacity:.72;}
-  #bRec{
-    width:54px;height:54px;
-    background:linear-gradient(145deg,rgba(255,255,255,.16),rgba(8,9,13,.48));
-    border:1px solid rgba(255,255,255,.42);
-    box-shadow:0 8px 24px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.22);
-    -webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);
-  }
-  #bRec:after{box-shadow:0 0 18px rgba(229,72,77,.72),inset 0 1px 0 rgba(255,255,255,.35);}
-  #bShot:active,#bRec:active,.tab:active{transform:scale(.94);}
-
-  #scrim{background:rgba(4,5,8,.08);-webkit-backdrop-filter:blur(1px);backdrop-filter:blur(1px);}
-  #sheet{
-    left:max(8px,env(safe-area-inset-left,0px));right:max(8px,env(safe-area-inset-right,0px));bottom:8px;
-    max-height:min(58vh,650px);border-radius:29px;
-    background:linear-gradient(150deg,rgba(250,248,242,.66),rgba(219,216,210,.48));
-    border:1px solid rgba(255,255,255,.66);
-    -webkit-backdrop-filter:blur(25px) saturate(1.52);backdrop-filter:blur(25px) saturate(1.52);
-    padding:27px 16px calc(env(safe-area-inset-bottom,0px) + 16px);
-    box-shadow:0 18px 55px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.64);
-  }
-  #sheet:before{left:22px;right:22px;top:11px;height:3px;border-radius:4px;opacity:.9;}
-  #sheet:after{
-    content:"";position:absolute;left:50%;top:6px;width:42px;height:4px;margin-left:-21px;border-radius:4px;
-    background:rgba(255,255,255,.5);box-shadow:0 1px 2px rgba(0,0,0,.12);pointer-events:none;
-  }
-  #rack{padding-top:1px;scroll-snap-type:x proximity;}
-  #rack button{
-    min-height:40px;scroll-snap-align:center;color:var(--ink);
-    background:linear-gradient(150deg,rgba(255,255,255,.52),rgba(229,226,218,.24));
-    border:1px solid rgba(255,255,255,.58);
-    box-shadow:0 4px 10px rgba(24,24,21,.13),inset 0 1px 0 rgba(255,255,255,.72);
-  }
-  #rack button.on{
-    background:linear-gradient(155deg,rgba(var(--accent-rgb),.94),rgba(var(--accent-rgb),.6));
-    color:#fff;border-color:rgba(255,255,255,.42);
-    box-shadow:0 5px 14px rgba(0,0,0,.2),0 0 18px rgba(var(--accent-rgb),.2),inset 0 1px 0 rgba(255,255,255,.38);
-  }
-  button.b,#hw .qchips button{
-    min-height:43px;border-radius:12px;
-    background:linear-gradient(150deg,rgba(255,255,255,.6),rgba(224,221,213,.26));
-    border:1px solid rgba(255,255,255,.64);
-    box-shadow:0 4px 10px rgba(24,24,21,.13),inset 0 1px 0 rgba(255,255,255,.72);
-  }
-  button.b.on,#hw .qchips button.on{
-    background:linear-gradient(155deg,rgba(31,31,30,.94),rgba(11,11,12,.84));
-    color:rgb(var(--accent-rgb));border-color:rgba(255,255,255,.16);
-    box-shadow:0 5px 13px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.14);
-  }
-  .seg{
-    border:1px solid rgba(255,255,255,.46);border-radius:13px;
-    background:rgba(117,115,110,.13);
-    box-shadow:inset 0 2px 6px rgba(19,19,18,.14),0 1px 0 rgba(255,255,255,.42);
-  }
-  .seg button{min-height:42px;background:transparent;border-color:rgba(32,31,29,.12);}
-  .seg button.on{
-    color:#fff;background:linear-gradient(155deg,rgba(var(--accent-rgb),.92),rgba(var(--accent-rgb),.6));
-    box-shadow:0 3px 10px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.32);
-  }
-  input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:linear-gradient(to right,rgba(var(--accent-rgb),.68),rgba(26,26,23,.18));}
-  input[type=range]::-webkit-slider-thumb{
-    background:radial-gradient(circle at 35% 25%,#fff 0 15%,rgba(255,255,255,.84) 40%,rgba(204,201,194,.94) 100%);
-    border:1px solid rgba(20,20,18,.34);box-shadow:0 3px 7px rgba(0,0,0,.28),inset 0 1px 0 #fff;
-  }
-  input[type=range]::-moz-range-track{height:4px;border-radius:4px;background:rgba(26,26,23,.2);}
-  input[type=range]::-moz-range-thumb{background:#f5f3ed;}
-
-  #gate{
-    background:
-      radial-gradient(circle at 26% 20%,rgba(var(--accent-rgb),.22),transparent 34%),
-      radial-gradient(circle at 78% 82%,rgba(73,92,150,.22),transparent 35%),
-      linear-gradient(150deg,#111218,#050609 70%);
-  }
-  #gate .card{
-    border-radius:29px;overflow:hidden;
-    background:linear-gradient(150deg,rgba(250,248,242,.82),rgba(221,218,211,.64));
-    border:1px solid rgba(255,255,255,.7);
-    box-shadow:0 22px 70px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.78);
-    -webkit-backdrop-filter:blur(26px) saturate(1.45);backdrop-filter:blur(26px) saturate(1.45);
-  }
-  #gate .card:before{height:5px;}
-  #gate button{
-    min-height:50px;border-radius:16px;color:#fff;border:1px solid rgba(255,255,255,.36);
-    background:linear-gradient(155deg,rgba(var(--accent-rgb),.96),rgba(var(--accent-rgb),.62));
-    box-shadow:0 8px 20px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.38);
-  }
-  #hint .hlabel{
-    border:1px solid rgba(255,255,255,.2);
-    background:linear-gradient(145deg,rgba(255,255,255,.15),rgba(9,10,14,.5));
-    -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
-  }
-  #toast{
-    border:1px solid rgba(255,255,255,.18);border-radius:18px;
-    background:linear-gradient(145deg,rgba(255,255,255,.14),rgba(8,9,13,.72));
-    box-shadow:0 8px 25px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.14);
-    -webkit-backdrop-filter:blur(16px) saturate(1.3);backdrop-filter:blur(16px) saturate(1.3);
-  }
-
-  body.sheet-open #quick{opacity:0;transform:translateY(10px);pointer-events:none;}
-  @media (max-width:374px){ .qchips{gap:4px;} .qchips button{padding:8px 7px;letter-spacing:.07em;} }
-  body.camera-pop #hud .stack{animation:cameraPop .28s cubic-bezier(.2,.8,.25,1);}
-  @keyframes cameraPop{0%{opacity:.2;transform:translateY(-5px) scale(.97)}100%{opacity:1;transform:none}}
-
-  @supports not ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
-    #hud .stack,#recDot,#quick,.tab,#bRec,#hint .hlabel,#toast{background:rgba(17,18,23,.9);}
-    #sheet,#gate .card{background:rgba(235,232,224,.96);}
-  }
-  @media (prefers-reduced-transparency:reduce){
-    #hud .stack,#recDot,#quick,.tab,#bRec,#hint .hlabel,#toast{background:rgba(17,18,23,.92);}
-    #sheet,#gate .card{background:rgba(235,232,224,.97);}
-  }
-  @media (max-height:620px){
-    #quick{bottom:calc(env(safe-area-inset-bottom,0px) + 136px);padding:7px 10px;}
-    #quick .qrow{display:none;}
-    #rail{bottom:calc(env(safe-area-inset-bottom,0px) + 96px);height:30px;}
-    #railTag{bottom:calc(env(safe-area-inset-bottom,0px) + 134px);}
-    #sheet{max-height:76vh;}
-    #deck{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 12px);}
-  }
-  @media (min-width:760px){
-    #sheet{left:auto;right:max(20px,env(safe-area-inset-right,0px));bottom:20px;width:450px;max-height:calc(100vh - 40px);transform:translateX(calc(100% + 40px));}
-    #sheet.on{transform:translateX(0);}
-    #quick{left:max(20px,env(safe-area-inset-left,0px));right:auto;width:min(440px,calc(100vw - 40px));}
-  }
-
+:root {
+  color-scheme:dark;
+  --bg:#101011; --panel:#1b1b1e; --rule:#333335; --muted:#a9a9ae;
+  --lime:#dcfc64; --red:#ff5547; --edge:clamp(16px,4vw,70px);
+  --max:1240px; --mono:ui-monospace,"SFMono-Regular",Consolas,monospace;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;overscroll-behavior:none;overflow:hidden;background:var(--bg);color:#fafaf7}
+body{
+  font:15px/1.3 "Helvetica Neue",Helvetica,Arial,sans-serif;
+  user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+  padding:env(safe-area-inset-top) max(var(--edge),env(safe-area-inset-right)) env(safe-area-inset-bottom) max(var(--edge),env(safe-area-inset-left));
+  display:flex;flex-direction:column
+}
+h1,h2,p{margin:0}
+button,input,select{font:inherit;color:inherit}
+button{border:none;background:none;cursor:pointer;padding:0;display:inline-flex;align-items:center;justify-content:center;gap:8px;touch-action:manipulation;transition:background .15s,transform .15s,color .15s}
+button:active{transform:scale(.955)}
+button:disabled{opacity:.42;cursor:default}
+button svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
+#top,#studio{width:100%;max-width:var(--max);margin:auto}
+#top{display:flex;align-items:center;gap:12px;flex:none;height:clamp(72px,11vh,106px);margin-block:0}
+h1{display:flex;align-items:center;gap:10px;font-size:26px;letter-spacing:-1.45px;margin-right:auto;white-space:nowrap}
+.cat{width:42px;color:var(--lime)}
+#top button,#railGrid,#sample,#install{font-size:14px;letter-spacing:-.25px;font-weight:600;min-height:44px;background:#28282b;padding:0 18px;border-radius:30px}
+#top button svg,#railGrid svg{width:18px;height:18px}
+#top #bStart,#sample{background:var(--lime);color:#111}
+#studio{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) clamp(340px,33vw,440px);gap:clamp(30px,5vw,82px);padding-bottom:clamp(20px,5vh,60px);align-items:center}
+#viewer{min-height:0;min-width:0;height:100%;position:relative;display:grid;place-items:center}
+#frame{position:absolute;overflow:hidden;border-radius:20px;touch-action:none;isolation:isolate;background:#060607}
+.stage,#flash{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+#maskv{z-index:3;opacity:0}
+#maskv.on{opacity:1}
+#original{z-index:4}
+#flash{z-index:10;background:#fff;opacity:0}
+video{position:fixed;width:2px;height:2px;opacity:0;pointer-events:none;top:0;left:0}
+#frame:after{content:'';position:absolute;inset:0;z-index:5;pointer-events:none;background:linear-gradient(transparent 78%,#0007);box-shadow:inset 0 0 0 1px #ffffff18;border-radius:inherit}
+#source,#recDot,#expand,#compare,#hSub{position:absolute;z-index:6;left:18px;top:18px;background:#0a0a0bb3;border-radius:30px;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+#source,#recDot{display:flex;align-items:center;gap:7px;padding:9px 13px;font:600 11px/1 var(--mono);letter-spacing:1.1px;text-transform:uppercase}
+#source:before,#recDot i{content:'';width:7px;height:7px;border-radius:50%;background:var(--lime)}
+#recDot{display:none}
+#recDot.on{display:flex}
+#frame:has(#recDot.on) #source{display:none}
+#recDot i{background:var(--red);animation:pulse 1.1s infinite}
+@keyframes pulse{50%{opacity:.35}}
+#expand,#compare{left:auto;right:18px;height:42px;width:42px}
+#compare{top:auto;bottom:18px;font-size:13px;width:auto;padding:0 15px;touch-action:none}
+#compare svg{width:18px}
+#compare:active,#expand[aria-pressed=true]{color:var(--lime)}
+#hSub{background:none;backdrop-filter:none;-webkit-backdrop-filter:none;top:auto;bottom:30px;right:145px;text-shadow:0 1px 5px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:12px/1.3 var(--mono);pointer-events:none}
+#gate{position:absolute;max-width:360px;z-index:8;background:var(--panel);padding:24px;border-radius:16px;text-align:center}
+#err{margin-bottom:20px}
+#lens{position:absolute;right:10px;top:50%;transform:translateY(-50%);z-index:7;display:none;align-items:center;flex-direction:column;gap:5px;font-size:12px;max-height:65%;overflow-y:auto}
+#lens.on{display:flex}
+#lens button,.zv{background:#101010bd;border-radius:50px;width:42px;min-height:41px;flex:none}
+.zv{display:grid;place-items:center;min-height:24px}
+#lens button.on{background:var(--lime);color:#111}
+.expanded #viewer{position:fixed;inset:0;z-index:40;background:#070707;padding:0}
+.expanded #frame{border-radius:0}
+.expanded #expand,.expanded #source{top:calc(16px + env(safe-area-inset-top))}
+#panel{min-width:0;display:flex;flex-direction:column;justify-content:space-between;max-height:100%;height:clamp(510px,76vh,735px);gap:12px;overflow:auto;scrollbar-width:none}
+#panel>*{flex-shrink:0}
+.expanded #panel{position:fixed;inset:auto 0 calc(12px + env(safe-area-inset-bottom));height:auto;max-width:none;z-index:41;pointer-events:none;overflow:visible}
+.expanded #panel>:not(#deck),.expanded #bSetup,.expanded .shutter small,.expanded #bRec span{display:none}
+.expanded #deck{border:0;padding:0;justify-content:center;position:relative}
+.expanded #bRec,.expanded #bShot{pointer-events:auto;background-color:#101011a8;border-radius:50%}
+.expanded #bShot{width:64px;height:64px;background-color:white;box-shadow:0 0 0 3px #10101180}
+.expanded #bRec{position:absolute;left:calc(50% + 50px);width:48px;min-height:48px}
+.expanded #compare{bottom:calc(98px + env(safe-area-inset-bottom))}
+.expanded #hSub{display:none}
+#hud{display:flex;align-items:center;gap:8px}
+.stack{flex:1;min-width:0;cursor:pointer}
+#current{font-size:clamp(32px,3.2vw,48px);font-weight:600;line-height:1.1;letter-spacing:-.06em;max-width:100%;text-align:left}
+#subtitle{color:var(--muted);font-size:15px;letter-spacing:-.2px;margin-top:5px}
+#railGrid{gap:4px;padding:0 14px}
+#railGrid svg{margin-right:4px}
+#pin,#prev,#next,#launchX,#bClose{width:44px;height:44px;border-radius:50%;flex:none}
+#pin[aria-pressed=true] svg{fill:var(--lime);color:var(--lime)}
+#picker{position:relative}
+#rack{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:4px;scroll-snap-type:x proximity;mask-image:linear-gradient(to left,transparent,#000 5%);-webkit-mask-image:linear-gradient(to left,transparent,#000 5%)}
+#rack:after{content:'';min-width:8px}
+#rack button{flex:0 0 17%;min-width:0;flex-direction:column;scroll-snap-align:center;font-size:12px;color:#c0c0c4}
+#rack span{overflow:hidden;text-overflow:ellipsis;max-width:100%;white-space:nowrap}
+.preview,.tile canvas{display:block;width:100%;aspect-ratio:1;border-radius:11px;background:#333 center /700% 600% no-repeat;background-image:url('assets/cameras.webp');object-fit:cover}
+#rack .on{color:var(--lime);font-weight:600}
+#rack .on .preview{outline:2px solid var(--lime);outline-offset:2px}
+#rail{display:flex;align-items:center;margin:5px 0 0}
+#railTicks{display:flex;align-items:center;justify-content:space-around;flex:1;cursor:ew-resize;height:40px;touch-action:none}
+#railTicks i{width:2px;background:#56565b;height:9px;border-radius:2px}
+#railTicks i:nth-child(5n+1){height:15px;background:#919195}
+#railTicks i.near{background:#bbb;height:16px}
+#railTicks i.on{height:24px;background:var(--lime);width:3px}
+#railTag{position:absolute;display:none;bottom:45px;left:50%;transform:translateX(-50%);background:var(--lime);color:#101010;padding:9px 14px;gap:12px;white-space:nowrap;border-radius:22px;align-items:center;pointer-events:none}
+#railTag.on{display:flex}
+#railTagI{font:12px var(--mono)}
+.qrow,.grid2{display:grid;gap:14px}
+.qs label,.field>label{display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:500;gap:6px}
+label b{color:var(--lime);font:13px var(--mono)}
+#qMixV:after{content:'%'}
+input[type=range]{appearance:none;-webkit-appearance:none;display:block;height:32px;margin:0;width:100%;background:transparent;accent-color:var(--lime);cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:linear-gradient(to right,var(--lime) var(--fill,0%),#414146 var(--fill,0%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:17px;height:17px;border-radius:50%;background:#fafafa;margin-top:-6.5px;box-shadow:0 1px 6px #0006}
+.qchips{display:flex;justify-content:space-between;gap:3px;margin-top:clamp(8px,2vh,22px)}
+.qchips button,#deck>button{flex:1;min-width:0;flex-direction:column;color:#c3c3c9;gap:7px;font-size:12px;min-height:56px;border-radius:12px}
+#quick .qchips button.on,#quick .qchips button:hover{color:var(--lime)}
+#quick.off .qs:last-child{display:none}
+#qHold svg{stroke-width:3}
+#deck{display:flex;justify-content:space-around;align-items:center;gap:10px;border-top:1px solid var(--rule);padding-top:clamp(15px,3.2vh,35px)}
+#deck>button{font-size:13px;color:#efeff0;max-width:100px}
+#bSetup svg{width:27px;height:27px}
+#bRec i{display:block;width:26px;height:26px;border-radius:50%;background:var(--red);border:4px solid var(--bg);outline:1.5px solid var(--red)}
+#bRec.on i{border-radius:7px;animation:pulse 1.2s infinite}
+.shutter{display:grid;justify-items:center;gap:9px}
+.shutter small{color:var(--muted);font-size:12px}
+#bShot{border:3px solid white;padding:4px;width:78px;height:78px;border-radius:50%;background:#fafafa;background-clip:content-box;touch-action:none}
+#bShot:active{transform:scale(.91)}
+#bShot.gif{background-color:var(--lime);border-color:var(--lime)}
+#bShot.busy{animation:pulse .5s infinite}
+#scrim,#lscrim{position:fixed;inset:0;background:#0007;z-index:44;visibility:hidden;opacity:0;transition:opacity .2s}
+#scrim.on,#lscrim.on{opacity:1;visibility:visible}
+#sheet,#launch{position:fixed;z-index:46;inset:16px max(16px,env(safe-area-inset-right)) 16px auto;width:clamp(380px,39vw,540px);max-width:100vw;overflow:auto;overscroll-behavior:contain;background:var(--panel);border-radius:23px;padding:0 22px 24px;transform:translateX(115%);transition:transform .23s ease,opacity .18s;visibility:hidden}
+#sheet.on,#launch.on{visibility:visible;transform:none}
+#sheetTop,#launchTop{position:sticky;top:0;z-index:2;background:var(--panel);padding:14px 0;display:flex;justify-content:space-between;align-items:center}
+h2,#camName{font-weight:bold;font-size:26px;letter-spacing:-1px}
+#bClose,#launchX{background:#2c2c30}
+#camLine,#launchN,.note,.credit{color:var(--muted);font-size:13px;line-height:1.55}
+#sheet .row,.seg,#filters{display:flex;gap:6px;flex-wrap:wrap}
+#sheet .row,#hw,.field:not(.grid2 .field),#ctrls,.note,.credit{margin-top:16px}
+#hw:empty{display:none}
+.b,select.pick,#filters button,#hw button{min-height:42px;flex:1 1 28%;font-size:13px;border-radius:10px;background:#303035;padding:6px 10px;border:none}
+.seg{margin-top:9px}
+.seg .b{flex:1 1 auto}
+#sheet button.on,#filters button[aria-pressed=true]{background:var(--lime);color:#111}
+select.pick{width:100%;margin-top:6px}
+.seclabel{border-top:1px solid var(--rule);padding-top:20px;margin-top:20px;font-size:17px;font-weight:bold}
+.credit{display:grid;gap:8px}
+.credit a{color:white}
+#launch{display:flex;flex-direction:column;width:min(760px,85vw);overflow:hidden}
+#search{width:100%;background:#101011;border:1px solid var(--rule);padding:12px 14px;border-radius:12px;font-size:16px;flex:none;user-select:text}
+#filters{margin-top:12px;flex-wrap:nowrap}
+#filters button{flex:1;padding:0 6px}
+#launchN{margin:14px 0}
+#launchGrid{overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(135px,1fr));gap:20px 12px;padding:5px;align-content:start;scrollbar-width:thin}
+.tile{display:block;position:relative;min-width:0;text-align:left;align-self:start;touch-action:pan-y}
+.tile canvas{height:auto;aspect-ratio:1;object-fit:cover}
+.tile.on>:first-child{outline:2px solid var(--lime);outline-offset:2px}
+.tile.pinned:after{content:'★';position:absolute;top:7px;right:7px;padding:3px 6px;border-radius:50%;background:#171717;color:var(--lime)}
+.tile.pressing{transform:scale(.97)}
+.cap{margin-top:9px}
+.cap span{display:block;font-size:12px;color:var(--muted);margin-top:3px}
+#toast{position:fixed;top:calc(env(safe-area-inset-top) + 70px);left:50%;transform:translateX(-50%);background:#161619f5;pointer-events:none;border:1px solid #ffffff25;border-radius:14px;box-shadow:0 6px 16px #0003;padding:11px 18px;font-size:14px;text-align:center;width:max-content;max-width:88vw;z-index:55;opacity:0;transition:opacity .2s}
+#toast.on{opacity:1}
+@media(hover:hover){
+  #top button:hover,#railGrid:hover,#sample:hover{filter:brightness(1.13)}
+  #prev:hover,#next:hover,#pin:hover,#deck>button:hover,.b:hover{background:#343437}
+  #rack button:hover,.tile:hover{color:white;filter:brightness(1.1)}
+}
+@media(max-height:745px) and (min-width:801px){
+  .qrow{grid-template-columns:1fr 1fr;gap:22px}
+  #panel{gap:6px}
+  #rack button{flex-basis:16%}
+  #deck{padding-top:12px}
+  #bShot{width:66px;height:66px}
+}
+@media(max-width:800px) and (orientation:portrait), (max-width:599px){
+  :root{--edge:14px}
+  #top{height:clamp(54px,8.4vh,74px);gap:7px}
+  h1{font-size:clamp(16px,5vw,24px);gap:5px;letter-spacing:-.95px}
+  .cat{width:clamp(26px,8vw,40px)}
+  #top button,#railGrid{font-size:12px;padding:0 12px;min-height:39px;gap:5px}
+  #top #bGatePhoto{font-size:0;width:40px;padding:0;gap:0}
+  #top button svg,#railGrid svg{width:17px;height:17px}
+  #studio{display:flex;flex-direction:column;gap:clamp(8px,2vh,20px);padding-bottom:10px}
+  #viewer{flex:1;width:100%}
+  #frame{border-radius:14px}
+  #source,#recDot,#expand,#compare,#hSub{left:10px;top:10px}
+  #source,#recDot{font-size:10px}
+  #expand,#compare{right:10px;left:auto;width:39px;height:39px}
+  #compare{bottom:10px;top:auto;width:auto;height:36px;font-size:12px;padding:0 12px}
+  #hSub{font-size:10px;bottom:21px;top:auto;right:120px}
+  #panel{width:100%;max-width:570px;height:auto;gap:clamp(7px,1.35vh,16px);overflow:visible}
+  #hud{gap:4px}
+  #current{font-size:27px}
+  #subtitle{font-size:13px;margin-top:1px}
+  #rack{gap:8px}
+  #rack button{flex-basis:16%;font-size:11px;gap:6px;max-width:72px}
+  #rail{height:32px;margin-top:0}
+  #railTicks{height:30px}
+  #railTicks i.on{height:18px}
+  #railTicks i:nth-child(5n+1):not(.on){height:12px}
+  #railTag{bottom:32px}
+  .qrow{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+  .qs label{font-size:13px}
+  input[type=range]{height:30px}
+  #quick .qchips{margin:0}
+  #quick .qchips button{font-size:11px;min-height:46px;gap:4px}
+  #deck{padding-top:10px}
+  #bShot{width:68px;height:68px}
+  .shutter{gap:5px}
+  .shutter small{font-size:11px}
+  #sheet,#launch{inset:auto 0 0;width:100%;padding:0 16px calc(18px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0;max-height:68%;transform:translateY(105%)}
+  #launch{max-height:94%;height:94%}
+  #sheet.on,#launch.on{transform:none}
+  #launchGrid{grid-template-columns:repeat(auto-fill,minmax(105px,1fr))}
+  #filters button{min-width:0;font-size:12px}
+  #toast{top:calc(env(safe-area-inset-top) + 60px);font-size:13px}
+}
+@media(max-width:800px) and (max-height:755px), (max-width:800px) and (min-aspect-ratio:3/5){
+  #rail{height:28px}
+  #panel{gap:6px}
+  #deck{padding-top:7px}
+  #bShot{width:60px;height:60px}
+  .shutter small{display:none}
+  #current{font-size:24px}
+  #rack button{flex-basis:14%}
+  #quick .qchips button{min-height:42px}
+}
+@media(max-width:800px) and (max-height:655px){
+  #subtitle,#quick .qchips,#rack span{display:none}
+  #top #bStart{font-size:0;width:40px;gap:0}
+}
+@media(orientation:landscape) and (max-width:800px) and (min-width:600px), (orientation:landscape) and (max-height:570px) and (min-width:600px){
+  :root{--edge:14px}
+  #top{height:54px}
+  #top button,#railGrid{min-height:36px;font-size:12px}
+  h1{font-size:20px}
+  .cat{width:32px}
+  #studio{display:grid;grid-template-columns:1fr minmax(285px,42%);gap:16px;padding-bottom:8px}
+  #panel{height:100%;overflow:auto;gap:6px}
+  #quick .qchips,#rack span,#subtitle,.shutter small{display:none}
+  #current{font-size:22px}
+  #rack button{flex-basis:14%}
+  #rail{height:25px;margin-top:0}
+  .qrow{grid-template-columns:1fr 1fr}
+  #deck{padding-top:6px}
+  #bShot{width:54px;height:54px}
+  #hSub{font-size:10px}
+}
+@media(max-width:360px){#top #bStart{font-size:0;width:40px;gap:0}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
 
-<canvas id="stage" class="stage"></canvas>
-<canvas id="gl" class="stage"></canvas>
-<canvas id="maskv" class="stage"></canvas>
+<header id="top">
+  <h1>
+    <svg viewBox="0 0 46 38" class="cat" aria-hidden="true">
+      <path fill="currentColor" d="M5 18 7 3q.3-3 3-1l9 6q4-1 8 0l9-6q2.7-2 3 1l2 15c7 21-43 21-36 0Z"/>
+      <g fill="#111"><ellipse cx="16" cy="19" rx="2.1" ry="3.3"/><ellipse cx="30" cy="19" rx="2.1" ry="3.3"/><path d="M20 22h6l-3 3z"/></g>
+      <path d="m1 22 9 2m-8 5 8-2m35-5-9 2m8 5-8-2" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+    </svg>
+    Yoshi Camera
+  </h1>
+  <button id="bGatePhoto" aria-label="Import a photo or video" title="Import a photo or video" data-icon="import">Import</button>
+  <button id="bStart" data-icon="camera"><span>Open camera</span></button>
+</header>
+<main id="studio">
+  <section id="viewer" aria-label="Viewfinder">
+    <div id="frame">
+      <canvas id="stage" class="stage"></canvas>
+      <canvas id="gl" class="stage"></canvas>
+      <canvas id="maskv" class="stage"></canvas>
+      <canvas id="original" class="stage" hidden></canvas>
+      <div id="flash"></div>
+      <div id="lens" aria-label="Lens controls"></div>
+      <span id="source">Sample</span>
+      <span id="recDot" role="status"><i></i><span id="recTime">0:00</span></span>
+      <button id="expand" data-icon="expand" title="Expand preview" aria-label="Expand preview" aria-pressed="false"></button>
+      <span id="hSub"></span>
+      <button id="compare" data-icon="compare" aria-label="Hold to compare with original" title="Hold to see original">Compare</button>
+    </div>
+    <div id="gate" hidden>
+      <div id="err" role="alert"></div>
+      <button id="sample">Use sample</button>
+    </div>
+  </section>
+  <section id="panel" aria-label="Camera controls">
+    <div id="hud">
+      <div class="stack">
+        <button id="current" aria-label="Browse cameras"><span id="hName">Gamut</span></button>
+        <p id="subtitle"></p>
+      </div>
+      <button id="pin" data-icon="star" title="Pin camera" aria-label="Pin camera" aria-pressed="false"></button>
+      <button id="railGrid" aria-label="All cameras" data-icon="grid">All <span id="total"></span></button>
+    </div>
+    <div id="picker">
+      <div id="rack" aria-label="Camera previews"></div>
+      <div id="rail">
+        <button id="prev" data-icon="left" aria-label="Previous camera"></button>
+        <div id="railTicks" aria-label="Scrub through cameras"></div>
+        <button id="next" data-icon="right" aria-label="Next camera"></button>
+      </div>
+      <div id="railTag"><b id="railTagN"></b><span id="railTagI"></span></div>
+    </div>
+    <div id="quick">
+      <div class="qrow">
+        <div class="qs"><label for="qMix">Mix <b id="qMixV">100</b></label><input type="range" id="qMix" min="0" max="100" value="100"></div>
+        <div class="qs"><label for="qOne" id="qOneL">Grain</label><input type="range" id="qOne" min="0" max="100" value="50"></div>
+      </div>
+      <div class="qchips">
+        <button id="qSound" data-icon="mic"><span>Sound off</span></button>
+        <button id="qAspect" data-icon="aspect" title="Video aspect ratio"><span>Screen</span></button>
+        <button id="qHold" data-icon="hold"><span>Hold</span></button>
+        <button id="qDice" data-icon="dice" title="Randomise settings">Dice</button>
+        <button id="qReset" data-icon="reset" title="Restore camera defaults">Reset</button>
+      </div>
+    </div>
+    <div id="deck">
+      <button id="bSetup" data-icon="sliders" aria-label="Open camera controls">Adjust</button>
+      <div class="shutter">
+        <button id="bShot" aria-label="Save photo, hold for GIF" title="Tap for photo · Hold for GIF"></button>
+        <small>Hold for GIF</small>
+      </div>
+      <button id="bRec" aria-label="Record video"><i></i><span>Video</span></button>
+    </div>
+  </section>
+</main>
 <video id="vid" playsinline autoplay muted></video>
-<input type="file" id="fPick" accept="image/*,video/*" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;">
-<div id="flash"></div>
-
-<div id="hud">
-  <div class="stack">
-    <p class="n" id="hName">—</p>
-    <p class="sub" id="hSub">drag the rail, or tap for all cameras</p>
-  </div>
-  <span id="recDot" role="status" aria-live="polite"><i></i><span id="recTime">0:00</span></span>
-</div>
-
-<div id="quick">
-  <div class="qrow">
-    <div class="qs"><label>Mix <b id="qMixV">100</b></label><input type="range" id="qMix" min="0" max="100" value="100"></div>
-    <div class="qs"><label id="qOneL">—</label><input type="range" id="qOne" min="0" max="100" value="50"></div>
-  </div>
-  <div class="qchips">
-    <button id="qSound">Sound off</button>
-    <button id="qAspect">Screen</button>
-    <button id="qHold">Hold</button>
-    <button id="qFlip">Flip</button>
-    <button id="qDice" aria-label="Roll this camera's settings">Dice</button>
-  </div>
-</div>
-<div id="rail" aria-label="Camera rail">
-  <div id="railTicks"></div>
-  <button id="railGrid" aria-label="All cameras"><i></i><i></i><i></i><i></i></button>
-</div>
-<div id="railTag"><b id="railTagN">—</b><span id="railTagI">—</span></div>
-<div id="lens" aria-label="Lens controls"></div>
-
-<div id="deck">
-  <button class="tab" id="bSetup" aria-label="Open camera controls">Setup</button>
-  <button id="bShot" aria-label="Snapshot"></button>
-  <button id="bRec" aria-label="Record video"></button>
-</div>
+<input type="file" id="fPick" accept="image/*,video/*" hidden>
 
 <div id="scrim"></div>
 
-<div id="sheet">
-  <div id="rack"></div>
-  <p id="camName">—</p>
+<div id="sheet" role="dialog" aria-modal="true" aria-label="Adjust camera" inert>
+  <div id="sheetTop">
+    <h2 id="camName">—</h2>
+    <button id="bClose" data-icon="close" aria-label="Close settings"></button>
+  </div>
   <p id="camLine">—</p>
   <div class="row" id="ctlTools">
     <button class="b" id="bDice">Roll the dice</button>
     <button class="b" id="bReset">Defaults</button>
   </div>
   <div id="ctrls"></div>
-  <div class="hr"></div>
-  <p class="seclabel">Lens</p>
+  <p class="seclabel">Source and sound</p>
   <div id="hw"></div>
-  <div class="hr"></div>
   <div class="field">
     <div class="row">
       <button class="b" id="bHold">Hold</button>
       <button class="b" id="bFlip">Flip</button>
       <button class="b" id="bMic">Sound off</button>
       <button class="b on" id="bEar">Reacts to sound</button>
+      <button class="b" id="bPhoto">Use a photo or video</button>
+      <button class="b" id="bLive">Open camera</button>
+      <button class="b" id="bSample">Use sample</button>
+      <button class="b" id="bVidPlay" style="display:none">Pause video</button>
+    </div>
+    <p class="seclabel">Capture and export</p>
+    <div class="row">
       <button class="b on" id="bFmt">MP4</button>
       <button class="b" id="bAspect">Screen</button>
       <button class="b" id="bShare" style="display:none">Share sheet</button>
@@ -770,49 +386,43 @@
       <button class="b" id="bRotDir" style="display:none">Rot sideways</button>
       <button class="b" id="bRotRaw" style="display:none">Raw broken file</button>
       <button class="b" id="bGif">GIF size</button>
-      <button class="b" id="bPhoto">Use a photo or video</button>
-      <button class="b" id="bLive" style="display:none">Back to the lens</button>
-      <button class="b" id="bVidPlay" style="display:none">Pause video</button>
-      <button class="b" id="bLook">Look</button>
-      <button class="b" id="bClose">Close</button>
     </div>
   </div>
   <div class="field" id="rotField" style="display:none">
-    <label>File damage <b id="rotVal">45</b></label>
+    <label for="rotAmt">File damage <b id="rotVal">45</b></label>
     <input type="range" id="rotAmt" min="1" max="100" value="45" step="1">
   </div>
   <div class="field" id="vidScrubField" style="display:none">
-    <label>Video position <b id="vidScrubVal">0:00 / 0:00</b></label>
+    <label for="vidScrub">Video position <b id="vidScrubVal">0:00 / 0:00</b></label>
     <input type="range" id="vidScrub" min="0" max="1000" value="0" step="1">
   </div>
   <p class="note" id="camNote"></p>
   <div class="credit">
+    <button class="b" id="remember">Remember previews</button>
+    <p>Save small previews from your camera and files in this browser. Switch off to clear them.</p>
+    <button hidden id="install">Add to home screen</button>
     <a href="https://x.com/minted_i">By Yoshi Babaganoush</a>
     <span>Your camera feed never leaves your device</span>
   </div>
 </div>
 
-<div id="hint"><div class="harrow">&#8592;</div><div class="hlabel">Swipe, or drag the rail below</div><div class="harrow">&#8594;</div></div>
 <div id="lscrim"></div>
-<div id="launch" role="dialog" aria-label="All cameras">
+<div id="launch" role="dialog" aria-modal="true" aria-label="Cameras" inert>
   <div id="launchTop">
-    <p id="launchN">—</p>
-    <button class="b" id="launchX">Close</button>
+    <h2>Cameras</h2>
+    <button id="launchX" data-icon="close" aria-label="Close cameras"></button>
   </div>
+  <input type="search" id="search" placeholder="Search cameras or effects" aria-label="Search cameras or effects" autocomplete="off">
+  <div id="filters">
+    <button data-filter="all" aria-pressed="true">All</button>
+    <button data-filter="pinned" aria-pressed="false">Pinned</button>
+    <button data-filter="touch" aria-pressed="false">Touch</button>
+    <button data-filter="ears" aria-pressed="false">Sound</button>
+  </div>
+  <p id="launchN" role="status"></p>
   <div id="launchGrid"></div>
 </div>
 <div id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
-
-<div id="gate">
-  <div class="card">
-    <h1>Yoshi Camera</h1>
-    <p id="gateLine">Every camera on one shutter.</p>
-    <button id="bStart">Open the shutter</button>
-    <button id="bGatePhoto" class="alt">Or use a photo or video</button>
-    <div id="err"></div>
-  </div>
-</div>
-
 <script>
 (function(){
   "use strict";
@@ -820,10 +430,34 @@
   /* =====================================================================
      SHELL — camera, deck, sheet, recording. Shared by every instrument.
      ===================================================================== */
+  function byId(id){ return document.getElementById(id); }
+  var icons={
+    camera:'M3 7h4l2-3h6l2 3h4q1 0 1 1v11H2V8q0-1 1-1ZM16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z',
+    flip:'M3 10a9 9 0 0 1 16-4l2 3m0-5v5h-5m5 5a9 9 0 0 1-16 4l-2-3m0 5v-5h5',
+    import:'M3 5q0-2 2-2h10M3 5v14q0 2 2 2h14q2 0 2-2V10M3 16l5-5 5 5 3-3 5 5M19 2v6m-3-3h6M10 7a1 1 0 1 0 .1 0Z',
+    expand:'M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5',
+    compare:'M12 2v20M9 5H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h4M15 5h4q2 0 2 2v10q0 2-2 2h-4M16 9l4-3m-4 7 5-4m-5 8 4-3',
+    star:'m12 2 3.1 6.4 7.1 1-5.1 5 1.2 7-6.3-3.3-6.3 3.3 1.2-7-5.1-5 7.1-1Z',
+    grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+    left:'m15 6-6 6 6 6',right:'m9 6 6 6-6 6',
+    mic:'M9 6a3 3 0 1 1 6 0v5a3 3 0 0 1-6 0ZM5 11a7 7 0 0 0 14 0m-7 7v4m-3 0h6',
+    aspect:'M3 5h18v14H3zM7 9h3m-3 0v3m10 3h-3m3 0v-3',
+    hold:'M8 5v14m8-14v14',
+    dice:'M6 3h12q3 0 3 3v12q0 3-3 3H6q-3 0-3-3V6q0-3 3-3ZM8 8h.1M16 16h.1M12 12h.1M16 8h.1M8 16h.1',
+    reset:'M4 11a8 8 0 1 1 2 7M4 5v6h6',
+    sliders:'M3 7h3m5 0h10M3 17h10m5 0h3M11 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0ZM18 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Z',
+    close:'M5 5l14 14M19 5 5 19'
+  };
+  function icon(el,key){
+    var old=el.querySelector('svg');
+    if(old) old.remove();
+    el.insertAdjacentHTML('afterbegin','<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+icons[key]+'"/></svg>');
+  }
+  document.querySelectorAll('[data-icon]').forEach(function(b){ icon(b,b.dataset.icon); });
+
   var vid   = document.getElementById('vid');
   var stage = document.getElementById('stage');
   var ctx   = stage.getContext('2d');
-  var glc   = document.getElementById('gl');
   var gate  = document.getElementById('gate');
   var errEl = document.getElementById('err');
   var flash = document.getElementById('flash');
@@ -834,7 +468,6 @@
   var hSub  = document.getElementById('hSub');
   var rackEl= document.getElementById('rack');
   var ctrlEl= document.getElementById('ctrls');
-  var railEl = document.getElementById('rail');
   var tickEl = document.getElementById('railTicks');
   var tagEl  = document.getElementById('railTag');
   var tagN   = document.getElementById('railTagN');
@@ -1053,6 +686,7 @@
       el.load();
     }
     return {
+      take:take,
       on:function(){ return !!master || kind==='video'; },
       kind:function(){ return kind; },
       el:function(){ return kind==='video' ? vidEl : (master ? master.c : null); },
@@ -1629,7 +1263,7 @@
           ks=null; wide=null; dropSoft();
           var order=radix(bigKeys,n,8,3,coherentOrder(bw,bh));
           var bigPal=orderPalette(buildPalette(n),mode);
-          var f=v.fid/100, g2=1-f, rank, pp, cc;
+          var f=1-(1-v.fid/100)*quickMix/100, g2=1-f, rank, pp, cc;
           for(rank=0;rank<n;rank++){
             pp=order[rank]*4; cc=bigPal[rank];
             if(f<=0){ src[pp]=(cc>>16)&255; src[pp+1]=(cc>>8)&255; src[pp+2]=cc&255; }
@@ -1724,7 +1358,7 @@
     /* Thread changes need the palette resorted */
     var _lastOrder=v.order;
     setInterval(function(){
-      if(v.order!==_lastOrder){ _lastOrder=v.order; reorder(); }
+      if(v.order!==_lastOrder){ _lastOrder=v.order; reorder(); lastEffectAt=0; }
     }, 200);
   })();
 
@@ -6363,6 +5997,12 @@
           if(!grabInto(work,bw,bh)) throw new Error('no frame');
           var big=maskTo(lm.m,bw,bh);
           var m=applyStain(work,bw,bh,big,true);
+          if(quickMix<100){
+            work.x.save();
+            work.x.globalAlpha=1-quickMix/100;
+            grabInto(work,bw,bh);
+            work.x.restore();
+          }
           shellFlash();
           shellSaveCanvas(work.c, fileName('stain','png'),
             m ? (commas(m)+' colours · stained') : 'Nothing picked — saved as it was');
@@ -8889,7 +8529,7 @@
       var c=CAMS.splice(k,1)[0]; CAMS.splice(to,0,c);
     }
     var order=[
-      'gamut','infinite','ridge','shatter','halo','onebit','ascii','prism','bluehell',
+      'gamut','infinite','onebit','bluehell','ridge','ascii','shatter','prism','halo',
       'interference','litho','ribbon','ink','facet','fold','joiner','mosaic','goober',
       'vhs','potato','lifeform','rain'
     ];
@@ -9027,6 +8667,24 @@
     function reset(c){ var d=defaults(c); (c.ctrl||[]).forEach(function(sp){ if(!sp.obj && sp.k in d && d[sp.k]!==undefined) c.v[sp.k]=d[sp.k]; }); save(); }
     /* a launcher tile is 150x200; as a JPEG that is a few kilobytes, so all
        of them together are well inside what a browser lets a page keep */
+    var remember=get('yoshi.preview')!==false;
+    var pref=byId('remember');
+    function previewSetting(){
+      pref.classList.toggle('on',remember);
+      pref.textContent=remember?'Remember previews · On':'Remember previews · Off';
+      pref.setAttribute('aria-pressed',String(remember));
+    }
+    previewSetting();
+    pref.onclick=function(){
+      remember=!remember;
+      put('yoshi.preview',remember);
+      if(!remember){
+        clearTimeout(thumbT); thumbT=null; thumbQ={}; THUMBS={};
+        launchGrid.replaceChildren();
+        try { localStorage.removeItem(TKEY); } catch(e){}
+      }
+      previewSetting();
+    };
     function thumb(id,cv){
       thumbQ[id]=cv;
       if(thumbT) return;
@@ -9039,7 +8697,7 @@
       if(!put(TKEY,all)){ try { localStorage.removeItem(TKEY); } catch(e){} }
     }
     function loadThumbs(into){
-      var all=get(TKEY); if(!all) return;
+      var all=get(TKEY); if(!all || !remember) return;
       Object.keys(all).forEach(function(id){
         if(typeof all[id]!=='string' || all[id].indexOf('data:image/jpeg')!==0) return;
         var im=new Image();
@@ -9055,28 +8713,11 @@
     function pinned(id){ return PINS.indexOf(id)>=0; }
     function togglePin(id){ var k=PINS.indexOf(id); if(k>=0) PINS.splice(k,1); else PINS.push(id); save(); return k<0; }
     function pins(){ return PINS.slice(); }
-    return { pinned:pinned, togglePin:togglePin, pins:pins, restore:restore, save:save, flush:flush, mix:mix, reset:reset, defaults:defaults, ok:ok, thumb:thumb, loadThumbs:loadThumbs };
+    return { remember:function(){ return remember; }, pinned:pinned, togglePin:togglePin, pins:pins, restore:restore, save:save, flush:flush, mix:mix, reset:reset, defaults:defaults, ok:ok, thumb:thumb, loadThumbs:loadThumbs };
   })();
   CAMS.forEach(function(c){ if(c.prep) c.prep(); });   // a camera whose controls are built from the rack
   STORE.restore();
   CAMS.forEach(function(c){ if(c.prep) c.prep(); });   // and again, from what was restored
-  var ACCENTS={
-    gamut:['201,162,39','#0C0D10'], infinite:['88,117,255','#080A16'], ink:['178,121,59','#11100D'],
-    rain:['53,224,122','#05070A'], mosaic:['255,132,48','#12100D'], fold:['74,91,180','#0D0B0A'],
-    trace:['200,69,43','#10131A'], facet:['31,122,90','#0C0D0A'], ridge:['225,225,230','#08090B'],
-    bluehell:['255,54,94','#05060A'], halo:['153,105,255','#090713'], prism:['32,215,229','#080914'], litho:['184,134,57','#0B1010'], interference:['230,230,235','#070708'],
-    shatter:['255,100,72','#100807'], goober:['229,72,77','#0C0D10'],
-    vhs:['255,74,52','#07070A'], potato:['144,198,80','#10100B'], ribbon:['120,214,255','#060A0E'], ascii:['123,255,166','#08100A'], lifeform:['111,255,176','#06080D'], onebit:['238,236,229','#0B0B0D'],
-    veil:['255,208,27','#060708'], fresco:['255,169,110','#0B0A09'], afterimage:['255,132,188','#09070D'], pull:['255,194,48','#090807'], bokeh:['255,196,110','#0A0806'],
-    bitrot:['255,72,140','#08060A'], thread:['232,228,218','#0B0A09'], tide:['120,196,255','#04122E'], passes:['120,255,190','#05070B'],
-    loaf:['150,190,255','#05060B'], turf:['240,88,64','#0B0909'], stack:['196,150,255','#0A0810']
-  };
-  var accentMeta=document.querySelector('meta[name=\"theme-color\"]');
-  function setAccent(id){
-    var a=ACCENTS[id]||['201,162,39','#0C0D10'];
-    document.documentElement.style.setProperty('--accent-rgb',a[0]);
-    if(accentMeta) accentMeta.setAttribute('content',a[1]);
-  }
   function haptic(ms){
     try { if(navigator.vibrate) navigator.vibrate(ms||6); } catch(e){}
   }
@@ -9091,10 +8732,7 @@
     cur=i;
     lastEffectAt=0;
     var c=CAMS[i];
-    setAccent(c.id);
-    document.body.classList.remove('camera-pop');
-    void document.body.offsetWidth;
-    document.body.classList.add('camera-pop');
+    if(held) byId('bHold').click();
     hName.textContent=c.name;
     document.getElementById('camName').textContent=c.name;
     document.getElementById('camLine').textContent=c.line;
@@ -9120,6 +8758,7 @@
     bindQuick();
     paintRack();
     paintPips();
+    fillRanges();
     STORE.save();
     if(!quiet) toast(c.name +
       ((c.ears && EAR.on()) ? ' — listening' : '') +
@@ -9131,15 +8770,45 @@
   var WANTS_MOTION={ shatter:1, halo:1, ribbon:1, afterimage:1, lifeform:1,
                      trace:1, glass:1, veil:1, interference:1, loaf:1 };
 
+  // Positions in the bundled 7-column contact sheet stay stable when the rack is reordered.
+  var samples=["gamut", "infinite", "ridge", "shatter", "halo", "onebit", "ascii", "prism", "bluehell", "interference", "litho", "ribbon", "ink", "facet", "fold", "joiner", "mosaic", "goober", "vhs", "potato", "lifeform", "rain", "veil", "fresco", "colony", "afterimage", "glass", "bokeh", "bitrot", "thread", "tide", "passes", "portal", "stain", "impasto", "wash", "stitch", "pareidolia", "loaf", "turf", "stack"];
+  function example(c){
+    var i=samples.indexOf(c.id), el=document.createElement('div');
+    el.className='preview';
+    if(i<0) el.style.backgroundImage='none';
+    else el.style.backgroundPosition=((i%7)*100/6)+'% '+(Math.floor(i/7)*20)+'%';
+    return el;
+  }
+  function showPin(){
+    var on=STORE.pinned(CAMS[cur].id), b=byId('pin');
+    b.setAttribute('aria-pressed',String(on));
+    b.title=on?'Unpin camera':'Pin camera';
+  }
+  byId('pin').onclick=function(){
+    var on=STORE.togglePin(CAMS[cur].id);
+    showPin();
+    toast(CAMS[cur].name+(on?' pinned':' unpinned'));
+  };
+  byId('prev').onclick=function(){ activate(cur-1,true); };
+  byId('next').onclick=function(){ activate(cur+1,true); };
+  byId('total').textContent=CAMS.length;
   function paintRack(){
-    rackEl.innerHTML='';
-    CAMS.forEach(function(c,i){
-      var b=document.createElement('button');
-      b.textContent=c.name;
-      if(i===cur) b.className='on';
-      b.addEventListener('click', function(){ activate(i,true); });
+    if(!rackEl.children.length) CAMS.forEach(function(c,i){
+      var b=document.createElement('button'), title=document.createElement('span');
+      title.textContent=c.name;
+      b.appendChild(example(c)); b.appendChild(title);
+      b.title=c.name+' · '+c.line;
+      b.onclick=function(){ if(cur!==i) activate(i,true); };
       rackEl.appendChild(b);
     });
+    Array.from(rackEl.children).forEach(function(b,i){
+      b.classList.toggle('on',i===cur);
+      b.setAttribute('aria-pressed',String(i===cur));
+    });
+    var b=rackEl.children[cur];
+    rackEl.scrollLeft+=b.getBoundingClientRect().left-rackEl.getBoundingClientRect().left-(rackEl.clientWidth-b.offsetWidth)/2;
+    byId('subtitle').textContent=CAMS[cur].line;
+    showPin();
   }
   /* one tick per instrument. At forty-one they are three pixels apart, so
      the two either side of the current one are lifted as well — that is
@@ -9158,10 +8827,11 @@
      Forty-one live previews is not possible; forty-one remembered ones very
      nearly is. Each camera's last rendered frame is kept as it is left, so
      the launcher fills in with pictures of the actual room rather than
-     stock, and anything not yet visited falls back to its accent colour. */
+     stock. Unvisited cameras use the bundled contact sheet. */
   var THUMBS={};
   STORE.loadThumbs(THUMBS);
   function grabThumb(id){
+    if(sampleImage || !STORE.remember()) return;
     try {
       var S=sourceCanvas();
       if(!S || !S.width || !S.height) return;
@@ -9230,7 +8900,7 @@
         pl.appendChild(document.createTextNode(spec.label));
         f.appendChild(pl);
         var sel=document.createElement('select');
-        sel.className='pick';
+        sel.className='pick'; sel.setAttribute('aria-label',spec.label);
         spec.opts.forEach(function(o){
           var op=document.createElement('option'); op.value=o[0]; op.textContent=o[1];
           if(ctlObj(c,spec)[spec.k]===o[0]) op.selected=true;
@@ -9253,6 +8923,7 @@
         l.appendChild(bb);
         f.appendChild(l);
         var s=document.createElement('input');
+        s.setAttribute('aria-label',spec.label);
         s.type='range'; s.min=spec.min; s.max=spec.max;
         if(spec.step) s.step=spec.step;
         s.value=ctlObj(c,spec)[spec.k];
@@ -9384,7 +9055,7 @@
       return Math.sqrt(dx*dx+dy*dy);
     }
     document.addEventListener('touchstart', function(e){
-      if(e.touches.length===2 && camCaps && camCaps.zoom && camCaps.zoom.max>camCaps.zoom.min &&
+      if(e.target===frame && e.touches.length===2 && camCaps && camCaps.zoom && camCaps.zoom.max>camCaps.zoom.min &&
          sheet.className!=='on'){
         pinching=true; d0=gap(e.touches); z0=zNow;
       }
@@ -9500,13 +9171,6 @@
     }
     if(chips.childNodes.length) hwEl.appendChild(chips);
 
-    if(!any){
-      var n=document.createElement('p');
-      n.className='note';
-      n.style.margin='6px 0 0';
-      n.textContent='This browser cannot reach the lens on this device — iOS hands out no lens controls at all. On Android Chrome, zoom and torch appear on the picture itself and the fine adjustment sits here.';
-      hwEl.appendChild(n);
-    }
   }
 
   /* ---------- quick controls, without opening anything ---------- */
@@ -9537,20 +9201,31 @@
     }
     if(qOneSpec.rebuild && own.size){
       if(qOneT) clearTimeout(qOneT);
-      qOneT=setTimeout(function(){ own.size(); }, 90);
+      qOneT=setTimeout(function(){ own.size(); lastEffectAt=0; }, 90);
     }
   });
+
+  function fillRanges(){
+    document.querySelectorAll('input[type=range]').forEach(function(r){
+      var pos=(r.valueAsNumber-Number(r.min))/(Number(r.max)-Number(r.min));
+      r.style.setProperty('--fill',100*pos+'%');
+    });
+  }
+  document.addEventListener('input',function(){ fillRanges(); lastEffectAt=0; });
+  document.addEventListener('click',function(){ lastEffectAt=0; });
 
   function bindQuick(){
     var c=CAMS[cur], i, sp=null;
     for(i=0;i<c.ctrl.length;i++) if(c.ctrl[i].t==='sld'){ sp=c.ctrl[i]; break; }
     quickEl.className = !sp ? 'off' : '';
+    byId('qMix').parentNode.hidden=!!c.gl;
     if(!sp){ qOneKey=null; return; }
     qOneKey=sp.k; qOneSpec=sp;
     qOne.min=sp.min; qOne.max=sp.max;
     if(sp.step) qOne.step=sp.step; else qOne.removeAttribute('step');
     qOne.value=ctlObj(c,sp)[sp.k];
     qOneL.innerHTML=sp.label+' <b>'+ctlObj(c,sp)[sp.k]+'</b>';
+    fillRanges();
   }
 
   /* ---------- the rail's own gestures ----------
@@ -9595,7 +9270,7 @@
       if(!scrubbing) return;
       scrubbing=false;
       tagEl.className='';
-      if(over>=0 && over!==cur){ hideHint(); haptic(8); activate(over); }
+      if(over>=0 && over!==cur){ haptic(8); activate(over); }
       else paintPips();
       over=-1;
     }
@@ -9605,6 +9280,7 @@
     window.addEventListener('touchmove',move,{passive:false});
     window.addEventListener('mousemove',move,false);
     window.addEventListener('touchend',up,false);
+    window.addEventListener('touchcancel',function(){ scrubbing=false; tagEl.className=''; paintPips(); });
     window.addEventListener('mouseup',up,false);
   })();
 
@@ -9612,36 +9288,45 @@
      A rack of forty-one is 3200px of horizontal scrolling four buttons at a
      time, which is hunting rather than browsing. The same instruments as a
      grid are two screens of vertical scroll with a picture on every one. */
-  /* h,s,l -> "r,g,b" for the css custom property the tiles blend from */
-  function hslToRgbStr(h,s,l){
-    h=(h%360)/360;
-    var q=l<0.5?l*(1+s):l+s-l*s, p=2*l-q;
-    function ch(t){
-      if(t<0) t+=1; if(t>1) t-=1;
-      if(t<1/6) return p+(q-p)*6*t;
-      if(t<1/2) return q;
-      if(t<2/3) return p+(q-p)*(2/3-t)*6;
-      return p;
-    }
-    return [Math.round(ch(h+1/3)*255),Math.round(ch(h)*255),Math.round(ch(h-1/3)*255)].join(',');
-  }
   var launchEl=document.getElementById('launch'), lscrim=document.getElementById('lscrim');
   var launchGrid=document.getElementById('launchGrid');
   /* Favourites. Holding a tile pins it, and pinned cameras come first in
      the launcher in the order they were pinned. The rail keeps the rack's
      own order — it is a place to scrub, and a scrub needs the same thing
      under the same spot of the finger every time. */
-  var pressT=null, pressFired=false;
+  var pressT=null, filter='all', search=byId('search');
+  function filterGrid(){
+    var query=search.value.trim().toLowerCase(), count=0;
+    Array.from(launchGrid.children).forEach(function(tile){
+      var c=CAMS[tile.dataset.index];
+      var match=filter==='all' || (filter==='pinned'?STORE.pinned(c.id):!!c[filter]);
+      tile.hidden=!match || !(c.name+' '+c.line+' '+c.note).toLowerCase().includes(query);
+      if(!tile.hidden) count++;
+    });
+    byId('launchN').textContent=count? count+(count===1?' camera':' cameras')+' · Hold a tile to pin or unpin':
+      (filter==='pinned' && !query?'Pin a camera with the star beside its name.':'No matches. Try another name or filter.');
+    launchGrid.scrollTop=0;
+  }
+  function setFilter(key){
+    filter=key;
+    byId('filters').querySelectorAll('button').forEach(function(b){
+      b.setAttribute('aria-pressed',String(b.dataset.filter===key));
+    });
+    filterGrid();
+  }
+  search.oninput=filterGrid;
+  byId('filters').onclick=function(e){ if(e.target.dataset.filter) setFilter(e.target.dataset.filter); };
   function buildLauncher(){
     launchGrid.innerHTML='';
-    var np=STORE.pins().length;
-    document.getElementById('launchN').textContent=CAMS.length+' cameras · '+(np ? np+' pinned' : 'hold one to pin it');
     var order=[], i0;
     STORE.pins().forEach(function(id){ for(i0=0;i0<CAMS.length;i0++) if(CAMS[i0].id===id){ order.push(i0); break; } });
     for(i0=0;i0<CAMS.length;i0++) if(order.indexOf(i0)<0) order.push(i0);
     order.forEach(function(i){
       var c=CAMS[i];
       var b=document.createElement('button');
+      b.dataset.index=i;
+      var pressFired=false;
+      b.setAttribute('aria-pressed',String(i===cur));
       b.className = (i===cur ? 'tile on' : 'tile') + (STORE.pinned(c.id) ? ' pinned' : '');
       var t=THUMBS[c.id];
       if(t){
@@ -9649,22 +9334,7 @@
         q.getContext('2d').drawImage(t,0,0);
         b.appendChild(q);
       } else {
-        /* Only about half the rack has an accent colour of its own, and the
-           rest share the default gold — as forty tiles that is a wall of one
-           colour. A camera with no accent gets a muted hue derived from its
-           own id instead: a placeholder that keeps the grid scannable, and
-           one that is replaced by a picture of the actual room the first
-           time the camera is used. */
-        var sw=document.createElement('div');
-        sw.className='swatch';
-        var acc=ACCENTS[c.id];
-        if(acc){ sw.style.setProperty('--tile-rgb',acc[0]); }
-        else {
-          var hue=Math.floor(hash2(i*7.13,i*3.77)*360);
-          sw.style.setProperty('--tile-rgb',hslToRgbStr(hue,0.30,0.46));
-          sw.setAttribute('data-placeholder','1');
-        }
-        b.appendChild(sw);
+        b.appendChild(example(c));
       }
       var cap=document.createElement('div');
       cap.className='cap';
@@ -9683,7 +9353,7 @@
           haptic(18);
           toast(c.name+(on?' pinned to the front':' unpinned'));
           var keep=launchGrid.scrollTop;
-          buildLauncher();
+          buildLauncher(); showPin();
           launchGrid.scrollTop=keep;
         },480);
       });
@@ -9694,24 +9364,29 @@
       b.addEventListener('contextmenu',function(e){ e.preventDefault(); });
       b.addEventListener('click',function(){
         if(pressFired){ pressFired=false; return; }   // the hold was the gesture, not a tap
-        hideHint();
         openLauncher(false);
         if(i!==cur) activate(i);
       });
       launchGrid.appendChild(b);
     });
+    filterGrid();
   }
   function openLauncher(v2){
     if(v2){
-      openSheet(false);              // two stacked panels is one too many
+      if(sheet.classList.contains('on')) openSheet(false);
+      search.value='';
+      setFilter('all');
       grabThumb(CAMS[cur].id);       // the one you are on, as it is right now
       buildLauncher();
       var on=launchGrid.getElementsByClassName('on')[0];
       if(on) setTimeout(function(){ try{ on.scrollIntoView({block:'center'}); }catch(e){} },0);
     }
+    launchEl.inert=!v2;
+    byId('top').inert=byId('studio').inert=v2;
     launchEl.className=v2?'on':'';
     lscrim.className=v2?'on':'';
     document.body.classList.toggle('launch-open',!!v2);
+    (v2?(matchMedia('(pointer:fine)').matches?search:byId('launchX')):byId('railGrid')).focus({preventScroll:true});
   }
   document.getElementById('railGrid').addEventListener('click',function(e){
     e.stopPropagation(); openLauncher(true);
@@ -9730,6 +9405,7 @@
 
   var peekT=null;
   function peek(on){
+    if(!sheet.classList.contains('on') || matchMedia('(min-width:1000px)').matches) return;
     if(on){
       if(peekT){ clearTimeout(peekT); peekT=null; }
       sheet.style.opacity='.08'; scrim.style.opacity='0';
@@ -9768,15 +9444,6 @@
       var w=window.innerWidth||1, d=Math.min(x, w-x);
       return d>=14 && d<=52;
     }
-    function uiTarget(t){
-      while(t && t!==document.body){
-        var id=t.id;
-        if(id==='sheet'||id==='deck'||id==='quick'||id==='nav'||id==='scrim'||id==='rack'||
-           id==='rail'||id==='launch'||id==='lscrim') return true;
-        t=t.parentNode;
-      }
-      return false;
-    }
     /* where on the picture a finger is, 0 to 1 across it. With the live lens
        the picture is the whole window and this is the same as before; with
        a loaded file it is letterboxed, and measured against the window the
@@ -9786,13 +9453,10 @@
       if(!r.width || !r.height) return [t.clientX/Math.max(1,window.innerWidth), t.clientY/Math.max(1,window.innerHeight)];
       return [clamp((t.clientX-r.left)/r.width,0,1), clamp((t.clientY-r.top)/r.height,0,1)];
     }
-    function inControls(y){
-      return y > (window.innerHeight - 210) || y < 96;
-    }
     function down(e){
       if(e.touches && e.touches.length>1){ tracking=false; return; }
       var t=e.touches?e.touches[0]:e;
-      if(sheet.className==='on' || uiTarget(e.target) || inControls(t.clientY)){ tracking=false; return; }
+      if(!ready || e.target!==frame){ tracking=false; return; }
       byStamp=!!(e.timeStamp && e.timeStamp>0);
       x0=t.clientX; y0=t.clientY; t0=stampOf(e); tracking=true;
       dragCam=false;
@@ -9827,7 +9491,6 @@
       var inward = edge && ((x0<(window.innerWidth||1)/2) ? dx>0 : dx<0);
       if(edge && inward && dt<600 && Math.abs(dx)>70 && Math.abs(dx)>Math.abs(dy)*1.6){
         lastSwitch=now();
-        hideHint();
         haptic(8);
         activate(cur + (dx<0?1:-1));
         return;
@@ -9835,14 +9498,14 @@
       if(!(CAMS[cur] && CAMS[cur].touch) &&
          dt<600 && Math.abs(dx)>110 && Math.abs(dx)>Math.abs(dy)*2.2){
         lastSwitch=now();
-        hideHint();
         haptic(8);
         activate(cur + (dx<0?1:-1));
       }
     }
     // bound to the page, not to one canvas — a shader camera swaps the surface underneath
     document.addEventListener('touchstart',down,false);
-    document.addEventListener('touchmove',move,false);
+    document.addEventListener('touchmove',move,{passive:false});
+    document.addEventListener('touchcancel',function(){ tracking=false; });
     document.addEventListener('touchend',up,false);
     document.addEventListener('mousedown',down,false);
     document.addEventListener('mousemove',move,false);
@@ -9850,80 +9513,80 @@
   })();
 
   /* ---------- sizing ---------- */
-  /* a phone screen is 9:16 and a photograph is not, so in photo mode the two
-     canvases are letterboxed to the file's shape. Everything downstream reads
-     clientWidth/Height, so nothing else has to know about it. */
-  /* the clear band between the name pill at the top and whatever sits
-     along the bottom — the quick panel when it is showing, otherwise the
-     rail or the shutter deck. (These are all position:fixed, which has no
-     offsetParent, so visibility is asked of the computed style instead.) */
-  function shown(el){ return !!el && getComputedStyle(el).display!=='none' && el.getBoundingClientRect().height>0; }
-  function controlsTop(vh){
-    var ids=['quick','rail','deck'], i, el, r, t=vh;
-    for(i=0;i<ids.length;i++){
-      el=document.getElementById(ids[i]);
-      if(!shown(el)) continue;
-      r=el.getBoundingClientRect();
-      if(r.top>0 && r.top<t) t=r.top;
-    }
-    return t-8;
-  }
-  function hudBottom(){
-    var el=document.getElementById('hud');
-    return shown(el) ? el.getBoundingClientRect().bottom+6 : 0;
-  }
+  var viewer=byId('viewer'), frame=byId('frame'), expanded=false;
   function layoutStage(){
-    var a=stage.style, b=glc.style, i;
-    var mv=document.getElementById('maskv');
-    if(!PHOTO.on()){
-      a.left=b.left='0'; a.top=b.top='0';
-      a.width=b.width='100%'; a.height=b.height='100%';
-      if(mv){ mv.style.left='0'; mv.style.top='0'; mv.style.width='100%'; mv.style.height='100%'; }
+    var w=viewer.clientWidth,h=viewer.clientHeight;
+    // Keep the entire imported frame visible. Live capture uses the viewfinder shape.
+    var ar=PHOTO.on()?PHOTO.w()/PHOTO.h():w/Math.max(1,h);
+    frame.style.width=Math.max(2,Math.round(Math.min(w,h*ar)))+'px';
+    frame.style.height=Math.max(2,Math.round(Math.min(h,w/ar)))+'px';
+  }
+  function expand(on){
+    expanded=on;
+    document.body.classList.toggle('expanded',on);
+    byId('expand').setAttribute('aria-pressed',String(on));
+    byId('expand').title=on?'Exit expanded preview':'Expand preview';
+    byId('expand').setAttribute('aria-label',byId('expand').title);
+    icon(byId('expand'),on?'close':'expand');
+    byId('top').inert=on;
+    resize();
+  }
+  byId('expand').onclick=function(){ expand(!expanded); };
+  // Comparison uses its own surface. It never changes Mix or leaks into a recording.
+  var original=byId('original'), compare=byId('compare');
+  function showOriginal(){
+    if(!ready || !srcReady()) return;
+    if(original.width!==stage.width || original.height!==stage.height){
+      original.width=stage.width; original.height=stage.height;
+    }
+    grabInto({c:original,x:original.getContext('2d')},original.width,original.height);
+    original.hidden=false;
+  }
+  function endCompare(){ original.hidden=true; }
+  compare.onpointerdown=function(e){ compare.setPointerCapture(e.pointerId); showOriginal(); };
+  compare.onlostpointercapture=compare.onpointercancel=compare.onpointerup=compare.onblur=endCompare;
+  compare.oncontextmenu=function(e){ e.preventDefault(); };
+  compare.onkeydown=function(e){ if(e.key===' ' || e.key==='Enter'){ e.preventDefault(); showOriginal(); } };
+  compare.onkeyup=endCompare;
+  window.addEventListener('blur',endCompare);
+  document.addEventListener('keydown',function(e){
+    if(e.altKey || e.ctrlKey || e.metaKey) return;
+    if(e.key==='Escape'){
+      if(launchEl.classList.contains('on')) openLauncher(false);
+      else if(sheet.classList.contains('on')) openSheet(false);
+      else if(expanded) expand(false);
       return;
     }
-    var vw=window.innerWidth||stage.clientWidth, vh=window.innerHeight||stage.clientHeight;
-    var ar=PHOTO.w()/PHOTO.h(), cw, ch, top;
-    if(vw/vh>ar){ ch=vh; cw=vh*ar; } else { cw=vw; ch=vw/ar; }
-    top=(vh-ch)/2;
-    /* Centred on the whole screen, a landscape file sat low with an empty
-       band above it and the quick panel over its bottom third. So it is
-       centred in the clear space above the controls instead — as long as
-       that costs it less than a fifth of its size. A tall file, which would
-       have to shrink further than that, keeps the whole screen and lets the
-       glass panels float over it, as the live picture does. */
-    var top0=controlsTop(vh);
-    if(top0>vh*0.4){
-      var bw=cw, bh=ch;
-      if(bh>top0){ bh=top0; bw=bh*ar; }
-      if(bw*bh>=cw*ch*0.8){
-        cw=bw; ch=bh;
-        var hb=hudBottom();
-        top = ch<=top0-hb ? hb+(top0-hb-ch)/2 : (top0-ch)/2;
-      }
+    if(!ready || document.body.matches('.sheet-open,.launch-open') || e.target.matches('input,select,textarea')) return;
+    if(e.key==='ArrowRight' || e.key==='ArrowLeft'){
+      e.preventDefault(); activate(cur+(e.key==='ArrowRight'?1:-1),true);
     }
-    cw=Math.round(cw); ch=Math.round(ch);
-    a.width=b.width=cw+'px';  a.height=b.height=ch+'px';
-    a.left=b.left=Math.round((vw-cw)/2)+'px';
-    a.top=b.top=Math.round(top)+'px';
-    if(mv){
-      mv.style.width=a.width; mv.style.height=a.height;
-      mv.style.left=a.left;   mv.style.top=a.top;
+    if(e.key===' ' && !e.repeat && !e.target.closest('button,a')){
+      e.preventDefault(); byId('bShot').click();
     }
-  }
+  });
+
   function resize(){
     layoutStage();
+    if(held) byId('bHold').click();
+    lastEffectAt=0;
     DPR=Math.min(window.devicePixelRatio||1, SLOW_DEVICE ? (LOW_MEMORY?1:1.12) : 2);
     W=stage.clientWidth; H=stage.clientHeight;
     stage.width=Math.round(W*DPR/2)*2;
     stage.height=Math.round(H*DPR/2)*2;
     glCanvas.width=stage.width; glCanvas.height=stage.height;
-    glc.width=stage.width; glc.height=stage.height;
+    camReady={};
     if(ready){
-      camReady={};
       var c=CAMS[cur];
       c.init(); camReady[c.id]=1;
     }
   }
+  // Controls can change height after the first camera binds or a long name wraps.
+  if(window.ResizeObserver) new ResizeObserver(function(){
+    var w=frame.clientWidth,h=frame.clientHeight;
+    layoutStage();
+    if(frame.clientWidth!==w || frame.clientHeight!==h) resize();
+  }).observe(viewer);
   window.addEventListener('resize', resize);
   window.addEventListener('orientationchange', function(){ setTimeout(resize,300); });
 
@@ -9949,6 +9612,8 @@
   function suspendPage(){
     if(!pageActive && !stream && !ready) return;
     pageActive=false;
+    camRequest++;
+    endCompare();
     if(rafHandle){ caf(rafHandle); rafHandle=0; }
     if(gifOn) gifAbort();
     if(recording) stopRec();
@@ -9962,10 +9627,7 @@
     pageActive=true;
     if(PHOTO.on()){ if(!ready) begin(); else scheduleTick(); return; }
     if(!userStarted || stream || starting) return;
-    gate.style.display='flex';
-    var sb=document.getElementById('bStart');
-    if(sb) sb.textContent='Resume the shutter';
-    setTimeout(start,120);
+    setTimeout(function(){ if(userStarted && !PHOTO.on() && !stream) start(); },120);
   }
 
   function askCam(fm){
@@ -9978,91 +9640,82 @@
     if(fm) v2.facingMode=fm;
     return navigator.mediaDevices.getUserMedia({ video:v2, audio:false });
   }
+  var sampleImage=false, camRequest=0, syncFileUI;
+  function syncSource(){
+    var live=!PHOTO.on() && !!stream;
+    byId('source').textContent=live?'Live':sampleImage?'Sample':PHOTO.kind()==='video'?'Video':'Photo';
+    var b=byId('bStart');
+    b.querySelector('span').textContent=starting?'Opening…':live?'Flip lens':'Open camera';
+    icon(b,live?'flip':'camera');
+    b.disabled=starting;
+    byId('bFlip').hidden=!live;
+    byId('bSample').hidden=sampleImage;
+    byId('bSample').textContent=live?'Stop camera':'Use sample';
+    byId('bLive').style.display=PHOTO.on()?'':'none';
+    byId('bShot').disabled=byId('bRec').disabled=!ready;
+    byId('panel').inert=!ready;
+  }
   function start(){
-    if(starting || !pageActive) return;
-    starting=true;
-    var insecure=(location.protocol==='http:') &&
-                 location.hostname!=='localhost' && location.hostname!=='127.0.0.1';
-    if(insecure){
-      // some in-app browsers still open the http link. Move, do not ask.
-      var q=location.search||'';
-      if(q.indexOf('s=1')<0){
-        starting=false;
-        location.replace('https://'+location.host+location.pathname+
-          (q ? q+'&s=1' : '?s=1')+location.hash);
-        return;
-      }
-      errEl.innerHTML='This page will not load securely, so the browser will not release the camera. '+
-        'Open <b>https://'+location.host+'</b> directly.';
-      errEl.style.display='block';
-      starting=false;
-      return;
-    }
-    if(inApp()){
-      errEl.innerHTML='This is '+inApp()+'\u2019s built-in browser, which will not hand over a camera. '+
-        'Tap the \u2026 menu and choose <b>Open in Safari</b>.';
-      errEl.style.display='block';
-      starting=false;
+    if(starting || !pageActive || recording || gifOn){
+      if(recording || gifOn) toast('Finish recording before switching sources');
       return;
     }
     if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
-      fail('This browser will not hand over a camera. Try Chrome, Edge, Firefox or Safari.');
-      starting=false;
+      fail('Camera unavailable. Open this page over HTTPS in Chrome or Safari.');
       return;
     }
-    stopStream();
-    askCam({exact:facing})
-      ['catch'](function(){ return askCam(facing); })
-      ['catch'](function(){ return askCam(null); })
-      .then(function(s){
+    var token=++camRequest;
+    gate.hidden=true;
+    starting=true;
+    if(stream){ ready=false; stopStream(); }
+    syncSource();
+    function fallback(e){
+      if(token!==camRequest || e.name==='NotAllowedError' || e.name==='SecurityError') throw e;
+      return askCam(facing);
+    }
+    askCam({exact:facing}).catch(fallback).then(function(s){
+      if(!pageActive || token!==camRequest){
+        s.getTracks().forEach(function(t){ t.stop(); });
+        return;
+      }
+      stream=s;
+      function connected(){
+        if(!starting || stream!==s || !vid.videoWidth) return;
+        vid.onloadedmetadata=null;
         starting=false;
-        if(!pageActive){
-          try { s.getTracks().forEach(function(t){ t.stop(); }); } catch(e){}
-          return;
-        }
-        stream=s; vid.srcObject=s;
-        setTimeout(readCaps, 400);
-        setTimeout(readCaps, 1400);
-        var p=vid.play();
-        if(p && p['catch']) p['catch'](function(){});
-        vid.onloadedmetadata=begin;
-        if(vid.videoWidth) begin();
-      })['catch'](function(e){
-        starting=false;
-        if(pageActive) fail('No camera. '+(e&&e.name?e.name:'')+' — check the permission for this page in your browser settings, then reload.');
-      });
+        sampleImage=false;
+        PHOTO.clear();
+        syncFileUI();
+        ready=false;
+        var mode=s.getVideoTracks()[0].getSettings?.().facingMode;
+        if(mode) facing=mode;
+        begin();
+        setTimeout(readCaps,400);
+        setTimeout(readCaps,1400);
+      }
+      vid.onloadedmetadata=connected;
+      vid.srcObject=s;
+      return Promise.resolve(vid.play()).then(connected);
+    }).catch(function(e){
+      if(!pageActive || token!==camRequest) return;
+      stopStream();
+      fail(e.name==='NotAllowedError'?'Camera access blocked. Allow it in your browser’s site settings or import a file.':
+        'Camera unavailable. Check your camera or import a photo or video.');
+    });
   }
   function fail(m){
-    errEl.innerHTML = m + ' \u2014 or use <b>Or use a photo or video</b> below, which needs no camera at all.';
-    errEl.style.display='block';
+    starting=false;
+    syncSource();
+    if(ready){ toast(m); return; }
+    errEl.textContent=m;
+    gate.hidden=false;
   }
-
-  /* in-app webviews on iOS are handed no camera permission at all */
-  function inApp(){
-    var u=navigator.userAgent||'';
-    if(/Twitter/i.test(u)) return 'X';
-    if(/Instagram/i.test(u)) return 'Instagram';
-    if(/FBAN|FBAV/i.test(u)) return 'Facebook';
-    if(/Line\//i.test(u)) return 'LINE';
-    if(/Snapchat/i.test(u)) return 'Snapchat';
-    if(/LinkedInApp/i.test(u)) return 'LinkedIn';
-    return '';
-  }
-
-  var hintEl=null, hintDone=false;
-  function showHint(){
-    if(hintDone) return;
-    hintEl=document.getElementById('hint');
-    if(!hintEl) return;
-    hintEl.className='on';
-    setTimeout(hideHint, 4200);
-  }
-  function hideHint(){
-    hintDone=true;
-    if(hintEl) hintEl.className='';
-  }
-
   function effectDelay(id){
+    if(sampleImage && !recording && !gifOn){
+      // A still Gamut plate is deterministic. Render only when a control changes.
+      if(id==='gamut' && CAMS[cur].v.boil==='still' && CAMS[cur].v.view==='camera' && lastEffectAt) return Infinity;
+      return 50;
+    }
     if(!SLOW_DEVICE) return 0;
     if(id==='facet') return LOW_MEMORY?105:75;
     if(id==='joiner') return LOW_MEMORY?90:65;
@@ -10076,12 +9729,14 @@
 
   function begin(){
     if(ready || !pageActive) return;
-    ready=true;
-    gate.style.display='none';
+    paintRack();
     resize();
+    ready=true;
+    gate.hidden=true;
+    syncSource();
     activate(cur,true);
     scheduleTick();
-    setTimeout(showHint, 700);
+    readCaps();
   }
 
   function tick(){
@@ -10092,6 +9747,7 @@
     lastLoopAt=stamp;
     try {
       if(srcReady()){
+        if(!original.hidden) showOriginal();
         if(!held){
           var delay=effectDelay(CAMS[cur].id);
           if(!delay || stamp-lastEffectAt>=delay){
@@ -10107,8 +9763,8 @@
                 activate(0,true);
               }
             }
+            if(!glActive()){ try { drawRaw(1-quickMix/100); } catch(e){} }
           }
-          if(!glActive()){ try { drawRaw(1-quickMix/100); } catch(e){} }
         } else {
           lastGoodFrame=stamp;
         }
@@ -11303,6 +10959,11 @@
     btn.addEventListener('click', function(){
       if(wasHold){ wasHold=false; return; }   // that was a GIF, not a photograph
       if(gifOn || gifBusy) return;
+      if(held){
+        shutterFlash();
+        saveStillCanvas(sourceCanvas(),fileName(null,'png'),'Held frame saved');
+        return;
+      }
       if(PHOTO.on()){ developPhoto(); return; }
       shotNow();
     });
@@ -11399,7 +11060,7 @@
   document.getElementById('bGif').textContent='GIF '+gifSize;
 
   /* ---------- video ---------- */
-  var recorder=null, chunks=[], recording=false, recStart=0, recStop=0, micOn=false, micStream=null;
+  var recorder=null, recording=false, recStart=0, micOn=false, micStream=null;
   var recTrack=null, nextFrameAt=0, pumpMode=false;   // the browser samples the canvas itself
   var lastGoodFrame=0, frameErrs=0, stallWarned=false;
   var recBtn=document.getElementById('bRec');
@@ -11909,14 +11570,15 @@
       try { recorder=new MediaRecorder(s); }
       catch(e2){ toast('Recorder unavailable'); return; }
     }
-    chunks=[];
+    // onstop can arrive after the next take starts. Keep buffers and timing local.
+    var take=recorder, chunks=[], began=now(), dimensions=recCan.width+'×'+recCan.height;
     recorder.ondataavailable=function(ev){ if(ev.data&&ev.data.size) chunks.push(ev.data); };
     recorder.onstop=function(){
       // a late ondataavailable is common on WebKit, so wait a beat before judging
       setTimeout(finish, 260);
     };
     function finish(){
-      var type=(recorder&&recorder.mimeType)?recorder.mimeType:(mime||'video/webm');
+      var type=take.mimeType || (mime||'video/webm');
       var isMp4=type.indexOf('mp4')>-1;
       var blob=new Blob(chunks,{type:isMp4?'video/mp4':'video/webm'});
       chunks=[];
@@ -11930,7 +11592,7 @@
         }
         return;
       }
-      var elapsedMs=Math.max(0,(recStop||now())-recStart);
+      var elapsedMs=Math.max(0,(take.stoppedAt||now())-began);
       if(!isMp4 && elapsedMs>0){
         fixWebmDuration(blob, elapsedMs).then(function(fixed){ save(fixed); });
       } else if(isMp4){
@@ -11940,7 +11602,7 @@
       }
       function save(b){
         deliver(b, fileName(null, isMp4?'mp4':'webm'),
-          isMp4 ? (recCan.width+'×'+recCan.height+' mp4 · '+Math.round(b.size/1048576*10)/10+' MB saved')
+          isMp4 ? (dimensions+' mp4 · '+Math.round(b.size/1048576*10)/10+' MB saved')
                 : ('webm · '+Math.round(b.size/1048576*10)/10+' MB — this browser has no mp4 encoder'));
       }
     }
@@ -11949,11 +11611,13 @@
     try { recorder.start(500); }
     catch(e){ toast('Could not start recording'); return; }
     recording=true; recStart=now(); nextFrameAt=0; stallWarned=false; lastGoodFrame=now();
+    recBtn.querySelector('span').textContent='Stop'; recBtn.setAttribute('aria-label','Stop recording');
     recBtn.className='on'; recDot.className='on'; recTime.textContent='0:00';
   }
   function stopRec(){
     if(!recording) return;
-    recording=false; recTrack=null; recStop=now();
+    recording=false; recTrack=null; recorder.stoppedAt=now();
+    recBtn.querySelector('span').textContent='Video'; recBtn.setAttribute('aria-label','Record video');
     recBtn.className=''; recDot.className='';
     try { recorder.stop(); } catch(e){}
   }
@@ -11968,8 +11632,10 @@
       self.className='b'; self.textContent='Sound off';
       return;
     }
+    if(!navigator.mediaDevices){ toast('Microphone unavailable'); return; }
     EAR.prime();                      // an AudioContext has to be woken inside the tap itself
     navigator.mediaDevices.getUserMedia({audio:true}).then(function(s){
+      if(!pageActive){ s.getTracks().forEach(function(t){ t.stop(); }); return; }
       micStream=s; micOn=true;
       EAR.attach(s);
       self.className='b on'; self.textContent='Sound on';
@@ -11981,7 +11647,13 @@
 
   /* ---------- sheet ---------- */
   function openSheet(v2){
+    sheet.inert=!v2;
+    byId('top').inert=byId('studio').inert=v2;
     sheet.className=v2?'on':'';
+    if(peekT) clearTimeout(peekT);
+    sheet.style.opacity=scrim.style.opacity='';
+    if(v2){ sheet.scrollTop=0; fillRanges(); }
+    byId(v2?'bClose':'bSetup').focus({preventScroll:true});
     scrim.className=v2?'on':'';
     document.body.classList.toggle('sheet-open',!!v2);
     document.getElementById('bSetup').className=v2?'tab on':'tab';
@@ -11989,16 +11661,6 @@
   }
   document.getElementById('bSetup').setAttribute('aria-expanded','false');
   document.getElementById('bSetup').addEventListener('click', function(){ openSheet(sheet.className!=='on'); });
-  (function(){
-    var lk=document.getElementById('bLook');
-    function on(e){ peek(true); if(e.preventDefault) e.preventDefault(); }
-    function off(){ peek(false); }
-    lk.addEventListener('touchstart',on,false);
-    lk.addEventListener('touchend',off,false);
-    lk.addEventListener('mousedown',on,false);
-    lk.addEventListener('mouseup',off,false);
-    lk.addEventListener('mouseleave',off,false);
-  })();
   document.getElementById('bClose').addEventListener('click', function(){ openSheet(false); });
 
   /* ---------- dice ----------
@@ -12040,6 +11702,9 @@
   }
   function resetCam(){
     var c=CAMS[cur], d=STORE.defaults(c), sized=[];
+    quickMix=100;
+    byId('qMix').value=100;
+    byId('qMixV').textContent=100;
     (c.ctrl||[]).forEach(function(sp){
       var own=ctlCam(c,sp);
       if(own!==c){ if(sized.indexOf(own)<0){ sized.push(own); } return; }
@@ -12064,7 +11729,7 @@
   })();
   document.getElementById('bDice').addEventListener('click', rollDice);
   document.getElementById('qDice').addEventListener('click', rollDice);
-  document.getElementById('bReset').addEventListener('click', resetCam);
+  byId('bReset').onclick=byId('qReset').onclick=resetCam;
   function stashNow(){
     try { if(ready && CAMS[cur]) grabThumb(CAMS[cur].id); } catch(e){}
     STORE.flush();
@@ -12080,6 +11745,7 @@
   });
   document.getElementById('bFlip').addEventListener('click', function(){
     if(PHOTO.on()){ toast('There is no other side to a loaded file'); return; }
+    if(recording || gifOn || starting){ toast('Finish the current take first'); return; }
     facing=(facing==='user')?'environment':'user';
     start();
   });
@@ -12106,18 +11772,24 @@
     qs.addEventListener('click', function(){ document.getElementById('bMic').click(); });
     qa.addEventListener('click', function(){ document.getElementById('bAspect').click(); });
     qh.addEventListener('click', function(){ document.getElementById('bHold').click(); });
-    document.getElementById('qFlip').addEventListener('click', function(){ document.getElementById('bFlip').click(); });
-    setInterval(function(){
-      var b=document.getElementById('bMic');
-      qs.textContent=b.textContent; qs.className = b.className.indexOf('on')>-1 ? 'on' : '';
-      var a=document.getElementById('bAspect');
-      qa.textContent=a.textContent;
-      var hh=document.getElementById('bHold');
-      qh.textContent=hh.textContent; qh.className = hh.className.indexOf('on')>-1 ? 'on' : '';
-    }, 400);
+    function sync(){
+      [[qs,'bMic'],[qa,'bAspect'],[qh,'bHold']].forEach(function(pair){
+        var b=byId(pair[1]), target=pair[0];
+        target.querySelector('span').textContent=b.textContent;
+        target.classList.toggle('on',b.classList.contains('on'));
+      });
+    }
+    var watch=new MutationObserver(sync);
+    ['bMic','bAspect','bHold'].forEach(function(id){
+      watch.observe(byId(id),{childList:true,attributes:true});
+    });
+    sync();
   })();
 
-  document.getElementById('bStart').addEventListener('click', function(){ userStarted=true; pageActive=true; start(); });
+  byId('bStart').onclick=function(){
+    if(stream && !PHOTO.on()) byId('bFlip').click();
+    else { userStarted=true; pageActive=true; start(); }
+  };
 
   /* ---------- the photo source ---------- */
   (function(){
@@ -12131,14 +11803,14 @@
     var vidScrubVal=document.getElementById('vidScrubVal');
     var scrubbing=false;
 
-    function syncUI(){
+    syncFileUI=function(){
       var on=PHOTO.on();
       bPhoto.textContent = on ? (PHOTO.kind()==='video' ? 'Change video' : 'Change photo') : 'Use a photo or video';
       bPhoto.className   = on ? 'b on' : 'b';
       bLive.style.display = on ? '' : 'none';
       hSub.textContent = on ? PHOTO.label() : 'drag the rail, or tap for all cameras';
       syncVidUI();
-    }
+    };
 
     function fmtT(s){
       if(!isFinite(s) || s<0) return '0:00';
@@ -12156,6 +11828,7 @@
       bVidPlay.className = v.paused ? 'b on' : 'b';
       if(!scrubbing && isFinite(v.duration) && v.duration>0){
         vidScrub.value = Math.round((v.currentTime/v.duration)*1000);
+        vidScrub.style.setProperty('--fill',vidScrub.value/10+'%');
       }
       vidScrubVal.textContent = fmtT(v.currentTime)+' / '+fmtT(v.duration);
     }
@@ -12183,34 +11856,48 @@
     vidScrub.addEventListener('change', function(){ scrubbing=false; });
     setInterval(syncVidUI, 400);
 
-    function enter(){
-      hideHint();
-      stopStream();                 // the lens is not needed while a file is loaded
-      userStarted=true; pageActive=true; starting=false;
-      gate.style.display='none';
-      errEl.style.display='none';
-      camCaps=null; camTrack=null;
-      buildHardware(); buildLens();
-      ready=true;
-      resize();                     // rebuilds the camera at the file's shape
-      activate(cur,true);
-      scheduleTick();
-      syncUI();
-      toast(PHOTO.label());
-    }
-
-    function leave(){
-      PHOTO.clear();
-      syncUI();
+    function enter(sample){
+      if(launchEl.classList.contains('on')) openLauncher(false);
+      if(sheet.classList.contains('on')) openSheet(false);
+      camRequest++;
+      sampleImage=sample===true;
+      stopStream();
+      userStarted=false; starting=false;
+      gate.hidden=true;
       ready=false;
-      layoutStage();
-      if(pageActive) start();
-      else { gate.style.display='flex'; }
+      syncFileUI();
+      if(pageActive) begin();
+      if(!sampleImage) toast(PHOTO.label());
     }
-
     function load(file){
+      if(recording || gifOn){ toast('Finish recording before importing'); return; }
       PHOTO.load(file, enter, function(m){ toast(m||'Could not open that file'); });
     }
+    function loadSample(replace){
+      var token=camRequest;
+      var im=new Image();
+      im.onload=function(){
+        if(token!==camRequest || starting || (!replace && (stream || PHOTO.on()))) return;
+        PHOTO.take(im,im.naturalWidth,im.naturalHeight,'Sample',function(){ enter(true); });
+      };
+      im.onerror=function(){
+        if(!starting && token===camRequest) fail('Sample unavailable. Open your camera or import a photo or video.');
+      };
+      im.src='assets/studio.webp';
+    }
+    byId('sample').onclick=byId('bSample').onclick=function(){
+      if(recording || gifOn){ toast('Finish recording first'); return; }
+      openSheet(false);
+      if(stream){
+        stopStream();
+        stopMicForPage();
+        ready=false; userStarted=false; starting=false; camRequest++;
+        syncSource();
+      }
+      loadSample(true);
+    };
+    syncSource();
+    loadSample();
 
     pick.addEventListener('change', function(){
       var f=this.files && this.files[0];
@@ -12218,6 +11905,7 @@
       if(f) load(f);
     });
     function ask(){
+      if(recording || gifOn){ toast('Finish recording before importing'); return; }
       pick.click();
       // a loaded photo is the one case the motion sim (Ribbon, Afterimage)
       // has any use for tilt, and iOS only grants the sensor from within a
@@ -12226,7 +11914,7 @@
     }
     bPhoto.addEventListener('click', function(){ ask(); openSheet(false); });
     if(bGate) bGate.addEventListener('click', ask);
-    bLive.addEventListener('click', function(){ leave(); openSheet(false); });
+    bLive.addEventListener('click', function(){ openSheet(false); byId('bStart').click(); });
 
     /* on a desktop the file is usually already on screen somewhere */
     function stop(e){ e.preventDefault(); e.stopPropagation(); }
@@ -12247,29 +11935,7 @@
       }
     }, false);
 
-    window.addEventListener('resize', syncUI);
-    syncUI();
-  })();
-
-  (function(){
-    var w=inApp();
-    if(w){
-      var g2=document.getElementById('gate');
-      var card=g2 && g2.querySelector('.card');
-      if(card){
-        var p2=document.createElement('p');
-        p2.style.cssText='font-size:10px;line-height:1.8;letter-spacing:.06em;color:#B4472B;'+
-          'text-transform:none;margin:0 0 14px;';
-        p2.innerHTML='You are in '+w+'\u2019s built-in browser. It will not give a web page the camera. '+
-          'Tap the \u2026 menu and choose <b>Open in Safari</b> or <b>Open in Chrome</b>.';
-        card.insertBefore(p2, card.querySelector('button'));
-      }
-    }
-  })();
-
-  (function(){
-    var g=document.getElementById('gateLine');
-    if(g) g.textContent = CAMS.length + ' cameras that refuse to behave, on one shutter.';
+    syncFileUI();
   })();
 
   document.addEventListener('visibilitychange', function(){
@@ -12280,32 +11946,18 @@
   window.addEventListener('beforeunload', suspendPage);
 
   /* installed to the home screen, and working without a signal */
-  if('serviceWorker' in navigator){
+  if(location.protocol!=='file:' && 'serviceWorker' in navigator){
     window.addEventListener('load', function(){
       navigator.serviceWorker.register('sw.js')['catch'](function(){});
     });
   }
 
-  /* offer the install once, quietly, on the opening card */
-  (function(){
-    var prompt=null;
-    window.addEventListener('beforeinstallprompt', function(e){
-      e.preventDefault();
-      prompt=e;
-      var g=document.getElementById('gate');
-      if(!g || g.style.display==='none') return;
-      var b=document.createElement('button');
-      b.textContent='Add to home screen';
-      b.style.marginTop='8px';
-      b.addEventListener('click', function(){
-        b.style.display='none';
-        prompt.prompt();
-        prompt=null;
-      });
-      var card=g.querySelector('.card');
-      if(card) card.appendChild(b);
-    });
-  })();
+  window.addEventListener('beforeinstallprompt',function(e){
+    e.preventDefault();
+    var b=byId('install');
+    b.hidden=false;
+    b.onclick=function(){ b.hidden=true; e.prompt(); };
+  });
 
   resize();
 })();

@@ -18,10 +18,9 @@ A project by [Yoshi Babaganoush](https://x.com/minted_i).
 
 ## The cameras
 
-The rack currently holds 41 instruments. Drag the rail above the shutter to
-move between them, tap the grid at its end (or the camera's name) for all of
-them at once, and swipe the picture on the cameras that aren't using it for
-something else. Each gets its own controls in the setup sheet.
+Try all 41 cameras on the sample portrait before giving the browser camera
+access. Choose **Open camera** for a live view, or **Import** for a photo
+or video. **Adjust** opens the selected camera’s controls.
 
 | Camera | What it does |
 |---|---|
@@ -73,52 +72,27 @@ same file.
 
 ---
 
-## Getting around 41 of them
+## Finding a camera
 
-The rack began as a swipe and a row of dots, which worked at a dozen
-instruments and stopped working somewhere before forty. Three things had
-gone wrong, and they were measured rather than guessed:
+- Tap a preview, flick through the strip or drag the ticks below it. A drag
+  names each camera as you go and switches when you lift your finger.
+- Tap the camera name or **All 41** to search names and descriptions.
+  **Touch** finds cameras you can manipulate directly. **Sound** finds
+  the ones that respond to the microphone. Tap the star to pin the current
+  camera, then choose **Pinned** to find it again.
+- Swipe the picture to switch cameras. On cameras that use drags for their
+  own effects, flick inwards from the side or use the strip instead.
+- Press and hold **Compare** to check the original without changing the mix
+  or the recording. Expand the preview to hide the editing controls while
+  keeping the shutter and video button available.
+- On a keyboard use the left and right arrows to switch cameras, Space
+  for a photo when the viewfinder has focus, and Escape to close a panel.
 
-- **The dots could not fit.** Forty-one of them need 445px on a 390px
-  screen, so they were squeezed to nothing in the dead band between the
-  quick panel and the deck, behind the panel's own shadow.
-- **The rack in the sheet was a hunt.** 3193px of horizontal scrolling in a
-  340px window — nine and a half screens, four buttons at a time, in 9.5px
-  uppercase.
-- **The swipe fought the cameras.** Nineteen of the forty-one read a drag on
-  the picture as their own control. The flick thresholds that tried to tell
-  a swipe from a drag (110px, under 600ms, twice as horizontal as vertical)
-  cannot do it, because turning Loaf's block *is* a fast horizontal drag.
-
-So the dots' dead band now carries a **rail**: drag along it to scrub the
-rack, and it names what you are over as you go, committing when you let go
-rather than rebuilding forty cameras on the way past. Tapping the grid at
-its end — or the camera's own name, top left — opens a **launcher**: the
-same instruments as a grid of tiles, two and a half screens of vertical
-scroll instead of nine and a half of horizontal, with a name and a line on
-every one.
-
-Each tile shows that camera's **last frame**, kept as you leave it. Forty-one
-live previews is not possible; forty-one remembered ones is nearly free, so
-the grid fills in with pictures of your own room as you use it. A camera you
-have not opened yet falls back to its accent colour, or to a muted hue of
-its own where it has no accent — about half the rack shares the default
-gold, which as forty tiles is a wall of one colour.
-
-And on the nineteen cameras that want the picture, swiping it no longer
-changes camera at all. The picture belongs to the camera; the rail is how
-you leave. On the other twenty-two the swipe costs nothing, so it stays.
-
-Two things changed after that. A swipe was timed from when the page got
-round to handling it rather than from when the finger moved, so on the
-heaviest cameras — where touches queue behind a slow frame — a quick flick
-arrived looking like a slow drag and was thrown away; Stack and Prism
-ignored swipes altogether. Swipes are now timed by the stamp each touch
-carries. And a quick flick in from the side of the screen now changes camera
-on every camera, including the ones that own the picture, so swiping through
-the rack no longer stops dead at each of them. The band starts a little way
-in from the edge, because the outermost sliver is the phone's own back
-gesture.
+The strip shows a common subject so you can compare different algorithms.
+The source is a generated British Shorthair portrait in `assets/studio.webp`.
+The 41 examples in `assets/cameras.webp` are actual Yoshi Camera renders.
+They occupy a seven-column grid indexed by camera ID in `samples`.
+The full picker can also show your last frame from each camera.
 
 ---
 
@@ -138,11 +112,10 @@ gesture.
   export mode go the same way. The sheet needs the shutter press still to be
   live, so a slow full-resolution develop falls back to a download and says
   so.
-- **Dice.** `Dice` on the quick panel (or `Roll the dice` in the setup
-  sheet) rolls every control on the current camera at once. Sliders land
+- **Dice.** `Dice` on the quick panel (or `Roll the dice` in **Adjust**) rolls every control on the current camera at once. Sliders land
   on a triangle centred on the middle of their range, so a roll is usually
   somewhere interesting and only sometimes at an extreme; every control in
-  the rack has been driven to both ends without breaking. `Defaults` puts
+  the rack has been driven to both ends without breaking. `Reset` puts
   the camera back.
 - **Pinned cameras.** Hold a tile in the launcher to pin it; pinned
   cameras come first, in the order you pinned them. The rail keeps the
@@ -152,18 +125,14 @@ gesture.
   room: noise raises Turf's fury, pours more Rain, and damages Bitrot's
   file further. The level is relative to the room — a slow floor follows
   its hum and a slowly falling peak its loudest moments — so a quiet room
-  and a loud one both use the whole range. `Reacts to sound` in the setup
-  sheet turns it off without turning off the recorded sound.
+  and a loud one both use the whole range. `Reacts to sound` in **Adjust** turns it off without turning off the recorded sound.
 - **It remembers.** The last camera, the mix, every setting you moved and
   the launcher's last frames come back next time — kept in the browser's
   own storage on the phone, and nowhere else. Only settings that differ
   from a camera's default are kept, so an improved default still reaches
   anyone who never touched it.
-- **Loaded files sit where you can see them.** A landscape photo or video
-  is centred in the clear space between the name and the controls rather
-  than on the whole screen, where it sat low with the quick panel over its
-  bottom third. A tall file, which would have to shrink by more than a
-  fifth to fit there, keeps the whole screen as the live picture does.
+- **Framing.** Imported files fit in the viewfinder at their original
+  proportions. Controls sit underneath in portrait and alongside on wide screens.
 - **Signature.** `Signature` stamps YOSHI CAMERA into the corner of stills,
   GIFs and clips. It's off unless you turn it on, and every export goes
   through the one function that draws it, so there's nowhere else it can come
@@ -197,11 +166,9 @@ gesture.
   a live feed, and recording from it carries the clip's own audio through
   to the export, not just the mic.
 - **Zoom, torch and focus.** Where the browser exposes them (Chrome on
-  Android), lens controls appear on the picture itself and in the setup
-  sheet. iOS hands out none of these, by Apple's own design.
-- **Hold and Look.** `Hold` freezes the current frame; `Look` peeks at the
-  undistorted picture for as long as you press it, so you can compare the
-  camera's take against the source.
+  Android), lens controls appear on the picture itself and in **Adjust**. iOS hands out none of these, by Apple's own design.
+- **Hold.** Freeze a frame, then tap the shutter to save exactly that
+  preview. Tap **Held** to resume.
 - **Installable, and works offline.** It's a PWA — add it to your home
   screen and a service worker caches the app shell for tunnels, flights, and
   patchy signal.
@@ -464,7 +431,7 @@ into enemy ground.
 Stack is what the two stacked prototypes, Ink → VHS and Mosaic → Rain,
 were testing for. One camera runs on the lens and its finished picture is
 handed to a second camera as though it were the lens. Both are chosen from
-the setup sheet, and a switch shows either camera's controls — its own
+**Adjust**, and a switch shows either camera's controls — its own
 settings, shared with that camera on its own rather than copied. Dice rolls
 the pair as well as the settings, which is the quickest way through the
 sixteen hundred combinations. A WebGL camera can go first but not second,
@@ -502,7 +469,7 @@ clip reports correctly everywhere it's opened.
 **Is there depth estimation or segmentation in here?**
 
 No. No depth pass, no segmentation, no face detection, no model of any kind,
-in any of the 40 cameras. Stain looks like segmentation and isn't: your finger
+in any of the 41 cameras. Stain looks like segmentation and isn't: your finger
 does the choosing, and the camera only works out what "like that" means —
 the same colour, the same brightness, whatever is moving, or simply here. A
 tap is a perfectly good selection when the person tapping can see the picture,
@@ -546,10 +513,9 @@ readout says so when you do.
 
 ## Running it yourself
 
-It's a single static HTML file — `index.html` — with no build step and no
-dependencies. `manifest.webmanifest` and `sw.js` make it installable and
-offline-capable; `icon-192.png` / `icon-512.png` are the PWA icons; `CNAME`
-is only relevant to the GitHub Pages deployment at yoshicamera.com.
+The app runs directly from `index.html` and the two images under `assets/`.
+There is no build step. Keep `sw.js`, `manifest.webmanifest` and the three
+icon files alongside it for installation and offline use.
 
 Browsers only hand out camera access on a secure context, so open it over
 `https://` or from `localhost` — not a plain `http://` address on your LAN.
@@ -559,24 +525,25 @@ Any static file server works, for example:
 python3 -m http.server 8000
 ```
 
-then visit `http://localhost:8000`.
+Then visit `http://localhost:8000`.
+
+For the optional browser smoke test, install Python Playwright and its
+Chromium browser, then run `python3 tests/studio.py` from the project root.
+Set `CHROMIUM_BIN` to use an existing Chromium executable.
 
 ---
 
 ## Privacy
 
-**Your camera feed never leaves your device.** There is no server and no
-account. Frames are processed in your browser and discarded when you close
-the tab; stills, GIFs and video save straight to your own downloads. Portal reads the
-gyroscope to hold its window in place; that reading never leaves the browser
-either, and no camera here uses location.
-Nothing you point the camera at is transmitted anywhere, ever.
+Processing happens on your device. Camera access starts when you choose
+**Open camera**. **Adjust → Stop camera** returns to the sample. Imports
+also release the live lens. Exports download locally or go to a destination
+you choose through the system share sheet.
 
-The one thing that does leave: a cookieless page-view count via
-GoatCounter, so I know whether anyone is using this. It records a hit, not
-a person — no cookies, no fingerprinting, no personal data, and nothing
-whatsoever about what your camera sees. Remove the two-line script tag at
-the bottom of `index.html` if you'd rather it didn't.
+Settings, pins and small previews from cameras you have used are stored
+locally in your browser. To clear the previews and prevent new ones from
+being saved, switch off **Remember previews** in **Adjust**. This leaves
+your settings, pins and downloaded files intact.
 
 ---
 
