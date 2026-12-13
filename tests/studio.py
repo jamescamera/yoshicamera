@@ -197,10 +197,24 @@ def check_adjust(browser, url):
     with page.expect_download() as downloaded:
         page.locator("#sheetShot").tap()
         page.wait_for_function("typeof window.releasePrint === 'function'")
-        expect(page.locator("#proofPaper")).to_have_css("opacity", "1")
+        # The print should emerge through the slot, including on rotation.
+        for w,h in [(390,844), (844,390), (320,568), (390,844)]:
+            page.set_viewport_size({"width":w, "height":h})
+            page.wait_for_function("""() => {
+                const rect = id => document.getElementById(id).getBoundingClientRect();
+                const paper = rect('proofPaper'), slot = rect('printer');
+                return paper.top > rect('viewer').top &&
+                    paper.width < slot.width*.84 &&
+                    Math.abs((paper.left+paper.right)-(slot.left+slot.right)) < 2 &&
+                    Math.abs(paper.bottom-slot.top-9) < 1;
+            }""", timeout=4000)
+        expect(page.locator("#proofName")).to_have_text("Gamut")
         expect(page.locator("#proofText")).to_have_text("Developing")
         page.evaluate("window.releasePrint()")
-    assert downloaded.value.path().read_bytes().startswith(b"\x89PNG")
+    data = downloaded.value.path().read_bytes()
+    assert data.startswith(b"\x89PNG")
+    assert struct.unpack(">II", data[16:24]) == (192,192)
+    expect(page.locator("#proofText")).to_have_text("Ready")
     expect(page.locator("#proof")).to_be_hidden()
     page.get_by_label("Mix %", exact=True).press("ArrowLeft")
     page.locator("#bClose").tap()

@@ -138,9 +138,10 @@ Reset or switching to another camera clears the exposures.
 - **Camera links.** In **Adjust → Info**, choose **Copy camera link** to share a
   camera by name. The link leaves out your photos and settings.
 
-- **Instant print.** For slower captures, a small print develops in the
-  viewfinder while the full-size photo saves. The paper border stays on
-  screen only. Quick saves skip the reveal.
+- **Instant print.** On slower captures, a dated print slides out of the
+  slot below the viewfinder. The display changes from **Developing** to
+  **Ready** when encoding finishes. The paper and date only appear on screen.
+  Quick saves skip the reveal. Reduced motion keeps the print still.
 - **Stills and video.** The shutter saves a PNG. Recording saves MP4 where
   the browser supports it, falling back to WebM otherwise — pick a fixed
   aspect (Reel 9:16, Square 1:1, Wide 16:9, or full Screen) before you start.
