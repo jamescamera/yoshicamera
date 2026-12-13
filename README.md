@@ -229,8 +229,8 @@ Four steps for Gamut, no machine learning anywhere:
 3. Those ranks are sorted.
 4. Rank *n* receives palette colour *n*.
 
-In **Adjust → Look**, choose **Classic** for the original full RGB cube,
-**Vivid** for richer colours (the default), or **Electric** for the
+In **Adjust → Look**, choose **Classic** (the default) for the original full RGB cube,
+**Vivid** for richer colours, or **Electric** for the
 strongest separation. The latter two sample small cubes near the outer
 faces of the RGB cube, in Hilbert order. Electric also includes colours
 with a large gap between their brightest and darkest channels. For very
@@ -239,10 +239,8 @@ large imports the selection widens to fit every pixel.
 Gamut remembers its own **Mix**. Keep it at 100% for pure palette colours.
 Lower it to bring the original photo back. The previous Fidelity setting
 is preserved as the inverse of Mix. **Smoothness** groups neighbouring
-colours before sorting while preserving high-contrast edges. It starts
-off, with a light blue-noise dither, which keeps the fine sparkle in the
-developed photo; high Smoothness with no dither can leave flat areas as
-visible square patches. **Preview grid** controls the live texture without
+colours before sorting while preserving high-contrast edges. The default
+uses no extra dither. **Preview grid** controls the live texture without
 lowering still resolution, even when you roll the dice.
 
 In **Gamut → Adjust → Look → View → Plate**, the shutter saves a square
