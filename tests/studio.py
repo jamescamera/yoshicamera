@@ -19,14 +19,41 @@ def check_studio(browser, url):
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.goto(url)
-    page.wait_for_function("document.querySelectorAll('#rack button').length===46")
+    page.wait_for_function("document.querySelectorAll('#rack button').length===50")
     assert page.evaluate("document.getElementById('vid').srcObject === null")
     page.evaluate("navigator.serviceWorker.ready.then(() => true)")
     context.set_offline(True)
     page.reload()
-    expect(page.locator("#rack button")).to_have_count(46)
+    expect(page.locator("#rack button")).to_have_count(50)
     assert page.evaluate("fetch('assets/cameras.webp').then(r=>r.ok)")
     assert page.evaluate("fetch('assets/collection.webp').then(r=>r.ok)")
+    assert page.evaluate("fetch('assets/gestures.webp').then(r=>r.ok)")
+    for camera in ("Melt", "Rush", "Mercury", "Rip"):
+        page.goto(url + "#" + camera.lower())
+        expect(page.locator("#hName")).to_have_text(camera)
+        # Compare small samples from the stage before and after touching it.
+        sample = """() => {
+            const c = document.createElement('canvas');
+            c.width = c.height = 32;
+            const x = c.getContext('2d');
+            x.drawImage(document.querySelector('#stage'),0,0,32,32);
+            return Array.from(x.getImageData(0,0,32,32).data);
+        }"""
+        before = page.evaluate(sample)
+        box = page.locator("#frame").bounding_box()
+        page.touchscreen.tap(box["x"]+box["width"]*.7, box["y"]+box["height"]*.25)
+        distance = """original => {
+            const data = (""" + sample + """)();
+            return data.reduce((sum,c,i)=>sum+Math.abs(c-original[i]),0)/data.length;
+        }"""
+        page.wait_for_function("a => (" + distance + ")(a)>2", arg=before)
+        page.locator("#qReset").tap()
+        page.wait_for_function("a => (" + distance + ")(a)<1", arg=before)
+    page.locator("#advance").tap()
+    expect(page.locator("#advance")).to_have_text("Start over")
+    page.goto(url + "#melt")
+    page.goto(url + "#rip")
+    expect(page.locator("#advance")).to_have_text("Freeze print")
     page.goto(url + "#trichrome")
     expect(page.locator("#advance")).to_have_text("Lock red")
     page.locator("#advance").tap()
@@ -56,7 +83,7 @@ def check_studio(browser, url):
     expect(page.locator("#bShot")).to_be_enabled()
     page.locator("#railGrid").tap()
     page.locator("[data-filter=fresh]").tap()
-    expect(page.locator(".tile:visible")).to_have_count(5)
+    expect(page.locator(".tile:visible")).to_have_count(4)
     page.locator("[data-filter=all]").tap()
     page.fill("#search","VHS")
     expect(page.locator(".tile:visible")).to_have_count(1)
@@ -87,7 +114,7 @@ def check_studio(browser, url):
         page.locator("#bShot").tap()
     assert download.value.path().read_bytes().startswith(b"\x89PNG")
     page.reload()
-    expect(page.locator("#rack button")).to_have_count(46)
+    expect(page.locator("#rack button")).to_have_count(50)
     assert page.evaluate("localStorage.getItem('yoshi.thumbs.v1')===null")
     assert page.evaluate("JSON.parse(localStorage.getItem('yoshi.state.v1')).pins.includes('vhs')")
     assert not errors, errors
@@ -159,6 +186,22 @@ def check_adjust(browser, url):
         assert distinct == 192*192, (name,distinct)
         chroma.append(spread)
     assert chroma[0] < chroma[1] < chroma[2], chroma
+    # Hold the next encoder callback until the instant print has appeared.
+    page.evaluate("""() => {
+        const original = HTMLCanvasElement.prototype.toBlob;
+        HTMLCanvasElement.prototype.toBlob = function(cb, ...args) {
+            HTMLCanvasElement.prototype.toBlob = original;
+            original.call(this, blob => {window.releasePrint = () => cb(blob)}, ...args);
+        };
+    }""")
+    with page.expect_download() as downloaded:
+        page.locator("#sheetShot").tap()
+        page.wait_for_function("typeof window.releasePrint === 'function'")
+        expect(page.locator("#proofPaper")).to_have_css("opacity", "1")
+        expect(page.locator("#proofText")).to_have_text("Developing")
+        page.evaluate("window.releasePrint()")
+    assert downloaded.value.path().read_bytes().startswith(b"\x89PNG")
+    expect(page.locator("#proof")).to_be_hidden()
     page.get_by_label("Mix %", exact=True).press("ArrowLeft")
     page.locator("#bClose").tap()
     expect(page.locator("#qMix")).to_have_value("99")
@@ -197,7 +240,7 @@ def check_live_pixels(browser, url):
     }""")
     page.locator("#bStart").tap()
     expect(page.locator("#source")).to_have_text("Live")
-    for camera in ("One Bit", "ASCII Deluxe", "Tide"):
+    for camera in ("One Bit", "ASCII Deluxe", "Tide", "Melt", "Rush", "Mercury", "Rip"):
         page.locator("#rack").get_by_text(camera, exact=True).tap()
         with page.expect_download() as download:
             page.locator("#bShot").tap()
