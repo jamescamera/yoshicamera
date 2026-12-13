@@ -154,7 +154,7 @@ def check_adjust(browser, url):
     page.goto(url + "#gamut")
     expect(page.locator("#qMix")).to_have_value("100")
     page.locator("#bSetup").tap()
-    expect(page.locator("#ctrls .on").first).to_have_text("Classic")
+    expect(page.locator("#ctrls .on").first).to_have_text("Vivid")
     # Use a small imported fixture to inspect every colour in the actual PNG.
     page.locator("#bClose").tap()
     page.set_input_files("#fPick", "icon-192.png")
