@@ -5,15 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0C0D10">
 <title>YOSHI CAMERA — one shutter, every camera</title>
-<meta name="description" content="Forty-six cameras that refuse to behave, on one shutter. Runs entirely in your browser — your camera feed never leaves your device.">
+<meta name="description" content="Fifty cameras that refuse to behave, on one shutter. Runs entirely in your browser — your camera feed never leaves your device.">
 
 <meta property="og:type" content="website">
-<meta property="og:title" content="Yoshi Camera — forty-six cameras, one shutter">
-<meta property="og:description" content="Forty-six cameras that refuse to behave, on one shutter. Your camera feed never leaves your device.">
+<meta property="og:title" content="Yoshi Camera — fifty cameras, one shutter">
+<meta property="og:description" content="Fifty cameras that refuse to behave, on one shutter. Your camera feed never leaves your device.">
 <meta property="og:image" content="share.png">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Yoshi Camera — forty-six cameras, one shutter">
-<meta name="twitter:description" content="Forty-six cameras that refuse to behave, on one shutter.">
+<meta name="twitter:title" content="Yoshi Camera — fifty cameras, one shutter">
+<meta name="twitter:description" content="Fifty cameras that refuse to behave, on one shutter.">
 <meta name="twitter:image" content="share.png">
 <meta name="twitter:creator" content="@minted_i">
 
@@ -172,6 +172,10 @@ select.pick{width:100%;margin-top:6px}
 #filters button{flex:1;padding:0 6px}
 #launchN{margin:14px 0}
 #launchGrid{overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(135px,1fr));gap:20px 12px;padding:5px;align-content:start;scrollbar-width:thin}
+#launchGrid.latest{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:600px){
+  #launchGrid.latest{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+}
 .tile{display:block;position:relative;min-width:0;text-align:left;align-self:start;touch-action:pan-y}
 .tile canvas{height:auto;aspect-ratio:1;object-fit:cover}
 .tile.on>:first-child{outline:2px solid var(--lime);outline-offset:2px}
@@ -328,6 +332,35 @@ body:has(#bShot.busy) #sheetShot{animation:pulse .5s infinite}
   #camName{font-size:15px}
   #options{padding:12px}
 }
+/* Only transforms and opacity animate. The compositor can run the reveal
+   during a large synchronous colour sort. This layer never enters an export. */
+#proof{position:absolute;inset:0;pointer-events:none;z-index:11;display:grid;place-items:center;overflow:hidden;--wait:145ms}
+#proof:before{content:'';position:absolute;inset:0;background:#09080b99;animation:proofShade .22s var(--wait) both}
+#proofPaper{position:relative;background:#faf7ec;color:#232220;box-shadow:0 12px 35px #0007,0 1px 3px #0004;border-radius:2px;will-change:transform,opacity;animation:proofOut .45s cubic-bezier(.16,.78,.26,1) var(--wait) both}
+#proofEmulsion{position:relative;background:#292722;overflow:hidden}
+#proofImage{display:block;width:100%;height:100%;animation:proofFade 1.15s ease-out var(--wait) both}
+#proofEmulsion:after{content:'';position:absolute;inset:0;background:linear-gradient(112deg,transparent 28%,#fff5 50%,transparent 72%);animation:proofGlint 1.7s ease-in-out var(--wait) infinite both}
+#proofFoot{display:flex;align-items:center;justify-content:space-between;font:600 10px var(--mono);letter-spacing:.55px;text-transform:uppercase;gap:6px;white-space:nowrap;overflow:hidden}
+#proofFoot svg{width:21px;height:19px;flex:none;color:#272620}
+#proofFoot svg g{fill:#faf7ec}
+#proofText{overflow:hidden;text-overflow:ellipsis}
+#proof.running #proofText:after{content:'…';animation:pulse .7s ease-in-out infinite}
+#proof.ready #proofImage{animation:none}
+#proof.ready #proofEmulsion:after{display:none}
+#proof.leave{opacity:0;transition:opacity .2s ease-out}
+@keyframes proofShade{from{opacity:0}to{opacity:1}}
+@keyframes proofOut{
+  from{transform:translate3d(0,43%,0) rotate(3deg) scale(.84);opacity:0}
+  45%{opacity:1}
+  80%{transform:translate3d(0,-2%,0) rotate(-4deg) scale(1.015)}
+  to{transform:translate3d(0,0,0) rotate(-3deg) scale(1);opacity:1}
+}
+@keyframes proofFade{0%{opacity:.08}55%{opacity:.65}100%{opacity:1}}
+@keyframes proofGlint{from{transform:translate3d(-105%,0,0)}to{transform:translate3d(105%,0,0)}}
+@media(prefers-reduced-motion:reduce){
+  #proofEmulsion:after{display:none}
+  #proofPaper{transform:none}
+}
 </style>
 </head>
 <body>
@@ -353,6 +386,12 @@ body:has(#bShot.busy) #sheetShot{animation:pulse .5s infinite}
       <canvas id="maskv" class="stage"></canvas>
       <canvas id="original" class="stage" hidden></canvas>
       <div id="flash"></div>
+      <div id="proof" role="status" aria-live="polite" hidden>
+        <div id="proofPaper">
+          <div id="proofEmulsion"><canvas id="proofImage" aria-hidden="true"></canvas></div>
+          <div id="proofFoot"><span id="proofText"></span></div>
+        </div>
+      </div>
       <div id="lens" aria-label="Lens controls"></div>
       <span id="source">Sample</span>
       <span id="recDot" role="status"><i></i><span id="recTime">0:00</span></span>
@@ -1320,13 +1359,14 @@ body:has(#bShot.busy) #sheetShot{animation:pulse .5s infinite}
     function develop(){
       var btn=document.getElementById('bShot');
       btn.className='busy';
-      toast('Developing…');
+      instantPrint.start();
       var settings=Object.assign({},v),aspect=H/Math.max(W,1);
       var lens=stream, input=srcEl();
       setTimeout(function(){ fullFrame(function(){
         var current=v;
         try{
           if(lens!==stream || (!chainSrc && input!==srcEl())){
+            instantPrint.clear();
             toast('Source changed. Please take another photo.');
             return;
           }
@@ -1395,7 +1435,7 @@ body:has(#bShot.busy) #sheetShot{animation:pulse .5s infinite}
           big.x.putImageData(img,0,0);
           shellFlash();
           shellSaveCanvas(big.c, fileName('gamut','png'), bw+'×'+bh+(f?' · blended':' · unique colours')+' · saved');
-        } catch(e){ toast(PHOTO.on()
+        } catch(e){ instantPrint.clear(); toast(PHOTO.on()
             ? 'Not enough memory at that size — lower Resolution and shoot again'
             : 'Not enough memory — lower Resolution'); }
         finally { v=current; btn.className=''; }
@@ -6080,7 +6120,7 @@ body:has(#bShot.busy) #sheetShot{animation:pulse .5s infinite}
     function develop(){
       var btn=document.getElementById('bShot');
       btn.className='busy';
-      toast('Developing…');
+      instantPrint.start();
       setTimeout(function(){ fullFrame(function(){
         try {
           if(!grabInto(small,gw,gh)) throw new Error('no frame');
@@ -6113,6 +6153,7 @@ body:has(#bShot.busy) #sheetShot{animation:pulse .5s infinite}
           shellSaveCanvas(work.c, fileName('stain','png'),
             m ? (commas(m)+' colours · stained') : 'Nothing picked — saved as it was');
         } catch(e){
+          instantPrint.clear();
           toast('Not enough memory at that size — lower the grain and shoot again');
         }
         btn.className='';
@@ -8838,6 +8879,233 @@ body:has(#bShot.busy) #sheetShot{animation:pulse .5s infinite}
             {t:'sld',k:'press',label:'Pressure',min:10,max:95}]});
   })();
 
+  // Each camera reads the same unmodified frame. Share the temporary surfaces
+  // so moving down the strip doesn't retain four full-size photo buffers.
+  var gestureCameras=['melt','rush','mercury','rip'];
+  function gestureCamera(camera,x0,y0,paint){
+    var point=[x0,y0];
+    camera.init=function(){};
+    camera.touch=function(x,y){ point[0]=x; point[1]=y; };
+    camera.resetPoint=function(){ point[0]=x0; point[1]=y0; };
+    camera.frame=function(){
+      var size=workSize(LOW_MEMORY?135000:(SLOW_DEVICE?230000:480000));
+      var w=size[0],h=size[1];
+      if(!grabInto(gestureSrc,w,h)) return;
+      var input=gestureSrc.x.getImageData(0,0,w,h);
+      fitSurface(gestureOut,w,h);
+      if(!gesturePixels || gesturePixels.width!==w || gesturePixels.height!==h)
+        gesturePixels=gestureOut.x.createImageData(w,h);
+      paint(input.data,gesturePixels.data,w,h,point[0],point[1],camera.v);
+      gestureOut.x.putImageData(gesturePixels,0,0);
+      showWork(gestureOut);
+    };
+    reg(camera);
+  }
+  var gestureSrc=mk(),gestureOut=mk(),gesturePixels=null;
+
+  // Smooth random curves, anchored to the image rather than the frame clock.
+  function strand(t,seed){
+    var j=Math.floor(t),u=t-j;
+    return hash2(j,seed)+(hash2(j+1,seed)-hash2(j,seed))*u*u*(3-2*u);
+  }
+
+  /* MELT — stretch a thin ribbon of the picture into streams of wet paint.
+     The front of each stream refracts the scene at its rounded end. */
+  gestureCamera({
+    id:'melt',name:'Melt',line:'Drag a curtain of liquid colour',
+    note:'Drag up to melt more of the picture. Move sideways to steer the longest drips. Try the edge of a colourful jacket, a reflection or a row of lights. Turn up Gloss to catch the light on the wet edges.',
+    v:{length:73,width:34,gloss:42,flow:'down'},
+    ctrl:[{t:'sld',k:'length',label:'Drip length',min:5,max:100},
+          {t:'sld',k:'width',label:'Thickness',min:2,max:100},
+          {t:'sld',k:'gloss',label:'Gloss',min:0,max:100},
+          {t:'seg',k:'flow',label:'Direction',opts:[['down','Down'],['up','Up'],['right','Right'],['left','Left']]}]
+  },.48,.46,function(src,out,w,h,px,py,v){
+    var side=v.flow==='right'||v.flow==='left', flip=v.flow==='up'||v.flow==='left';
+    var n=side?h:w, len=side?w:h, stride=side?1:w, baseStep=side?w:1;
+    var start=side?px:py, centre=side?py:px, offset=flip?(len-1)*stride:0;
+    if(flip){ stride=-stride;start=1-start; }
+    var thick=5+v.width*.26, freq=650/thick, scale=v.length*.012*len, shine=v.gloss*.01;
+    var pixels=new Uint32Array(src.buffer), dest=new Uint32Array(out.buffer);
+    for(var x=0;x<n;x++){
+      var u=x/n, t=u*freq, phase=t-Math.floor(t);
+      var bulge=Math.sqrt(Math.max(0,4*phase*(1-phase)));
+      var lip=(start-.11+.16*strand(t*.21,43)+.055*strand(t,21))*len;
+      var line=Math.round(clamp(lip,0,len-1));
+      var base=offset+baseStep*x, p=4*(base+line*stride);
+      var bright=(src[p]+2*src[p+1]+src[p+2])/1020;
+      var falloff=.32+.68*Math.exp(-10*(u-centre)*(u-centre));
+      var run=Math.max(1,scale*falloff*(.16+.84*hash2(Math.floor(t),71))*
+              (.52+.48*bulge)*(.72+.5*bright));
+      var gleam=shine*(Math.pow(1-Math.abs(phase-.22),16)*105-(1-bulge)*84);
+      var end=line+run, tip=Math.max(2,Math.min(run*.35,n/freq*.44));
+      for(var y=0,d=base;y<len;y++,d+=stride){
+        if(y<line || y>end){ dest[d]=pixels[d]; continue; }
+        var k=(y-line)/run, edge=Math.max(0,1-(end-y)/tip);
+        var sy=line+Math.floor(run*(.045*k+.075*k*k+.88*edge*edge));
+        var s=4*(base+Math.min(len-1,sy)*stride),o=d*4;
+        var light=gleam*Math.min(1,k*6)+shine*edge*(210-280*edge);
+        var mean=(src[s]+src[s+1]+src[s+2])/3;
+        for(var c=0;c<3;c++) out[o+c]=src[s+c]+(src[s+c]-mean)*k*.5+light;
+        out[o+3]=255;
+      }
+    }
+    hSub.textContent='Drag the melt line';
+  });
+
+  /* RUSH — a radial shutter. Sample down the ray towards the finger,
+     delaying red and advancing blue for spectral streaks around a sharp core. */
+  gestureCamera({
+    id:'rush',name:'Rush',line:'A burst of light around your finger',
+    note:'Plant your finger on the part you want sharp. The rest races outwards. Try a face against a busy street or neon signs at night. Split gives the trails coloured edges.',
+    v:{speed:72,focus:25,split:58,light:47},
+    ctrl:[{t:'sld',k:'speed',label:'Speed',min:1,max:100},
+          {t:'sld',k:'focus',label:'Sharp centre',min:0,max:80},
+          {t:'sld',k:'split',label:'Colour split',min:0,max:100},
+          {t:'sld',k:'light',label:'Light trails',min:0,max:100}]
+  },.5,.41,function(src,out,w,h,px,py,v){
+    var ox=px*(w-1),oy=py*(h-1),r=Math.min(w,h), core=r*v.focus*.0065;
+    var taps=developing?32:(SLOW_DEVICE?12:18),speed=v.speed*.0068, split=v.split*.0024;
+    var gain=v.light*.01;
+    for(var y=0,i=0;y<h;y++) for(var x=0;x<w;x++,i+=4){
+      var dx=ox-x,dy=oy-y, dist=Math.sqrt(dx*dx+dy*dy);
+      var a=clamp((dist-core)/(r*.29),0,1);
+      a=a*a*(3-2*a);
+      if(!a){ out[i]=src[i];out[i+1]=src[i+1];out[i+2]=src[i+2];out[i+3]=255;continue; }
+      var reach=speed*a, step=reach/taps;
+      var seed=Math.imul(i>>2,0x45d9f3b);
+      var jitter=(Math.imul(seed^(seed>>>16),0x45d9f3b)>>>24)/256;
+      var rr=0,gg=0,bb=0,sum=0;
+      for(var j=0;j<taps;j++){
+        var t=(j+jitter)*step;
+        var off=4*(((x+dx*t+.5)|0)+w*((y+dy*t+.5)|0));
+        var lum=(src[off]+2*src[off+1]+src[off+2])/1020;
+        var wt=.55+gain*lum*lum*5;
+        rr+=src[off]*wt;gg+=src[off+1]*wt;bb+=src[off+2]*wt;sum+=wt;
+      }
+      var sr=4*(((x+dx*reach*split+.5)|0)+w*((y+dy*reach*split+.5)|0));
+      var sb=4*(((x+dx*reach*split*2+.5)|0)+w*((y+dy*reach*split*2+.5)|0));
+      var raw=1-.79*a, trail=(1-raw)*(1+gain*.45)/sum;
+      out[i]=src[i]*raw+rr*trail+(src[i]-src[sb])*split*1.6;
+      out[i+1]=src[sr+1]*raw+gg*trail;
+      out[i+2]=src[sb+2]*raw+bb*trail+(src[sb+2]-src[i+2])*split*1.6;
+      out[i+3]=255;
+    }
+    hSub.textContent='Drag the vanishing point';
+  });
+
+  /* MERCURY — read light as a height field and reflect a striped studio
+     ceiling in its slopes. Dragging rotates the softboxes around the relief. */
+  (function(){
+    var small=mk(),smooth=mk(), ramp=new Uint8ClampedArray(1024*3), key='';
+    var metals={
+      silver:['080915','263044','eefbff','627289','141523','04040a','a5b8ca','ffffff','434961','11111b','d7edff'],
+      gold:['160706','8f4216','fff8cd','efac32','683009','200c01','d68b1a','fffee9','d5600f','401303','ffda63'],
+      oil:['09071c','4224b7','91fff1','2c7dfa','56118f','11051a','ff3478','fffec4','db2fc4','1b0c45','41e1ff']
+    };
+    function build(metal){
+      var stops=metals[metal].map(function(hex){return parseInt(hex,16);});
+      for(var i=0;i<1024;i++){
+        var t=i*(stops.length-1)/1024,j=t|0,f=t-j;
+        for(var c=0;c<3;c++){
+          var shift=(2-c)*8;
+          ramp[3*i+c]=((stops[j]>>shift)&255)*(1-f)+((stops[j+1]>>shift)&255)*f;
+        }
+      }
+      key=metal;
+    }
+    gestureCamera({
+      id:'mercury',name:'Mercury',line:'Sculpt a reflection in liquid metal',
+      note:'Light becomes height. Drag the reflection across a face, architecture or folded fabric. Polish softens the surface. Try Oil for a pearlescent finish.',
+      v:{depth:48,metal:'oil',polish:88,tint:8},
+      ctrl:[{t:'sld',k:'depth',label:'Relief',min:0,max:100},
+            {t:'seg',k:'metal',label:'Finish',opts:[['silver','Silver'],['gold','Gold'],['oil','Oil']]},
+            {t:'sld',k:'polish',label:'Polish',min:0,max:100},
+            {t:'sld',k:'tint',label:'Original colour',min:0,max:90}]
+    },.29,.21,function(src,out,w,h,px,py,v){
+      if(key!==v.metal) build(v.metal);
+      var unit=Math.min(w,h),scale=Math.min(1,(320-2.55*v.polish)/unit);
+      fitSurface(small,Math.max(1,Math.round(w*scale)),Math.max(1,Math.round(h*scale)));
+      small.x.imageSmoothingQuality='high';
+      small.x.drawImage(gestureSrc.c,0,0,small.c.width,small.c.height);
+      fitSurface(smooth,w,h);
+      smooth.x.imageSmoothingQuality='high';
+      smooth.x.drawImage(small.c,0,0,w,h);
+      var d=smooth.x.getImageData(0,0,w,h).data;
+      var step=Math.max(1,Math.round(unit/180)),sx=step*4,sy=step*4*w;
+      var lx=(px-.5)*2,ly=(py-.5)*2,depth=v.depth*.00009,tint=v.tint*.01;
+      for(var y=0,i=0;y<h;y++) for(var x=0;x<w;x++,i+=4){
+        var l=x<step?i:i-sx,r=x+step>=w?i:i+sx;
+        var a=y<step?i:i-sy,b=y+step>=h?i:i+sy;
+        var dx=(d[r]+2*d[r+1]+d[r+2]-d[l]-2*d[l+1]-d[l+2])*depth;
+        var dy=(d[b]+2*d[b+1]+d[b+2]-d[a]-2*d[a+1]-d[a+2])*depth;
+        var lum=(d[i]+d[i+1]*2+d[i+2])/1020;
+        var normal=1/Math.sqrt(1+dx*dx+dy*dy);
+        var reflection=(dx*lx+dy*ly)*normal;
+        var coord=lum*.84+.08+reflection*.39+ly*.12+lx*(x/w-.5)*.24;
+        var k=Math.abs(((coord*1024)|0)%2048);
+        var idx=3*(k>1023?2047-k:k);
+        var glint=1-Math.min(1,Math.abs(reflection+.12)*7);
+        var shade=.44+.66*lum, spec=glint*glint*48;
+        for(var c=0;c<3;c++) out[i+c]=(ramp[idx+c]*shade+spec)*(1-tint)+src[i+c]*tint;
+        out[i+3]=255;
+      }
+      hSub.textContent='Drag the studio light';
+    });
+  })();
+
+  /* RIP — one print on top of a second live image. The two rough edges
+     are generated separately so the strip widens and narrows like torn paper. */
+  (function(){
+    var series=exposures(['Freeze print']), print=mk();
+    gestureCamera({
+      id:'rip',name:'Rip',line:'Tear one moment open to reveal another',
+      note:'Tap Freeze print to keep the outer picture. Move your subject or import another photo. Drag the torn opening to reveal the live picture underneath. The shutter saves the collage.',
+      v:{width:29,angle:-11,zoom:128,stock:'mono',fibre:55},
+      series:series,
+      ctrl:[{t:'sld',k:'width',label:'Tear width',min:6,max:85},
+            {t:'sld',k:'angle',label:'Angle',min:-90,max:90},
+            {t:'sld',k:'zoom',label:'Inside zoom',min:100,max:230},
+            {t:'seg',k:'stock',label:'Outer print',opts:[['mono','Xerox'],['red','Scarlet'],['colour','Colour']]},
+            {t:'sld',k:'fibre',label:'Paper fibres',min:0,max:100}]
+    },.5,.4,function(src,out,w,h,px,py,v){
+      var back=src;
+      if(series.count() && series.read(0,print,w,h)) back=print.x.getImageData(0,0,w,h).data;
+      var angle=v.angle*Math.PI/180, ca=Math.cos(angle),sa=Math.sin(angle);
+      var ox=px*(w-1),oy=py*(h-1), z=100/v.zoom;
+      var unit=Math.min(w,h), half=unit*v.width/200, rough=unit*v.fibre*.00016;
+      var n=Math.ceil(Math.sqrt(w*w+h*h))+2, edges=new Float32Array(2*n);
+      for(var j=0;j<2;j++) for(var t=0;t<n;t++){
+        var u=t/unit,seed=j*11;
+        edges[j*n+t]=rough*((strand(u*7,seed+1)-.5)*5+(strand(u*32,seed+2)-.5)*2+
+          (strand(u*135,seed+3)-.5)*.8+(hash2(t,seed+4)-.5)*.42);
+      }
+      for(var y=0,i=0;y<h;y++) for(var x=0;x<w;x++,i+=4){
+        var dist=(y-oy)*ca-(x-ox)*sa;
+        var at=Math.floor(x*ca+(sa<0?y-h:y)*sa);
+        var edge=Math.max(dist-half-edges[at],-dist-half-edges[n+at]);
+        var grain=(((x*151+y*89+x*y*17)^(x*11+y*197))&255)/255;
+        if(edge<0){
+          var p=4*(Math.round(ox+(x-ox)*z)+w*Math.round(oy+(y-oy)*z));
+          var sh=.76+.24*Math.min(1,-edge/(unit*.016));
+          for(var c=0;c<3;c++) out[i+c]=src[p+c]*sh;
+        }else if(edge<rough*(dist<0?.65:1.55)+grain*rough*.54){
+          out[i]=255-14*grain; out[i+1]=253-19*grain; out[i+2]=239-17*grain;
+        }else{
+          var tone=clamp((back[i]*.3+back[i+1]*.6+back[i+2]*.1-102)*1.48+113+(grain-.5)*33,12,242);
+          if(v.stock==='colour'){
+            out[i]=back[i];out[i+1]=back[i+1];out[i+2]=back[i+2];
+          }else if(v.stock==='red'){
+            out[i]=tone*1.35;out[i+1]=tone*.17;out[i+2]=tone*.09;
+          }else{
+            out[i]=tone;out[i+1]=tone;out[i+2]=tone*.97;
+          }
+        }
+        out[i+3]=255;
+      }
+      hSub.textContent=series.count()?'Print locked':'Drag the tear';
+    });
+  })();
+
   /* ---------------- STACK — any camera, through any other ----------------
      Two prototypes proved the idea: run one camera, then hand its finished
      picture to a second camera as though it were the lens. They were fixed
@@ -8910,7 +9178,7 @@ body:has(#bShot.busy) #sheetShot{animation:pulse .5s infinite}
       var c=CAMS.splice(k,1)[0]; CAMS.splice(to,0,c);
     }
     var order=[
-      'gamut','trichrome','rosette','gravity','duplex','booth',
+      'gamut','melt','rush','mercury','rip','gravity','trichrome','rosette','duplex','booth',
       'infinite','onebit','bluehell','ridge','ascii','shatter','prism','halo',
       'interference','litho','ribbon','ink','facet','fold','joiner','mosaic','goober',
       'vhs','potato','lifeform','rain'
@@ -9114,7 +9382,7 @@ body:has(#bShot.busy) #sheetShot{animation:pulse .5s infinite}
     byId('hSub').hidden=!!s;
     if(!s) return;
     byId('advance').textContent=s.label();
-    byId('advance').style.setProperty('--plate',c.id==='booth'?'var(--lime)':
+    byId('advance').style.setProperty('--plate',c.id!=='trichrome'?'var(--lime)':
       ['#ff6357','#78ed92','#69bcff','white'][s.count()]);
     byId('retake').hidden=!s.count();
   }
@@ -9179,6 +9447,7 @@ body:has(#bShot.busy) #sheetShot{animation:pulse .5s infinite}
     i=(i+CAMS.length)%CAMS.length;
     if(CAMS[cur] && i!==cur) grabThumb(CAMS[cur].id);   // keep what is being left
     if(i!==cur){
+      instantPrint.clear();
       if(location.hash && linkedCamera()>=0){
         try{ history.replaceState(null,'','#'+CAMS[i].id); }catch(e){}
       }
@@ -9231,6 +9500,14 @@ body:has(#bShot.busy) #sheetShot{animation:pulse .5s infinite}
   var samples=["gamut", "infinite", "ridge", "shatter", "halo", "onebit", "ascii", "prism", "bluehell", "interference", "litho", "ribbon", "ink", "facet", "fold", "joiner", "mosaic", "goober", "vhs", "potato", "lifeform", "rain", "veil", "fresco", "colony", "afterimage", "glass", "bokeh", "bitrot", "thread", "tide", "passes", "portal", "stain", "impasto", "wash", "stitch", "pareidolia", "loaf", "turf", "stack"];
   function example(c){
     var i=samples.indexOf(c.id), el=document.createElement('div');
+    var fresh=gestureCameras.indexOf(c.id);
+    if(fresh>=0){
+      el.className='preview';
+      el.style.backgroundImage="url('assets/gestures.webp')";
+      el.style.backgroundSize=gestureCameras.length*100+'% 100%';
+      el.style.backgroundPosition=fresh*100/(gestureCameras.length-1)+'% 0';
+      return el;
+    }
     var slot=additions.indexOf(c.id);
     if(slot>=0){
       el.className='preview';
@@ -9275,7 +9552,7 @@ body:has(#bShot.busy) #sheetShot{animation:pulse .5s infinite}
     byId('subtitle').textContent=CAMS[cur].line;
     showPin();
   }
-  /* one tick per instrument. At forty-six they are three pixels apart, so
+  /* one tick per instrument. At fifty they are three pixels apart, so
      the two either side of the current one are lifted as well — that is
      what makes a tick you are dragging towards visible before you reach it. */
   function paintPips(){
@@ -9289,7 +9566,7 @@ body:has(#bShot.busy) #sheetShot{animation:pulse .5s infinite}
   }
 
   /* ---------- thumbnails ----------
-     Forty-six live previews is not possible; forty-six remembered ones very
+     Fifty live previews is not possible; fifty remembered ones very
      nearly is. Each camera's last rendered frame is kept as it is left, so
      the launcher fills in with pictures of the actual room rather than
      stock. Unvisited cameras use the bundled contact sheet. */
@@ -9759,7 +10036,7 @@ body:has(#bShot.busy) #sheetShot{animation:pulse .5s infinite}
   })();
 
   /* ---------- the launcher ----------
-     A rack of forty-six is 3200px of horizontal scrolling four buttons at a
+     A rack of fifty is 3200px of horizontal scrolling four buttons at a
      time, which is hunting rather than browsing. The same instruments as a
      grid are two screens of vertical scroll with a picture on every one. */
   var launchEl=document.getElementById('launch'), lscrim=document.getElementById('lscrim');
@@ -9773,7 +10050,7 @@ body:has(#bShot.busy) #sheetShot{animation:pulse .5s infinite}
     var query=search.value.trim().toLowerCase(), count=0;
     Array.from(launchGrid.children).forEach(function(tile){
       var c=CAMS[tile.dataset.index];
-      var match=filter==='all' || (filter==='fresh'?additions.indexOf(c.id)>=0:
+      var match=filter==='all' || (filter==='fresh'?gestureCameras.indexOf(c.id)>=0:
         filter==='pinned'?STORE.pinned(c.id):!!c[filter]);
       tile.hidden=!match || !(c.name+' '+c.line+' '+c.note).toLowerCase().includes(query);
       if(!tile.hidden) count++;
@@ -9784,6 +10061,7 @@ body:has(#bShot.busy) #sheetShot{animation:pulse .5s infinite}
   }
   function setFilter(key){
     filter=key;
+    launchGrid.classList.toggle('latest',key==='fresh');
     byId('filters').querySelectorAll('button').forEach(function(b){
       b.setAttribute('aria-pressed',String(b.dataset.filter===key));
     });
@@ -10072,6 +10350,7 @@ body:has(#bShot.busy) #sheetShot{animation:pulse .5s infinite}
     if(mb){ mb.className='b'; mb.textContent='Sound off'; }
   }
   function suspendPage(){
+    instantPrint.clear();
     if(!pageActive && !stream && !ready) return;
     pageActive=false;
     camRequest++;
@@ -10173,9 +10452,9 @@ body:has(#bShot.busy) #sheetShot{animation:pulse .5s infinite}
     gate.hidden=false;
   }
   function effectDelay(id){
-    // The five additions are deterministic for still files. Changes to
+    // These cameras are deterministic for still files. Changes to
     // controls, touch position, source or size invalidate lastEffectAt.
-    if(PHOTO.kind()==='image' && additions.indexOf(id)>=0 && lastEffectAt &&
+    if(PHOTO.kind()==='image' && (additions.indexOf(id)>=0 || gestureCameras.indexOf(id)>=0) && lastEffectAt &&
        !recording && !gifOn) return Infinity;
     if(sampleImage && !recording && !gifOn){
       // A still Gamut plate is deterministic. Render only when a control changes.
@@ -10605,7 +10884,7 @@ body:has(#bShot.busy) #sheetShot{animation:pulse .5s infinite}
       MPF_SEG:MPF_SEG, insertAt:insertAt,
       /* returns false if this browser will not make a JPEG, so the caller can
          fall back to a flat PNG rather than saving nothing */
-      save:function(can, name, fail){
+      save:function(can, name, fail, done){
         if(!can.toBlob) return false;
         var ms=maskSize(can.width,can.height), m=mk(ms.w,ms.h);
         try { maskInto(m, can, ms.w, ms.h); } catch(e){ return false; }
@@ -10617,6 +10896,7 @@ body:has(#bShot.busy) #sheetShot{animation:pulse .5s infinite}
               blobBytes(gainBlob, function(gain){
                 var out;
                 try { out=assemble(base,gain); } catch(e){ fail(); return; }
+                done();
                 deliver(new Blob([out],{type:'image/jpeg'}), name,
                         'Extra white · '+Math.round(out.length/1024)+'KB');
               }, fail);
@@ -10943,6 +11223,71 @@ body:has(#bShot.busy) #sheetShot{animation:pulse .5s infinite}
   }
 
   /* ---------- stills ---------- */
+  // Use a small copy of the viewfinder while the full photo is processed.
+  // Each encoder owns its completion callback, so an earlier download can
+  // never dismiss a newer exposure. No waiting on the animation to save.
+  var instantPrint=(function(){
+    var layer=byId('proof'),paper=byId('proofPaper'),image=byId('proofImage');
+    var foot=byId('proofFoot'),label=byId('proofText'),active=null;
+    var mark=document.querySelector('#top .cat').cloneNode(true);
+    foot.insertBefore(mark,label);
+    function clear(){
+      if(active) clearTimeout(active.timer);
+      active=null;
+      layer.hidden=true;
+      layer.className='';
+      label.textContent='';
+      image.width=image.height=1;
+    }
+    function draw(can){
+      var x=image.getContext('2d');
+      x.drawImage(can,0,0,image.width,image.height);
+    }
+    function start(){
+      clear();
+      if(recording || document.hidden) return;
+      try{
+        var can=sourceCanvas(),box=byId('frame');
+        var scale=Math.min(275/can.width,box.clientWidth*.68/can.width,
+                           (box.clientHeight*.8-44)/can.height);
+        if(!(scale>0)) return;
+        var w=Math.round(scale*can.width),h=Math.round(scale*can.height);
+        var pad=Math.max(5,Math.round(w*.045));
+        paper.style.padding=pad+'px '+pad+'px 0';
+        byId('proofEmulsion').style.width=w+'px';
+        byId('proofEmulsion').style.height=h+'px';
+        foot.style.height=Math.max(24,Math.round(w*.19))+'px';
+        foot.style.width=w+'px';
+        mark.style.display=w<118?'none':'';
+        image.width=w*2; image.height=h*2;
+        draw(can);
+        label.textContent='Developing';
+        layer.hidden=false;
+        layer.className='running';
+        active={name:CAMS[cur].name,started:now(),timer:setTimeout(clear,30000)};
+      } catch(e){ clear(); }
+    }
+    function encoded(can){
+      var shot=active;
+      if(!shot) return function(){};
+      // Replace the quick viewfinder proof with the developed still.
+      try { draw(can); } catch(e){}
+      return function(){
+        if(active!==shot) return;
+        var age=now()-shot.started;
+        if(age<190){ clear(); return; }
+        clearTimeout(shot.timer);
+        label.textContent=shot.name;
+        layer.className='ready';
+        shot.timer=setTimeout(function(){
+          layer.classList.add('leave');
+          shot.timer=setTimeout(clear,210);
+        },Math.max(180,640-age));
+      };
+    }
+    return {start:start,clear:clear,encoded:encoded};
+  })();
+
   function shutterFlash(){
     flash.style.transition='none'; flash.style.opacity='.8';
     setTimeout(function(){ flash.style.transition='opacity .45s'; flash.style.opacity='0'; },60);
@@ -11014,26 +11359,27 @@ body:has(#bShot.busy) #sheetShot{animation:pulse .5s infinite}
   }
   /* a 12-megapixel PNG as a data URL is a 30MB string, and browsers choke on
      handing one to a download link. Blobs have no such limit. */
-  function saveCanvas(can,name,msg){
+  function saveCanvas(can,name,msg,done){
     can=markedCopy(can);
     if(HDR.on() && can.toBlob){
       var ok=HDR.save(can, name.replace(/\.png$/i,'.jpg'),
-        function(){ savePlain(can,name,'No JPEG here \u2014 saved flat'); });
+        function(){ savePlain(can,name,'No JPEG here \u2014 saved flat',done); },done);
       if(ok!==false) return;
     }
-    savePlain(can,name,msg);
+    savePlain(can,name,msg,done);
   }
-  function savePlain(can,name,msg){
+  function savePlain(can,name,msg,done){
     if(can.toBlob){
       try {
         can.toBlob(function(b){
+          done();
           if(!b){ try { saveUrl(can.toDataURL('image/png'),name); } catch(e){ toast('Could not save'); } return; }
           deliver(b,name,msg);
         }, 'image/png');
         return;
       } catch(e){}
     }
-    try { saveUrl(can.toDataURL('image/png'),name); if(msg) toast(msg); } catch(e){ toast('Could not save'); }
+    try { saveUrl(can.toDataURL('image/png'),name); if(msg) toast(msg); } catch(e){ toast('Could not save'); } finally { done(); }
   }
   function saveUrl(url,name){
     var a=document.createElement('a');
@@ -11218,7 +11564,7 @@ body:has(#bShot.busy) #sheetShot{animation:pulse .5s infinite}
      but it now lives in the pixels, so the file opens, uploads and shares
      anywhere. Raw mode below keeps the actual broken file for anyone who
      wants the artefact itself rather than a picture of it. */
-  function saveRottedComposite(can, name, damage, vertical, msg, fail){
+  function saveRottedComposite(can, name, damage, vertical, msg, fail, done){
     can=markedCopy(can);
     var work=can;
     if(vertical){ try { work=quarterTurn(can); } catch(e){ vertical=false; work=can; } }
@@ -11240,7 +11586,7 @@ body:has(#bShot.busy) #sheetShot{animation:pulse .5s infinite}
           }
           function finish(){
             var fin = vertical ? quarterTurnBack(out.c) : out.c;
-            savePlain(fin, name, msg);
+            savePlain(fin, name, msg,done);
             for(var k=0;k<urls.length;k++)(function(u){
               setTimeout(function(){ try{ URL.revokeObjectURL(u); }catch(e){} },60000);
             })(urls[k]);
@@ -11270,7 +11616,7 @@ body:has(#bShot.busy) #sheetShot{animation:pulse .5s infinite}
     }, 'image/jpeg', 0.92);
   }
   /* encode the frame as a genuine JPEG, damage the encoded bytes, save that */
-  function saveRottedJpeg(can, name, damage, depth, vertical, fail){
+  function saveRottedJpeg(can, name, damage, depth, vertical, fail, done){
     can=markedCopy(can);
     if(vertical){ try { can=quarterTurn(can); } catch(e){ vertical=false; } }
     if(!can.toBlob){ if(fail) fail(); return; }
@@ -11284,6 +11630,7 @@ body:has(#bShot.busy) #sheetShot{animation:pulse .5s infinite}
           // 8 = turn a quarter back the other way when displaying
           if(vertical) bytes=withExifOrientation(bytes, 8);
           var blob=new Blob([bytes],{type:'image/jpeg'});
+          done();
           deliver(blob, name, 'Raw rotted JPEG · '+Math.round(blob.size/1024)+
                               'KB — broken on purpose, some apps will refuse it');
         } catch(e){ if(fail) fail(); }
@@ -11300,6 +11647,7 @@ body:has(#bShot.busy) #sheetShot{animation:pulse .5s infinite}
   /* the one door every still goes out through, so the export switches apply
      wherever the shutter was pressed from */
   function saveStillCanvas(can, name, msg){
+    var done=instantPrint.encoded(can);
     if(ROT.on){
       var a=ROT.amount/100;
       if(ROT.raw){
@@ -11307,15 +11655,15 @@ body:has(#bShot.busy) #sheetShot{animation:pulse .5s infinite}
            decides how much survives — nothing recovers once an error is in
            the chain — so this tracks the setting directly. */
         saveRottedJpeg(can, name.replace(/\.[^.]+$/,'')+'.jpg', a, Math.pow(a,0.85), ROT.vertical,
-          function(){ saveCanvas(can, name, 'Could not rot it — saved clean'); });
+          function(){ saveCanvas(can, name, 'Could not rot it — saved clean',done); },done);
         return;
       }
       saveRottedComposite(can, name.replace(/\.[^.]+$/,'')+'.png', a, ROT.vertical,
         'Rotted still saved — damaged for real, but shareable',
-        function(){ saveCanvas(can, name, 'Could not rot it — saved clean'); });
+        function(){ saveCanvas(can, name, 'Could not rot it — saved clean',done); },done);
       return;
     }
-    saveCanvas(can, name, msg||'Still saved');
+    saveCanvas(can, name, msg||'Still saved',done);
   }
   function shotNow(){
     var c=CAMS[cur];
@@ -11357,7 +11705,7 @@ body:has(#bShot.busy) #sheetShot{animation:pulse .5s infinite}
     if(recording){ shotNow(); return; }
     developing=true;
     btn.className='busy';
-    toast('Developing at ' + PHOTO.w() + '×' + PHOTO.h() + '…');
+    instantPrint.start();
     if(rafHandle){ caf(rafHandle); rafHandle=0; }
     setTimeout(function(){
       var grown=false, i, k;
@@ -11387,7 +11735,7 @@ body:has(#bShot.busy) #sheetShot{animation:pulse .5s infinite}
         try {
           if(grown){ setStageSize(sw,sh); grown=false; W=oldW; H=oldH; camReady={}; c.init(); updateMotionSrc(); c.frame(); }
           shotNow();
-        } catch(e2){}
+        } catch(e2){ instantPrint.clear(); toast('Could not save'); }
       }
       try {
         if(grown){ setStageSize(sw,sh); W=oldW; H=oldH; camReady={}; c.init(); }
@@ -11402,8 +11750,8 @@ body:has(#bShot.busy) #sheetShot{animation:pulse .5s infinite}
   // Only rebuild effects that can be reconstructed from one exposure.
   // Motion history, paintings, held frames and recordings keep their actual
   // pixels, so a still never replaces a trail with a newly empty buffer.
-  var singleExposure=['onebit','vhs','ascii','mosaic','facet','bluehell','prism',
-    'litho','bokeh','passes','trichrome','rosette','gravity','duplex','booth'];
+  var singleExposure=gestureCameras.concat(['onebit','vhs','ascii','mosaic','facet','bluehell','prism',
+    'litho','bokeh','passes'],additions);
   function developLens(){
     var c=CAMS[cur];
     if(c.shoot || recording || singleExposure.indexOf(c.id)<0){ shotNow(); return; }
@@ -11411,9 +11759,11 @@ body:has(#bShot.busy) #sheetShot{animation:pulse .5s infinite}
     var name=fileName(c.id,'png');
     button.className='busy';
     developing=true;
+    instantPrint.start();
     fullFrame(function(){
       try{
         if(!ready || stream!==lens || CAMS[cur]!==c || held || recording){
+          instantPrint.clear();
           toast('Camera changed during capture. Please take another photo.');
           return;
         }
@@ -11484,6 +11834,7 @@ body:has(#bShot.busy) #sheetShot{animation:pulse .5s infinite}
     btn.addEventListener('click', function(){
       if(wasHold){ wasHold=false; return; }   // that was a GIF, not a photograph
       if(gifOn || gifBusy || developing || btn.classList.contains('busy')) return;
+      instantPrint.clear();
       if(held){
         shutterFlash();
         saveStillCanvas(sourceCanvas(),fileName(null,'png'),'Held frame saved');

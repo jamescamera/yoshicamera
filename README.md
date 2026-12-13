@@ -18,7 +18,7 @@ A project by [Yoshi Babaganoush](https://x.com/minted_i).
 
 ## The cameras
 
-Try all 46 cameras on the sample portrait before giving the browser camera
+Try all 50 cameras on the sample portrait before giving the browser camera
 access. Choose **Open camera** for a live view, or **Import** for a photo
 or video. **Adjust** opens the controls beneath or beside the picture.
 The viewfinder keeps its framing and brightness. Use **Look** for effect
@@ -29,6 +29,10 @@ white shutter to take a photo while adjusting. **Done** returns to the strip.
 | Camera | What it does |
 |---|---|
 | Gamut | Every colour, once |
+| [Melt](https://yoshicamera.com/#melt) | Stretch a band of the picture into dripping paint |
+| [Rush](https://yoshicamera.com/#rush) | Drag a sharp centre through radial light trails |
+| [Mercury](https://yoshicamera.com/#mercury) | Move light across a metallic relief |
+| [Rip](https://yoshicamera.com/#rip) | Tear one exposure open to reveal another |
 | [Trichrome](https://yoshicamera.com/#trichrome) | Three moments in one colour photograph |
 | [Rosette](https://yoshicamera.com/#rosette) | A kaleidoscope you can steer by dragging |
 | [Gravity](https://yoshicamera.com/#gravity) | Pull streaks of light through the shadows |
@@ -85,8 +89,8 @@ same file.
 
 - Tap a preview, flick through the strip or drag the ticks below it. A drag
   names each camera as you go and switches when you lift your finger.
-- Tap the camera name or **All 46** to search names and descriptions.
-  **New** shows the five latest cameras. **Touch** finds cameras you can manipulate directly. **Sound** finds
+- Tap the camera name or **All 50** to search names and descriptions.
+  **New** shows the four latest cameras. **Touch** finds cameras you can manipulate directly. **Sound** finds
   the ones that respond to the microphone. Tap the star to pin the current
   camera, then choose **Pinned** to find it again.
 - Swipe the picture to switch cameras. On cameras that use drags for their
@@ -99,11 +103,23 @@ same file.
 
 The strip shows a common subject so you can compare different algorithms.
 The source is a generated British Shorthair portrait in `assets/studio.webp`.
-The 41 previews in `assets/cameras.webp` and five in `assets/collection.webp`
-are actual Yoshi Camera renders indexed by camera ID.
+The previews in `assets/cameras.webp`, `assets/collection.webp` and
+`assets/gestures.webp` are Yoshi Camera renders indexed by camera ID.
 The full picker can also show your last frame from each camera.
 
 ---
+
+## Four cameras to steer by touch
+
+Choose **All 50 → New**. In **Melt**, drag across a bright edge to pull
+its colour down the picture. Change direction in **Adjust → Look**.
+In **Rush**, put the sharp centre over an eye or a light. In **Mercury**,
+drag the light across the scene and try Oil, Gold and Silver.
+
+In **Rip**, tap **Freeze print** and move your subject, or import another
+photo. Drag the torn opening to reveal the second shot inside the first.
+The white shutter saves the collage. Reset or switching cameras clears the
+print. In Stack the effect uses a single live source.
 
 ## Taking several exposures
 
@@ -122,6 +138,9 @@ Reset or switching to another camera clears the exposures.
 - **Camera links.** In **Adjust → Info**, choose **Copy camera link** to share a
   camera by name. The link leaves out your photos and settings.
 
+- **Instant print.** For slower captures, a small print develops in the
+  viewfinder while the full-size photo saves. The paper border stays on
+  screen only. Quick saves skip the reveal.
 - **Stills and video.** The shutter saves a PNG. Recording saves MP4 where
   the browser supports it, falling back to WebM otherwise — pick a fixed
   aspect (Reel 9:16, Square 1:1, Wide 16:9, or full Screen) before you start.
@@ -457,10 +476,10 @@ handed to a second camera as though it were the lens. Both are chosen from
 **Adjust**, and a switch shows either camera's controls — its own
 settings, shared with that camera on its own rather than copied. Dice rolls
 the pair as well as the settings, which is the quickest way through the
-1,980 combinations. A WebGL camera can go first but not second,
+2,352 combinations. A WebGL camera can go first but not second,
 because the second stage draws on the ordinary canvas the shutter saves.
 
-The other 45 cameras each implement their own transform the same way —
+The other 49 cameras each implement their own transform the same way —
 hand-written canvas/WebGL code reading the raw frame — rather than sharing
 one filter pipeline with different parameters.
 
@@ -492,7 +511,7 @@ clip reports correctly everywhere it's opened.
 **Is there depth estimation or segmentation in here?**
 
 No. No depth pass, no segmentation, no face detection, no model of any kind,
-in any of the 46 cameras. Stain looks like segmentation and isn't: your finger
+in any of the 50 cameras. Stain looks like segmentation and isn't: your finger
 does the choosing, and the camera only works out what "like that" means —
 the same colour, the same brightness, whatever is moving, or simply here. A
 tap is a perfectly good selection when the person tapping can see the picture,
@@ -528,7 +547,7 @@ Dither changes which pixel receives each colour. The palette stays intact.
 
 ## Running it yourself
 
-The app runs directly from `index.html` and the three images under `assets/`.
+The app runs directly from `index.html` and the four images under `assets/`.
 There is no build step. Keep `sw.js`, `manifest.webmanifest` and the three
 icon files alongside it for installation and offline use.
 
