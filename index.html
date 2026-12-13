@@ -332,35 +332,78 @@ body:has(#bShot.busy) #sheetShot{animation:pulse .5s infinite}
   #camName{font-size:15px}
   #options{padding:12px}
 }
-/* Only transforms and opacity animate. The compositor can run the reveal
-   during a large synchronous colour sort. This layer never enters an export. */
-#proof{position:absolute;inset:0;pointer-events:none;z-index:11;display:grid;place-items:center;overflow:hidden;--wait:145ms}
-#proof:before{content:'';position:absolute;inset:0;background:#09080b99;animation:proofShade .22s var(--wait) both}
-#proofPaper{position:relative;background:#faf7ec;color:#232220;box-shadow:0 12px 35px #0007,0 1px 3px #0004;border-radius:2px;will-change:transform,opacity;animation:proofOut .45s cubic-bezier(.16,.78,.26,1) var(--wait) both}
-#proofEmulsion{position:relative;background:#292722;overflow:hidden}
-#proofImage{display:block;width:100%;height:100%;animation:proofFade 1.15s ease-out var(--wait) both}
-#proofEmulsion:after{content:'';position:absolute;inset:0;background:linear-gradient(112deg,transparent 28%,#fff5 50%,transparent 72%);animation:proofGlint 1.7s ease-in-out var(--wait) infinite both}
-#proofFoot{display:flex;align-items:center;justify-content:space-between;font:600 10px var(--mono);letter-spacing:.55px;text-transform:uppercase;gap:6px;white-space:nowrap;overflow:hidden}
-#proofFoot svg{width:21px;height:19px;flex:none;color:#272620}
+/* The slot lives along the bottom of the finder, outside the capture surface.
+   Only opacity and transforms move, even while the main thread sorts pixels. */
+#filmBack{position:absolute;inset:0 0 -7px;pointer-events:none;z-index:11;overflow:hidden;border-radius:16px;
+  --delay:180ms;--case:54px;--slot:min(84%,450px)}
+.expanded #filmBack{bottom:calc(88px + env(safe-area-inset-bottom))}
+.expanded #proof[hidden]+#printer{display:none}
+#proof{position:absolute;inset:0}
+#proof:before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 25%,#101013b8,#070709ed 98%);
+  animation:darkroom .19s var(--delay) both}
+#proofFeed{position:absolute;inset:0 0 calc(var(--case) - 9px);display:flex;justify-content:center;align-items:end;overflow:hidden;perspective:900px}
+#proofPaper{position:relative;flex:none;transform-origin:center bottom;box-shadow:0 0 0 1px #0004,0 -1px 0 white,0 6px 12px #0006,0 14px 35px #000b;border-radius:2px;
+  color:#292722;background:linear-gradient(100deg,#eee9dd,#fffdf3 38%,#f6f2e7 84%,#e4ded1);
+  animation:feedPaper .72s cubic-bezier(.27,.58,.26,1) calc(var(--delay) + .12s) both}
+#proofPaper:before{content:'';position:absolute;inset:0;pointer-events:none;opacity:.16;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Cpath fill='%23000' filter='url(%23p)' d='M0 0h96v96H0z'/%3E%3C/svg%3E")}
+#proofPaper:after{content:'';position:absolute;inset:0;background:linear-gradient(0deg,#17130e88,transparent 11px),linear-gradient(90deg,#0001,transparent 3%,transparent 97%,#0001)}
+#proofEmulsion{position:relative;background:#405351;overflow:hidden;box-shadow:0 1px #fff,0 -1px #938f86}
+#proofImage{display:block;width:100%;height:100%;animation:develop .95s ease-out calc(var(--delay) + .22s) both}
+#proofEmulsion:before,#proofEmulsion:after{content:'';position:absolute;z-index:1;inset:0}
+#proofEmulsion:before{background:linear-gradient(#fff8e4aa,#bbc7ba 45%,#728986 75%);animation:clearFilm .88s ease-out calc(var(--delay) + .23s) both}
+#proofEmulsion:after{box-shadow:inset 0 1px 3px #0007;background:linear-gradient(124deg,#fff1,transparent 24%,#fff2 28%,transparent 55%)}
+#proofFoot{position:relative;display:flex;align-items:center;gap:7px;overflow:hidden;padding-bottom:3px;
+  font:700 11px/1 var(--mono);letter-spacing:.55px;text-transform:uppercase}
+#proofFoot svg{width:21px;height:18px;flex:none;color:inherit}
 #proofFoot svg g{fill:#faf7ec}
-#proofText{overflow:hidden;text-overflow:ellipsis}
-#proof.running #proofText:after{content:'…';animation:pulse .7s ease-in-out infinite}
-#proof.ready #proofImage{animation:none}
-#proof.ready #proofEmulsion:after{display:none}
-#proof.leave{opacity:0;transition:opacity .2s ease-out}
-@keyframes proofShade{from{opacity:0}to{opacity:1}}
-@keyframes proofOut{
-  from{transform:translate3d(0,43%,0) rotate(3deg) scale(.84);opacity:0}
-  45%{opacity:1}
-  80%{transform:translate3d(0,-2%,0) rotate(-4deg) scale(1.015)}
-  to{transform:translate3d(0,0,0) rotate(-3deg) scale(1);opacity:1}
+#proofName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#proofStamp{margin-left:auto;font:500 10px var(--mono);letter-spacing:1px;color:#a55535;white-space:nowrap}
+#printer{position:absolute;inset:auto 0 0;height:var(--case);display:flex;align-items:center;justify-content:center;
+  gap:6%;padding:12px 0 2px;border-radius:9px 9px 0 0;
+  background:linear-gradient(#58595a,#292a2b 4px,#171719 11px,#333436 13px,#262729 50%,#202123 91%,#111113);
+  box-shadow:inset 0 1px #ffffff38,inset 0 -2px 2px #000b;
+  transform:translateY(calc(100% - 12px));transition:transform .19s ease-in}
+#printer:before{content:'';position:absolute;top:3px;width:var(--slot);height:7px;border-radius:6px;
+  background:#030304;box-shadow:0 -1px #111,0 1px #6667,inset 0 3px 4px #000}
+#printer:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#0005,transparent 15%,transparent 85%,#0005)}
+#printer i{width:14%;height:15px;max-width:74px;background:repeating-linear-gradient(90deg,#101113 0 2px,#ffffff20 2px 3px,transparent 3px 5px);
+  mask-image:linear-gradient(90deg,transparent,#000 15% 85%,transparent)}
+#proofScreen{display:flex;justify-content:center;align-items:center;gap:9px;width:133px;height:24px;
+  background:#0b0f09;border-radius:5px;color:var(--lime);font:600 10px/1 var(--mono);letter-spacing:1.55px;text-transform:uppercase;
+  box-shadow:inset 0 1px 4px #000,0 -1px #000,0 1px #ffffff36;text-shadow:0 0 7px #caff4e88}
+#proofScreen:before{content:'';width:6px;height:6px;border-radius:50%;background:var(--lime);box-shadow:0 0 7px #d5ff55}
+#proof.running+#printer #proofScreen:before{animation:pulse .82s ease-in-out infinite}
+#proof:not([hidden],.leave)+#printer{transform:none;transition:transform .22s cubic-bezier(.21,.75,.22,1) var(--delay)}
+/* The print passes in front of the back lip and behind the front roller. */
+#proofFeed{z-index:1}
+#proof.leave{opacity:0;transition:opacity .26s ease-in}
+#proof.leave #proofFeed{transform:translateY(-13%) rotate(-2deg);transition:transform .28s ease-in}
+@keyframes darkroom{from{opacity:0}to{opacity:1}}
+@keyframes feedPaper{
+  0%{transform:translateY(103%) rotateX(10deg)}
+  68%{transform:translateY(11%) rotateX(5deg)}
+  92%{transform:translateY(0) rotateX(-1.5deg)}
+  100%{transform:none}
 }
-@keyframes proofFade{0%{opacity:.08}55%{opacity:.65}100%{opacity:1}}
-@keyframes proofGlint{from{transform:translate3d(-105%,0,0)}to{transform:translate3d(105%,0,0)}}
+@keyframes develop{from{opacity:.07}to{opacity:1}}
+@keyframes clearFilm{from{opacity:.88}to{opacity:0}}
 @media(prefers-reduced-motion:reduce){
-  #proofEmulsion:after{display:none}
-  #proofPaper{transform:none}
+  #proof:before,#proofScreen:before,#proofEmulsion:before{animation:none!important}
+  #proofEmulsion:before{opacity:0}
+  #proof.leave #proofFeed{transform:none}
 }
+/* Match the shutter's knurled ring and indicator to the film back. */
+#bShot{position:relative;border:none;padding:0;background:repeating-conic-gradient(#565659 0deg 1deg,#242527 1.2deg 3deg);
+  box-shadow:inset 0 1px 1px #fffa,inset 0 -2px 2px #000,0 3px 6px #0009}
+#bShot:before,#bShot:after{content:'';position:absolute;border-radius:50%}
+#bShot:before{inset:5px;background:#111;box-shadow:0 0 0 1px #060607,inset 0 1px 2px #000}
+#bShot:after{inset:9px;background:linear-gradient(#fff,#e7e6e2 88%,#dad9d7);
+  box-shadow:inset 0 2px white,inset 0 -3px 2px #aaa,0 2px 3px #0008}
+#bShot:active:after{transform:translateY(1px);box-shadow:inset 0 1px 4px #0004}
+#bShot.gif:after{background:var(--lime)}
+body:has(#proof:not([hidden])) #bShot{animation:none}
+body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--lime),0 0 5px #dcfc6480}
 </style>
 </head>
 <body>
@@ -386,12 +429,6 @@ body:has(#bShot.busy) #sheetShot{animation:pulse .5s infinite}
       <canvas id="maskv" class="stage"></canvas>
       <canvas id="original" class="stage" hidden></canvas>
       <div id="flash"></div>
-      <div id="proof" role="status" aria-live="polite" hidden>
-        <div id="proofPaper">
-          <div id="proofEmulsion"><canvas id="proofImage" aria-hidden="true"></canvas></div>
-          <div id="proofFoot"><span id="proofText"></span></div>
-        </div>
-      </div>
       <div id="lens" aria-label="Lens controls"></div>
       <span id="source">Sample</span>
       <span id="recDot" role="status"><i></i><span id="recTime">0:00</span></span>
@@ -403,6 +440,19 @@ body:has(#bShot.busy) #sheetShot{animation:pulse .5s infinite}
         <button id="retake" data-icon="reset" title="Retake last exposure" aria-label="Retake last exposure"></button>
       </div>
       <button id="compare" data-icon="compare" aria-label="Hold to compare with original" title="Hold to see original">Compare</button>
+    </div>
+    <div id="filmBack">
+      <div id="proof" aria-hidden="true" hidden>
+        <div id="proofFeed">
+          <div id="proofPaper">
+            <div id="proofEmulsion"><canvas id="proofImage"></canvas></div>
+            <div id="proofFoot"><span id="proofName"></span><span id="proofStamp"></span></div>
+          </div>
+        </div>
+      </div>
+      <div id="printer">
+        <i></i><div id="proofScreen"><span id="proofText" role="status"></span></div><i></i>
+      </div>
     </div>
     <div id="gate" hidden>
       <div id="err" role="alert"></div>
@@ -11230,9 +11280,12 @@ body:has(#bShot.busy) #sheetShot{animation:pulse .5s infinite}
     var layer=byId('proof'),paper=byId('proofPaper'),image=byId('proofImage');
     var foot=byId('proofFoot'),label=byId('proofText'),active=null;
     var mark=document.querySelector('#top .cat').cloneNode(true);
-    foot.insertBefore(mark,label);
+    foot.prepend(mark);
+    var feed=byId('proofFeed');
+    var observer=window.ResizeObserver && new ResizeObserver(fitPaper);
     function clear(){
       if(active) clearTimeout(active.timer);
+      if(observer) observer.disconnect();
       active=null;
       layer.hidden=true;
       layer.className='';
@@ -11243,28 +11296,41 @@ body:has(#bShot.busy) #sheetShot{animation:pulse .5s infinite}
       var x=image.getContext('2d');
       x.drawImage(can,0,0,image.width,image.height);
     }
+    function fitPaper(){
+      // Leave a margin at the top and fit both the slot and the stock.
+      if(!active) return;
+      var ratio=active.ratio;
+      var w=Math.floor(Math.min(390,feed.clientWidth*.72,(feed.clientHeight-39)/(ratio+.06), (feed.clientHeight-16)/(ratio+.25)));
+      if(!(w>0)) return;
+      var h=Math.max(1,Math.round(w*ratio));
+      var pad=Math.max(3,Math.round(w*.045));
+      paper.style.padding=pad+'px '+pad+'px 0';
+      byId('proofEmulsion').style.width=w+'px';
+      byId('proofEmulsion').style.height=h+'px';
+      foot.style.height=Math.max(23,Math.round(w*.19))+'px';
+      foot.style.width=w+'px';
+      byId('proofStamp').hidden=w<185;
+      mark.style.display=w<85?'none':'';
+    }
     function start(){
       clear();
       if(recording || document.hidden) return;
       try{
-        var can=sourceCanvas(),box=byId('frame');
-        var scale=Math.min(275/can.width,box.clientWidth*.68/can.width,
-                           (box.clientHeight*.8-44)/can.height);
-        if(!(scale>0)) return;
-        var w=Math.round(scale*can.width),h=Math.round(scale*can.height);
-        var pad=Math.max(5,Math.round(w*.045));
-        paper.style.padding=pad+'px '+pad+'px 0';
-        byId('proofEmulsion').style.width=w+'px';
-        byId('proofEmulsion').style.height=h+'px';
-        foot.style.height=Math.max(24,Math.round(w*.19))+'px';
-        foot.style.width=w+'px';
-        mark.style.display=w<118?'none':'';
-        image.width=w*2; image.height=h*2;
-        draw(can);
+        var can=sourceCanvas();
+        var date=new Date(),two=function(n){return ('0'+n).slice(-2);};
+        byId('proofName').textContent=CAMS[cur].name;
+        byId('proofStamp').textContent=two(date.getDate())+'.'+two(date.getMonth()+1)+'.'+two(date.getFullYear());
         label.textContent='Developing';
         layer.hidden=false;
         layer.className='running';
-        active={name:CAMS[cur].name,started:now(),timer:setTimeout(clear,30000)};
+        active={started:now(),ratio:can.height/can.width,timer:setTimeout(clear,30000)};
+        fitPaper();
+        if(observer) observer.observe(feed);
+        // Keep only a small proof even when the file is several megapixels.
+        var scale=Math.min(780/can.width,1080/can.height,1);
+        image.width=Math.max(1,Math.round(scale*can.width));
+        image.height=Math.max(1,Math.round(scale*can.height));
+        draw(can);
       } catch(e){ clear(); }
     }
     function encoded(can){
@@ -11275,14 +11341,14 @@ body:has(#bShot.busy) #sheetShot{animation:pulse .5s infinite}
       return function(){
         if(active!==shot) return;
         var age=now()-shot.started;
-        if(age<190){ clear(); return; }
+        if(age<180){ clear(); return; }
         clearTimeout(shot.timer);
-        label.textContent=shot.name;
+        label.textContent='Ready';
         layer.className='ready';
         shot.timer=setTimeout(function(){
           layer.classList.add('leave');
-          shot.timer=setTimeout(clear,210);
-        },Math.max(180,640-age));
+          shot.timer=setTimeout(clear,280);
+        },Math.max(360,1330-age));
       };
     }
     return {start:start,clear:clear,encoded:encoded};
