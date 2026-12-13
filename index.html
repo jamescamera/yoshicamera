@@ -129,8 +129,10 @@ video{position:fixed;width:2px;height:2px;opacity:0;pointer-events:none;top:0;le
 label b{color:var(--lime);font:13px var(--mono)}
 #qMixV:after{content:'%'}
 input[type=range]{appearance:none;-webkit-appearance:none;display:block;height:32px;margin:0;width:100%;background:transparent;accent-color:var(--lime);cursor:pointer}
-input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:linear-gradient(to right,var(--lime) var(--fill,0%),#414146 var(--fill,0%))}
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:17px;height:17px;border-radius:50%;background:#fafafa;margin-top:-6.5px;box-shadow:0 1px 6px #0006}
+input[type=range]::-webkit-slider-runnable-track{height:6px;box-shadow:inset 0 1px 2px #000b,0 1px #ffffff20;border-radius:4px;background:linear-gradient(to right,var(--lime) var(--fill,0%),#414146 var(--fill,0%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:19px;height:19px;border-radius:50%;border:1px solid #151517;margin-top:-6.5px;
+  background:radial-gradient(circle,#343437 0 12%,transparent 14%),linear-gradient(145deg,#fff,#b3b3b4 56%,#eee);
+  box-shadow:inset 0 1px #fff,0 1px 3px #000b}
 .qchips{display:flex;justify-content:space-between;gap:3px;margin-top:clamp(8px,2vh,22px)}
 .qchips button,#deck>button{flex:1;min-width:0;flex-direction:column;color:#c3c3c9;gap:7px;font-size:12px;min-height:56px;border-radius:12px}
 #quick .qchips button.on,#quick .qchips button:hover{color:var(--lime)}
@@ -335,23 +337,23 @@ body:has(#bShot.busy) #sheetShot{animation:pulse .5s infinite}
 /* The slot lives along the bottom of the finder, outside the capture surface.
    Only opacity and transforms move, even while the main thread sorts pixels. */
 #filmBack{position:absolute;inset:0 0 -7px;pointer-events:none;z-index:11;overflow:hidden;border-radius:16px;
-  --delay:180ms;--case:54px;--slot:min(84%,450px)}
+  --delay:80ms;--case:54px;--slot:min(84%,450px)}
 .expanded #filmBack{bottom:calc(88px + env(safe-area-inset-bottom))}
 .expanded #proof[hidden]+#printer{display:none}
-#proof{position:absolute;inset:0}
+#proof{position:absolute;inset:0;animation:proofExit .14s .89s forwards}
 #proof:before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 25%,#101013b8,#070709ed 98%);
-  animation:darkroom .19s var(--delay) both}
+  animation:darkroom .12s var(--delay) both}
 #proofFeed{position:absolute;inset:0 0 calc(var(--case) - 9px);display:flex;justify-content:center;align-items:end;overflow:hidden;perspective:900px}
 #proofPaper{position:relative;flex:none;transform-origin:center bottom;box-shadow:0 0 0 1px #0004,0 -1px 0 white,0 6px 12px #0006,0 14px 35px #000b;border-radius:2px;
   color:#292722;background:linear-gradient(100deg,#eee9dd,#fffdf3 38%,#f6f2e7 84%,#e4ded1);
-  animation:feedPaper .72s cubic-bezier(.27,.58,.26,1) calc(var(--delay) + .12s) both}
+  animation:feedPaper .32s cubic-bezier(.27,.58,.26,1) calc(var(--delay) + .06s) both}
 #proofPaper:before{content:'';position:absolute;inset:0;pointer-events:none;opacity:.16;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Cpath fill='%23000' filter='url(%23p)' d='M0 0h96v96H0z'/%3E%3C/svg%3E")}
 #proofPaper:after{content:'';position:absolute;inset:0;background:linear-gradient(0deg,#17130e88,transparent 11px),linear-gradient(90deg,#0001,transparent 3%,transparent 97%,#0001)}
 #proofEmulsion{position:relative;background:#405351;overflow:hidden;box-shadow:0 1px #fff,0 -1px #938f86}
-#proofImage{display:block;width:100%;height:100%;animation:develop .95s ease-out calc(var(--delay) + .22s) both}
+#proofImage{display:block;width:100%;height:100%;animation:develop .60s ease-in-out calc(var(--delay) + .1s) both}
 #proofEmulsion:before,#proofEmulsion:after{content:'';position:absolute;z-index:1;inset:0}
-#proofEmulsion:before{background:linear-gradient(#fff8e4aa,#bbc7ba 45%,#728986 75%);animation:clearFilm .88s ease-out calc(var(--delay) + .23s) both}
+#proofEmulsion:before{background:linear-gradient(#fff8e4aa,#bbc7ba 45%,#728986 75%);animation:clearFilm .54s ease-in-out calc(var(--delay) + .11s) both}
 #proofEmulsion:after{box-shadow:inset 0 1px 3px #0007;background:linear-gradient(124deg,#fff1,transparent 24%,#fff2 28%,transparent 55%)}
 #proofFoot{position:relative;display:flex;align-items:center;gap:7px;overflow:hidden;padding-bottom:3px;
   font:700 11px/1 var(--mono);letter-spacing:.55px;text-transform:uppercase}
@@ -363,7 +365,7 @@ body:has(#bShot.busy) #sheetShot{animation:pulse .5s infinite}
   gap:6%;padding:12px 0 2px;border-radius:9px 9px 0 0;
   background:linear-gradient(#58595a,#292a2b 4px,#171719 11px,#333436 13px,#262729 50%,#202123 91%,#111113);
   box-shadow:inset 0 1px #ffffff38,inset 0 -2px 2px #000b;
-  transform:translateY(calc(100% - 12px));transition:transform .19s ease-in}
+  transform:translateY(calc(100% - 12px));transition:transform .13s ease-in}
 #printer:before{content:'';position:absolute;top:3px;width:var(--slot);height:7px;border-radius:6px;
   background:#030304;box-shadow:0 -1px #111,0 1px #6667,inset 0 3px 4px #000}
 #printer:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#0005,transparent 15%,transparent 85%,#0005)}
@@ -374,11 +376,22 @@ body:has(#bShot.busy) #sheetShot{animation:pulse .5s infinite}
   box-shadow:inset 0 1px 4px #000,0 -1px #000,0 1px #ffffff36;text-shadow:0 0 7px #caff4e88}
 #proofScreen:before{content:'';width:6px;height:6px;border-radius:50%;background:var(--lime);box-shadow:0 0 7px #d5ff55}
 #proof.running+#printer #proofScreen:before{animation:pulse .82s ease-in-out infinite}
-#proof:not([hidden],.leave)+#printer{transform:none;transition:transform .22s cubic-bezier(.21,.75,.22,1) var(--delay)}
+#proof:not([hidden],.leave)+#printer{transform:none;transition:transform .13s cubic-bezier(.21,.75,.22,1) var(--delay)}
 /* The print passes in front of the back lip and behind the front roller. */
 #proofFeed{z-index:1}
-#proof.leave{opacity:0;transition:opacity .26s ease-in}
-#proof.leave #proofFeed{transform:translateY(-13%) rotate(-2deg);transition:transform .28s ease-in}
+#saveLamp{position:absolute;bottom:2px;left:50%;transform:translateX(-50%);display:flex;align-items:center;
+  gap:5px;font:700 8px/9px var(--mono);letter-spacing:1.6px;text-transform:uppercase;color:var(--lime)}
+#saveLamp i{width:5px;height:5px;background:var(--lime);border-radius:50%;box-shadow:0 0 5px #defc68;animation:pulse .85s infinite}
+.expanded #filmBack:has(#saveLamp:not([hidden])) #printer{display:flex}
+body:has(#saveLamp:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--lime)}
+#railTicks{border-radius:9px;background:linear-gradient(#0b0b0c,#161618);box-shadow:inset 0 2px 6px #000b,0 1px #ffffff18;padding:0 4px}
+#railTicks i.on{box-shadow:0 0 7px #dcfc6477}
+#bRec i{box-shadow:inset 0 2px 2px #ffb79b,inset 0 -3px 2px #8d160b,0 2px 4px #0008}
+
+@keyframes proofExit{to{opacity:0}}
+#proof.leave{opacity:0}
+#proof.leave #proofFeed{animation:liftPrint .14s ease-in forwards}
+@keyframes liftPrint{to{transform:translateY(-15%) rotate(-2deg)}}
 @keyframes darkroom{from{opacity:0}to{opacity:1}}
 @keyframes feedPaper{
   0%{transform:translateY(103%) rotateX(10deg)}
@@ -453,6 +466,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
       <div id="printer">
         <i></i><div id="proofScreen"><span id="proofText" role="status"></span></div><i></i>
       </div>
+      <div id="saveLamp" role="status" hidden><i></i>Saving</div>
     </div>
     <div id="gate" hidden>
       <div id="err" role="alert"></div>
@@ -696,15 +710,16 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
   var SLOW_DEVICE=IS_ANDROID||OLD_IOS;
   var LOW_MEMORY=IS_PHONE && ((!!navigator.deviceMemory && navigator.deviceMemory<=4) ||
                  (IS_IOS && CORES<=2));
-  /* How big a still may be developed. Deliberately larger than the screen —
-     the canvas is a preview, not the photograph — but never far past what
-     the lens actually handed over, because pixels invented by a scaler are
-     not detail. Twice the sensor's own count is the ceiling: enough for a
-     sort to have room, not enough to pretend. */
-  function devCap(){ return LOW_MEMORY ? 1800000 : (SLOW_DEVICE ? 3400000 : 4200000); }
-  function devTarget(){
-    var sw=srcW()||1280, sh=srcH()||960;
-    return Math.max(400000, Math.min(devCap(), Math.round(sw*sh*2)));
+  // Keep the frame history budget separate from a single still.
+  function stillCap(){
+    if(LOW_MEMORY) return 3200000;
+    if(OLD_IOS) return 4000000;
+    if(IS_PHONE) return navigator.deviceMemory>=8 ? 8500000 : 6000000;
+    return 12000000;
+  }
+  function stillSize(ar,cap){
+    var h=Math.min(srcW()/ar,srcH(),Math.sqrt(cap/ar));
+    return [Math.max(1,Math.round(h*ar)),Math.max(1,Math.round(h))];
   }
   /* a held frame is a whole canvas — 46 of them at phone resolution is well
      over 100MB, which is what actually kills these cameras */
@@ -759,12 +774,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
        That is the hard ceiling. The device caps sit under it anyway, because
        every camera in here holds several buffers the size of the picture. */
     var CUBE=16777216;
-    function cap(){
-      if(LOW_MEMORY) return 1200000;
-      if(SLOW_DEVICE) return 2400000;
-      if(IS_PHONE)    return 4500000;
-      return Math.min(12000000, CUBE);
-    }
+    function cap(){ return Math.min(stillCap(), CUBE); }
     function take(img, iw, ih, fname, done){
       if(!iw || !ih) return false;
       var lim=cap(), k=1, w, h;
@@ -1008,15 +1018,24 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
     var el=srcEl(), vw=srcW(), vh=srcH();
     if(!vw || !vh) return false;
     if(o.c.width!==w || o.c.height!==h){ o.c.width=w; o.c.height=h; }
+    drawCrop(o.x,el,vw,vh,w,h,1,false);
+    return true;
+  }
+  function drawCrop(g,el,vw,vh,w,h,alpha,reset){
     var vr=vw/vh, cr=w/h, ax=0, ay=0, aw=vw, ah=vh;
     if(vr>cr){ aw=vh*cr; ax=(vw-aw)/2; } else { ah=vw/cr; ay=(vh-ah)/2; }
-    o.x.save();
-    o.x.globalCompositeOperation='source-over';
-    o.x.globalAlpha=1;
-    if(srcMirror()){ o.x.translate(w,0); o.x.scale(-1,1); }
-    o.x.drawImage(el, ax,ay,aw,ah, 0,0,w,h);
-    o.x.restore();
-    return true;
+    // A centred crop of odd width on an even sensor starts half a pixel
+    // between columns. At native scale that blends every adjacent pair.
+    if(Math.abs(aw-w)<1 && Math.abs(ah-h)<1 && w<=vw && h<=vh){
+      aw=w; ah=h; ax=Math.floor((vw-aw)/2); ay=Math.floor((vh-ah)/2);
+    }
+    g.save();
+    if(reset) g.setTransform(1,0,0,1,0,0);
+    g.globalCompositeOperation='source-over';
+    g.globalAlpha=alpha;
+    if(srcMirror()){ g.translate(w,0); g.scale(-1,1); }
+    g.drawImage(el, ax,ay,aw,ah, 0,0,w,h);
+    g.restore();
   }
 
   /* stretch whatever light is in the room across the full range */
@@ -1156,6 +1175,18 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
        together, so grain stops being ranked as if it were detail.
        Every colour is still spent exactly once. */
     var blurA=null, blurB=null;
+    // Use the smoothed rank in quiet areas, but retain fine edges that the
+    // filter would otherwise average away. Never modify the source for Mix.
+    function protectEdges(keys,src,amount){
+      var strength=Math.min(1,(100-amount)/45);
+      for(var i=0;i<keys.length;i+=4){
+        var dr=src[i]-keys[i],dg=src[i+1]-keys[i+1],db=src[i+2]-keys[i+2];
+        var delta=Math.max(Math.abs(dr),Math.abs(dg),Math.abs(db));
+        if(delta<=16) continue;
+        var mix=Math.min(1,(delta-16)/42)*strength;
+        keys[i]+=mix*dr; keys[i+1]+=mix*dg; keys[i+2]+=mix*db;
+      }
+    }
     function clumpK(max){
       return v.clump<=2?1:1+(v.clump-2)*(max-1)/98;
     }
@@ -1178,6 +1209,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
       if(!blurA) blurA=mk();
       if(blurA.c.width!==sw || blurA.c.height!==sh){ blurA.c.width=sw; blurA.c.height=sh; }
       blurA.x.imageSmoothingEnabled=true;
+      blurA.x.imageSmoothingQuality='high';
       blurA.x.clearRect(0,0,sw,sh);
       blurA.x.drawImage(srcCan,0,0,sw,sh);
       return true;
@@ -1200,9 +1232,9 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
 
     var LUTS={}, small=null, keys=null, outImg=null, pal=null, palOrdered=null, palN=0, gw=0, gh=0;
     var NS=64, noiseTile=null, noiseKind='';
-    var plateCan=null, plateRot=0, PS=256;
-    var v={ colour:'vivid', order:'hilbert', dither:'blue', view:'camera', boil:'still',
-            grain:340, fid:0, agit:18, clump:2, push:0 };
+    var plateCan=null, PS=256;
+    var v={ colour:'classic', order:'hilbert', dither:'blue', view:'camera', boil:'still',
+            grain:340, fid:0, agit:0, clump:42, push:0 };
 
     function lutFor(mode){
       if(LUTS[mode]) return LUTS[mode];
@@ -1308,18 +1340,18 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
       return Math.pow(v.agit/100,1.5)*70;
     }
 
-    function radix(k,n,bits,passes,init){
-      var order=new Int32Array(n), tmp=new Int32Array(n);
+    function radix(k,n,bits,passes,init,reuse){
+      var order=reuse?init:new Int32Array(n), tmp=new Int32Array(n);
       var B=1<<bits, mask=B-1, cnt=new Int32Array(B), i,p,sh,c,sum,t,q;
-      if(init && init.length===n) order.set(init);
-      else for(i=0;i<n;i++) order[i]=i;
+      if(!init) for(i=0;i<n;i++) order[i]=i;
+      else if(!reuse) order.set(init);
       for(p=0;p<passes;p++){
         sh=p*bits;
         for(c=0;c<B;c++) cnt[c]=0;
         for(i=0;i<n;i++) cnt[(k[order[i]]>>>sh)&mask]++;
         sum=0; for(c=0;c<B;c++){ t=cnt[c]; cnt[c]=sum; sum+=t; }
         for(i=0;i<n;i++){ q=(k[order[i]]>>>sh)&mask; tmp[cnt[q]++]=order[i]; }
-        order.set(tmp);
+        var swap=order; order=tmp; tmp=swap;
       }
       return order;
     }
@@ -1376,6 +1408,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
       var n=gw*gh;
       if(!small) small=mk();
       small.c.width=gw; small.c.height=gh;
+      small.x.imageSmoothingQuality='high';
       outImg=small.x.createImageData(gw,gh);
       keys=new Int32Array(n);
       pal=buildPalette(n,v.colour);
@@ -1387,109 +1420,195 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
 
 
     function drawPlate(){
-      if(!plateCan) plateCan=mk(PS,PS);
-      var n=PS*PS, img=plateCan.x.createImageData(PS,PS), d=img.data;
-      var k, xy, o, blocks=gamutBlocks(v.colour,n), pt;
-      for(k=0;k<n;k++){
-        pt=palettePoint((k+plateRot)%n,n,blocks);
-        xy=d2xy(PS,k);
-        o=(xy[1]*PS+xy[0])*4;
-        d[o]=pt[0]; d[o+1]=pt[1]; d[o+2]=pt[2]; d[o+3]=255;
+      if(!plateCan){
+        plateCan=mk(PS,PS);
+        var n=PS*PS, img=plateCan.x.createImageData(PS,PS), d=img.data;
+        var k, xy, o, pt;
+        for(k=0;k<n;k++){
+          pt=palettePoint(k,n,null);
+          xy=d2xy(PS,k);
+          o=(xy[1]*PS+xy[0])*4;
+          d[o]=pt[0]; d[o+1]=pt[1]; d[o+2]=pt[2]; d[o+3]=255;
+        }
+        plateCan.x.putImageData(img,0,0);
       }
-      plateCan.x.putImageData(img,0,0);
       var side=Math.min(stage.width,stage.height);
       ctx.fillStyle='#0A0A0B'; ctx.fillRect(0,0,stage.width,stage.height);
       ctx.imageSmoothingEnabled=false;
       ctx.drawImage(plateCan.c,(stage.width-side)/2,(stage.height-side)/2,side,side);
-      if(!held) plateRot=(plateRot+61)%n;
-      hSub.textContent=commas(n)+' colours · the plate, unrolled';
+      hSub.textContent='16,777,216 colours · 4096 × 4096';
     }
 
-    /* the shutter develops a far larger frame than the screen shows */
+    // Each 16³ subcube is the same Hilbert path, rotated or reflected.
+    // Infer its orientation from four points and share the small forward
+    // and inverse tables. This preserves all eight bits of every channel.
+    var cubeTables=null;
+    function curveTables(){
+      if(cubeTables) return cubeTables;
+      var high=new Int32Array(4096), rank=new Int32Array(4096);
+      var rgb=[],idx=[], banks={}, low=new Int32Array(4096);
+      function pack(p){ return p[0]*65536+p[1]*256+p[2]; }
+      function nib(c){ return (c>>8&3840)|(c>>4&240)|(c&15); }
+      for(var i=0;i<4096;i++) low[i]=pack(hPoint(i,4));
+      var u=hIndex(1,0,0,4),v=hIndex(0,1,0,4),w=hIndex(0,0,1,4);
+      for(i=0;i<4096;i++){
+        var start=i<<12, base=pack(hPoint(start,8));
+        var dx=pack(hPoint(start+u,8))-base,dy=pack(hPoint(start+v,8))-base,dz=pack(hPoint(start+w,8))-base;
+        var tag=base&0x0f0f0f, key=tag+','+dx+','+dy, bank=banks[key];
+        if(bank===undefined){
+          bank=banks[key]=rgb.length;
+          var colours=new Int32Array(4096), indices=new Int32Array(4096);
+          for(var j=0;j<4096;j++){
+            var q=low[j], p=tag+(q>>16)*dx+(q>>8&15)*dy+(q&15)*dz;
+            colours[j]=p;
+            indices[nib(p)]=j;
+          }
+          rgb.push(colours); idx.push(indices);
+        }
+        high[i]=(base&0xf0f0f0)|(bank<<24);
+        rank[nib(base>>4)]=start|bank;
+      }
+      return cubeTables={high:high,rank:rank,rgb:rgb,idx:idx};
+    }
+    function curveRGB(t,d){
+      var a=t.high[d>>12];
+      return (a&0xf0f0f0)|t.rgb[a>>>24][d&4095];
+    }
+    function curveKey(t,r,g,b){
+      var k=t.rank[((r&240)<<4)|(g&240)|(b>>4)];
+      return (k&0xfff000)|t.idx[k&4095][((r&15)<<8)|((g&15)<<4)|(b&15)];
+    }
+
+    // Walk the square recursively, skipping everything outside the crop.
+    // Flat regions spend consecutive colours locally without another sort.
+    function walkSquare(w,h,visit){
+      var side=1;
+      while(side<Math.max(w,h)) side*=2;
+      function walk(x,y,ax,ay,bx,by,n){
+        if(x>=w && ax+bx>0 || y>=h && ay+by>0) return;
+        if(n===1){ if(x<w && y<h) visit(y*w+x); return; }
+        var k=n>>1;
+        walk(x,y,bx,by,ax,ay,k);
+        walk(x+k*bx,y+k*by,ax,ay,bx,by,k);
+        walk(x+k*(ax+bx),y+k*(ay+by),ax,ay,bx,by,k);
+        walk(x+(n-1)*ax+(k-1)*bx,y+(n-1)*ay+(k-1)*by,-bx,-by,-ax,-ay,k);
+      }
+      walk(0,0,1,0,0,1,side);
+    }
+    function renderGamut(job){
+      var w=job.w,h=job.h,n=w*h,s=job.settings,src=job.src;
+      var tables=curveTables(), rank=0;
+      if(s.view==='plate'){
+        // Lay the entire 24-bit path onto the 4096² plate, no letterboxing.
+        src=new Uint8ClampedArray(n*4);
+        walkSquare(w,h,function(i){
+          var rgb=curveRGB(tables,rank++), o=i*4;
+          src[o]=rgb>>16; src[o+1]=rgb>>8&255; src[o+2]=rgb&255; src[o+3]=255;
+        });
+        return src;
+      }
+      var ks=job.soft||src, wide=job.wide, nt=job.noise, amt=job.amount;
+      var mode=s.order, keys=new Int32Array(n), i,o, xb=0,yb=0;
+      var p=s.push/100, g=s.fid/100;
+      if(job.soft) protectEdges(ks,src,s.clump);
+      function adjust(base,off){
+        return wide?base*(1-p)+p*(128+(base-wide[off])*(1+2*p)):base;
+      }
+      for(i=0;i<n;i++){
+        o=i*4;
+        var r=adjust(ks[o],o), green=adjust(ks[o+1],o+1), b=adjust(ks[o+2],o+2);
+        if(amt>0){
+          r+=nt[((yb&63)<<6)|(xb&63)]*amt;
+          green+=nt[(((yb+23)&63)<<6)|((xb+17)&63)]*amt;
+          b+=nt[(((yb+41)&63)<<6)|((xb+29)&63)]*amt;
+        }
+        r=r<0?0:r>255?255:r|0; green=green<0?0:green>255?255:green|0; b=b<0?0:b>255?255:b|0;
+        keys[i]=mode==='hilbert'?curveKey(tables,r,green,b):keyExact(r,green,b,mode);
+        if(++xb===w){ xb=0; yb++; }
+      }
+      job.soft=job.wide=ks=wide=null;
+      var path=new Int32Array(n);
+      walkSquare(w,h,function(i){ path[rank++]=i; });
+      var order=radix(keys,n,8,3,path,true);
+      keys=path=null;
+      var blocks=gamutBlocks(s.colour,n);
+      var palette=mode==='hilbert'?null:orderPalette(buildPalette(n,s.colour),mode);
+      var step=(blocks?blocks.length*512:16777216)/n;
+      for(rank=0;rank<n;rank++){
+        var j=order[rank]*4, d=Math.floor(rank*step);
+        var c=palette?palette[rank]:curveRGB(tables,blocks?blocks[d>>9]+(d&511):d);
+        src[j]=((c>>16)*(1-g)+src[j]*g)|0;
+        src[j+1]=((c>>8&255)*(1-g)+src[j+1]*g)|0;
+        src[j+2]=((c&255)*(1-g)+src[j+2]*g)|0;
+        src[j+3]=255;
+      }
+      return src;
+    }
+
+    // One transferable image per exposure. Use the same functions on the
+    // main thread if the browser blocks local workers. No data leaves the page.
+    function runLab(job,finish,fail){
+      if(job.w*job.h<180000 || !window.Worker){ finish(renderGamut(job)); return; }
+      var worker,url;
+      function close(){ if(worker) worker.terminate(); if(url) URL.revokeObjectURL(url); }
+      try{
+        var code=[axesToTranspose,transposeToAxes,tIdx,idxT,hIndex,hPoint,curveTables,
+            curveKey,curveRGB,gamutBlocks,buildPalette,palettePoint,orderPalette,keyExact,
+            radix,walkSquare,protectEdges,renderGamut].join('\n');
+        code+='\nvar colourBlocks={}, cubeTables=null; onmessage=function(e){var out=renderGamut(e.data);postMessage(out,[out.buffer]);}';
+        url=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));
+        worker=new Worker(url);
+        worker.onmessage=function(e){ close(); finish(e.data); };
+        worker.onerror=function(e){ e.preventDefault(); close(); fail(); };
+        var transfer=[];
+        [job.src,job.soft,job.wide].forEach(function(a){ if(a) transfer.push(a.buffer); });
+        worker.postMessage(job,transfer);
+      } catch(e){ close(); finish(renderGamut(job)); }
+    }
     function develop(){
-      var btn=document.getElementById('bShot');
+      var btn=byId('bShot'), settings=Object.assign({},v), plate=settings.view==='plate';
+      var lens=stream, input=srcEl(), aspect=stage.width/stage.height;
+      var name=fileName(plate?'gamut-plate':'gamut','png');
       btn.className='busy';
       instantPrint.start();
-      var settings=Object.assign({},v),aspect=H/Math.max(W,1);
-      var lens=stream, input=srcEl();
-      setTimeout(function(){ fullFrame(function(){
-        var current=v;
+      function fail(){
+        btn.className='';
+        instantPrint.clear();
+        toast('Could not develop this size. Try a smaller photo.');
+      }
+      function capture(){
         try{
-          if(lens!==stream || (!chainSrc && input!==srcEl())){
-            instantPrint.clear();
-            toast('Source changed. Please take another photo.');
-            return;
+          if(lens!==stream || (!chainSrc && input!==srcEl()) || CAMS[cur].id!=='gamut'){
+            instantPrint.clear(); btn.className=''; toast('Camera changed during capture. Please retake.'); return;
           }
-          v=settings;
-          /* Resolution sets how many pixels, not how many across. It used to set
-             the width and let the screen's shape supply the height, so the
-             same setting developed a full plate on a tall phone and half of
-             one on a square screen — unfold a folding phone and the
-             photograph quietly got worse for no reason anybody could see.
-             Fixing the area and dividing it by the shape makes the setting
-             mean one thing on any screen. */
-          var target=Math.min(devTarget(), Math.round(v.grain*v.grain*29.4));
-          var bw=Math.max(2,Math.round(Math.sqrt(target/aspect)));
-          var bh=Math.max(2,Math.round(bw*aspect));
-          var lim=devCap();
-          /* an imported file is developed at its own size, not at a size
-             guessed from the screen — that is the whole point of feeding it
-             a real camera's picture. Resolution still scales it, so the message in
-             the catch below stays true and a huge frame stays recoverable. */
-          if(PHOTO.on()){
-            var fraction=clamp(v.grain/340, 0.25, 1);
-            bw=Math.max(2,Math.round(PHOTO.w()*fraction));
-            bh=Math.max(2,Math.round(PHOTO.h()*fraction));
-            lim=PHOTO.cap();
+          var size=plate?[4096,4096]:stillSize(PHOTO.on()?PHOTO.w()/PHOTO.h():aspect,stillCap());
+          var w=size[0],h=size[1], big=mk(w,h), job={settings:settings,w:w,h:h};
+          if(!plate){
+            big.x.imageSmoothingQuality='high';
+            if(!grabInto(big,w,h)) throw new Error('no frame');
+            job.src=big.x.getImageData(0,0,w,h).data;
+            // Keep grain in the preview independent of the still dimensions.
+            // Filter only the sort keys. The original pixels stay intact for Mix.
+            var old=v;
+            try{
+              v=settings;
+              job.amount=ditherAmt();
+              job.noise=job.amount>0?tileFor(settings.dither):null;
+              job.wide=settings.push>0?softCopy(big.c,w,h,pushK(44)):null;
+              job.soft=softCopy(big.c,w,h,clumpK(Math.max(3,Math.min(w,h)/125)));
+            } finally { dropSoft(); v=old; }
           }
-          var n=bw*bh, kk;
-          if(n>lim){ kk=Math.sqrt(lim/n); bw=Math.round(bw*kk); bh=Math.round(bh*kk); n=bw*bh; }
-          var big=mk(bw,bh);
-          if(!grabInto(big,bw,bh)) throw new Error('no frame');
-          var img=big.x.getImageData(0,0,bw,bh), src=img.data;
-          var wide=(v.push>0)?softCopy(big.c,bw,bh,pushK(44)):null;
-          var ks=softCopy(big.c,bw,bh,clumpK(8)) || src;
-          var bigKeys=new Int32Array(n), i, o, mode=v.order;
-          var amt=ditherAmt();
-          var nt=(amt>0)?tileFor(v.dither):null, xb=0, yb=0, rb, gb, bb2;
-          for(i=0;i<n;i++){
-            o=i*4;
-            rb=pushed(ks[o],wide,o,0);
-            gb=pushed(ks[o+1],wide,o,1);
-            bb2=pushed(ks[o+2],wide,o,2);
-            if(amt>0){
-              rb+=nt[(((yb&63)<<6)|(xb&63))]*amt;
-              gb+=nt[((((yb+23)&63)<<6)|((xb+17)&63))]*amt;
-              bb2+=nt[((((yb+41)&63)<<6)|((xb+29)&63))]*amt;
-            }
-            bigKeys[i]=keyExact(
-              rb<0?0:(rb>255?255:rb|0),
-              gb<0?0:(gb>255?255:gb|0),
-              bb2<0?0:(bb2>255?255:bb2|0), mode);
-            if(++xb===bw){ xb=0; yb++; }
+          function finish(data){
+            try{
+              big.x.putImageData(new ImageData(data,w,h),0,0);
+              shellSaveCanvas(big.c,name,w+'×'+h+(settings.fid&&!plate?' · blended':' · unique colours')+' · saved');
+              btn.className='';
+            } catch(e){ fail(); }
           }
-          ks=null; wide=null; dropSoft();
-          var order=radix(bigKeys,n,8,3,coherentOrder(bw,bh));
-          var bigPal=orderPalette(buildPalette(n,v.colour),mode);
-          var f=v.fid/100, g2=1-f, rank, pp, cc;
-          for(rank=0;rank<n;rank++){
-            pp=order[rank]*4; cc=bigPal[rank];
-            if(f<=0){ src[pp]=(cc>>16)&255; src[pp+1]=(cc>>8)&255; src[pp+2]=cc&255; }
-            else {
-              src[pp]  =(((cc>>16)&255)*g2 + src[pp]  *f)|0;
-              src[pp+1]=(((cc>>8)&255)*g2  + src[pp+1]*f)|0;
-              src[pp+2]=((cc&255)*g2       + src[pp+2]*f)|0;
-            }
-            src[pp+3]=255;
-          }
-          big.x.putImageData(img,0,0);
-          shellFlash();
-          shellSaveCanvas(big.c, fileName('gamut','png'), bw+'×'+bh+(f?' · blended':' · unique colours')+' · saved');
-        } catch(e){ instantPrint.clear(); toast(PHOTO.on()
-            ? 'Not enough memory at that size — lower Resolution and shoot again'
-            : 'Not enough memory — lower Resolution'); }
-        finally { v=current; btn.className=''; }
-      }); }, 60);
+          runLab(job,finish,fail);
+        } catch(e){ fail(); }
+      }
+      if(plate) capture(); else fullFrame(capture);
     }
 
     GAMUTKIT={ keyExact:keyExact, radix:radix, buildPalette:buildPalette,
@@ -1497,7 +1616,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
 
     reg({
       id:'gamut', name:'Gamut', line:'Every colour, once',
-      note:'Classic samples the full colour cube. Vivid favours its outer faces. Electric pushes bright colours further. At full Mix each pixel gets a different colour in the developed PNG. Lowering Mix brings the original photo back. Smoothness groups similar areas. Resolution controls the size of the developed photo. Plate shows the palette by itself.',
+      note:'Classic samples the full colour cube. Vivid favours its outer faces. Electric pushes bright colours further. At full Mix each pixel gets a different colour in the developed PNG. Lowering Mix brings the original photo back. Smoothness groups similar areas. Preview grid sets the live texture. Photos use the available source detail independently. In Plate view the shutter saves the complete Hilbert curve at 4096 × 4096 in a plain PNG.',
       v:v,
       ctrl:[
         {t:'seg',k:'colour',label:'Colour',rebuild:true,opts:[['classic','Classic'],['vivid','Vivid'],['electric','Electric']]},
@@ -1505,7 +1624,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
         {t:'sld',k:'fid',label:'Original photo %',min:0,max:100},
         {t:'sld',k:'push',label:'Local detail',min:0,max:100},
         {t:'sld',k:'agit',label:'Noise amount',min:0,max:100},
-        {t:'sld',k:'grain',label:'Resolution',min:40,max:340,rebuild:true},
+        {t:'sld',k:'grain',label:'Preview grid',min:40,max:340,rebuild:true},
         {t:'seg',k:'order',label:'Colour order',rebuild:true,opts:[['hilbert','Hilbert'],['luma','Luma'],['hue','Hue']]},
         {t:'seg',k:'dither',label:'Dither',opts:[['blue','Blue'],['ordered','Ordered'],['white','White'],['off','Off']]},
         {t:'seg',k:'boil',label:'Noise movement',opts:[['still','Still'],['boil','Boil']]},
@@ -1513,13 +1632,14 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
       ],
       init:build,
       size:build,
-      shoot:function(){ if(v.view==='plate'){ shellFlash(); shellSaveCanvas(stage, fileName('gamut-plate','png'), 'Plate saved'); } else develop(); },
+      shoot:develop,
       frame:function(){
         if(v.view==='plate'){ drawPlate(); return; }
         if(!grabInto(small,gw,gh)) return;
         var n=gw*gh, src=small.x.getImageData(0,0,gw,gh).data, L=lutFor(v.order), i, o;
         var wide=(v.push>0)?softCopy(small.c,gw,gh,pushK(16)):null;
-        var sd=softCopy(small.c,gw,gh,clumpK(3)) || src;
+        var sd=softCopy(small.c,gw,gh,clumpK(Math.max(3,Math.min(gw,gh)/125))) || src;
+        if(sd!==src) protectEdges(sd,src,v.clump);
         var amt=ditherAmt();
         var nt=(amt>0)?tileFor(v.dither):null;
         var ox=(amt>0&&v.boil==='boil')?(Math.random()*NS)|0:0;
@@ -1549,7 +1669,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
           d[pp+3]=255;
         }
         small.x.putImageData(outImg,0,0);
-        ctx.imageSmoothingEnabled=false;
+        ctx.imageSmoothingEnabled=v.clump>2;
         ctx.drawImage(small.c,0,0,stage.width,stage.height);
         hSub.textContent=commas(palN)+' colours · '+
           (v.fid>0 ? ('blended, '+v.fid+'% true') : 'each exactly once');
@@ -6175,17 +6295,12 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
         try {
           if(!grabInto(small,gw,gh)) throw new Error('no frame');
           var lm=liveMask();
-          var bw,bh,lim=devCap();
+          var bw,bh,lim=PHOTO.on()?PHOTO.cap():Math.min(stillCap(),4200000);
           if(PHOTO.on()){
-            var f=clamp(v.grain/340,0.25,1);
-            bw=Math.max(2,Math.round(PHOTO.w()*f)); bh=Math.max(2,Math.round(PHOTO.h()*f));
-            lim=PHOTO.cap();
+            bw=PHOTO.w(); bh=PHOTO.h();
           } else {
-            /* the stage is a preview of about a megapixel; developing at its
-               size threw away most of what the lens had handed over */
-            var asp=stage.height/Math.max(1,stage.width);
-            bw=Math.max(2,Math.round(Math.sqrt(devTarget()/asp)));
-            bh=Math.max(2,Math.round(bw*asp));
+            var size=stillSize(stage.width/stage.height,lim);
+            bw=size[0]; bh=size[1];
           }
           var nn=bw*bh, kk;
           if(nn>lim){ kk=Math.sqrt(lim/nn); bw=Math.round(bw*kk); bh=Math.round(bh*kk); }
@@ -6199,12 +6314,11 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
             grabInto(work,bw,bh);
             work.x.restore();
           }
-          shellFlash();
           shellSaveCanvas(work.c, fileName('stain','png'),
             m ? (commas(m)+' colours · stained') : 'Nothing picked — saved as it was');
         } catch(e){
           instantPrint.clear();
-          toast('Not enough memory at that size — lower the grain and shoot again');
+          toast('Not enough memory at that size. Try a smaller photo.');
         }
         btn.className='';
       }); },60);
@@ -8662,7 +8776,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
   // Limit per-frame readbacks and keep still exports larger than previews.
   function workSize(limit){
     var w=stage.width,h=stage.height;
-    var cap=(developing || (PHOTO.kind()==='image' && !chainSrc))?Math.max(limit,devCap()):limit;
+    var cap=(developing || (PHOTO.kind()==='image' && !chainSrc))?Math.max(limit,stillCap()):limit;
     var k=Math.min(1,Math.sqrt(cap/(w*h)));
     return [Math.max(1,Math.round(w*k)),Math.max(1,Math.round(h*k))];
   }
@@ -9756,6 +9870,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
       camTrack = stream && stream.getVideoTracks ? stream.getVideoTracks()[0] : null;
       if(camTrack && camTrack.getCapabilities) camCaps = camTrack.getCapabilities();
     } catch(e){ camCaps=null; }
+    prepareStill(camTrack);
     buildHardware();
     buildLens();
   }
@@ -10358,7 +10473,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
     W=stage.clientWidth; H=stage.clientHeight;
     // Keep a useful render budget even on a small phone. Time-based cameras
     // need the detail as the history accumulates, before the shutter fires.
-    var budget=LOW_MEMORY?380000:(SLOW_DEVICE?620000:920000);
+    var budget=LOW_MEMORY?480000:(OLD_IOS?620000:(IS_ANDROID && navigator.deviceMemory<8?850000:1150000));
     var detail=Math.sqrt(budget/Math.max(1,W*H));
     var sourceScale=Math.min(srcW()/W,srcH()/H);
     DPR=Math.max(DPR,Math.min(detail,sourceScale,4));
@@ -10382,6 +10497,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
 
   /* ---------- camera ---------- */
   function stopStream(){
+    photoTrack=photoCap=photoOptions=null;
     if(stream){
       var t=stream.getTracks(),i;
       for(i=0;i<t.length;i++) t[i].stop();
@@ -10422,12 +10538,10 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
   }
 
   function askCam(fm){
-    /* The preview stays at 1.2 megapixels on purpose. Asking the live track
-       for more costs real frame rate — measured, not guessed: One Bit went
-       from 60fps to 27 at 1600×1200 — because every camera pulls every frame
-       through grabInto. The resolution belongs at the shutter instead, where
-       it costs one second rather than every frame; see fullFrame() below. */
-    var v2={ width:{ideal:1280}, height:{ideal:960} };
+    // A browser may only expose video frames. Ask for a detailed 4:3
+    // stream as a fallback without requiring a size the lens cannot do.
+    var width=LOW_MEMORY?1600:(typeof ImageCapture==='undefined'?2560:1920);
+    var v2={ width:{ideal:width}, height:{ideal:width*.75} };
     if(fm) v2.facingMode=fm;
     return navigator.mediaDevices.getUserMedia({ video:v2, audio:false });
   }
@@ -10502,6 +10616,8 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
     gate.hidden=false;
   }
   function effectDelay(id){
+    // Leave time for the camera to deliver the still, even in expensive effects.
+    if(waitingForLens && !recording) return 100;
     // These cameras are deterministic for still files. Changes to
     // controls, touch position, source or size invalidate lastEffectAt.
     if(PHOTO.kind()==='image' && (additions.indexOf(id)>=0 || gestureCameras.indexOf(id)>=0) && lastEffectAt &&
@@ -10634,17 +10750,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
   var quickMix=STORE.mix();
   function drawRaw(a){
     if(a<=0 || !srcReady() || CAMS[cur].id==='gamut') return;
-    var SW=stage.width, SH=stage.height;
-    var vw=srcW(), vh=srcH();
-    var vr=vw/vh, cr=SW/SH, ax=0, ay=0, aw=vw, ah=vh;
-    if(vr>cr){ aw=vh*cr; ax=(vw-aw)/2; } else { ah=vw/cr; ay=(vh-ah)/2; }
-    ctx.save();
-    ctx.setTransform(1,0,0,1,0,0);
-    ctx.globalCompositeOperation='source-over';
-    ctx.globalAlpha=a;
-    if(srcMirror()){ ctx.translate(SW,0); ctx.scale(-1,1); }
-    ctx.drawImage(srcEl(), ax,ay,aw,ah, 0,0,SW,SH);
-    ctx.restore();
+    drawCrop(ctx,srcEl(),srcW(),srcH(),stage.width,stage.height,a,true);
     ctx.globalAlpha=1;
   }
 
@@ -11281,10 +11387,11 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
     var foot=byId('proofFoot'),label=byId('proofText'),active=null;
     var mark=document.querySelector('#top .cat').cloneNode(true);
     foot.prepend(mark);
-    var feed=byId('proofFeed');
+    var feed=byId('proofFeed'),lamp=byId('saveLamp');
     var observer=window.ResizeObserver && new ResizeObserver(fitPaper);
     function clear(){
       if(active) clearTimeout(active.timer);
+      lamp.hidden=true;
       if(observer) observer.disconnect();
       active=null;
       layer.hidden=true;
@@ -11294,7 +11401,10 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
     }
     function draw(can){
       var x=image.getContext('2d');
-      x.drawImage(can,0,0,image.width,image.height);
+      if(active.plate && can.width!==can.height){
+        var side=Math.min(can.width,can.height);
+        x.drawImage(can,(can.width-side)/2,(can.height-side)/2,side,side,0,0,image.width,image.height);
+      }else x.drawImage(can,0,0,image.width,image.height);
     }
     function fitPaper(){
       // Leave a margin at the top and fit both the slot and the stock.
@@ -11320,10 +11430,27 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
         var date=new Date(),two=function(n){return ('0'+n).slice(-2);};
         byId('proofName').textContent=CAMS[cur].name;
         byId('proofStamp').textContent=two(date.getDate())+'.'+two(date.getMonth()+1)+'.'+two(date.getFullYear());
+        shutterFlash();
         label.textContent='Developing';
         layer.hidden=false;
         layer.className='running';
-        active={started:now(),ratio:can.height/can.width,timer:setTimeout(clear,30000)};
+        var plate=CAMS[cur].id==='gamut' && CAMS[cur].v.view==='plate';
+        var shot=active={started:now(),ratio:plate?1:can.height/can.width,ready:false,plate:plate};
+        // The print is a viewfinder gesture, not a blocking progress screen.
+        shot.timer=setTimeout(function(){
+          if(active!==shot) return;
+          layer.classList.add('leave');
+          shot.timer=setTimeout(function(){
+            if(active!==shot) return;
+            if(shot.ready){ clear(); return; }
+            if(observer) observer.disconnect();
+            layer.hidden=true;
+            label.textContent='';
+            lamp.hidden=false;
+            image.width=image.height=1;
+            shot.timer=setTimeout(clear,60000);
+          },145);
+        },890);
         fitPaper();
         if(observer) observer.observe(feed);
         // Keep only a small proof even when the file is several megapixels.
@@ -11337,24 +11464,20 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
       var shot=active;
       if(!shot) return function(){};
       // Replace the quick viewfinder proof with the developed still.
-      try { draw(can); } catch(e){}
+      if(!layer.hidden) try { draw(can); } catch(e){}
       return function(){
         if(active!==shot) return;
-        var age=now()-shot.started;
-        if(age<180){ clear(); return; }
-        clearTimeout(shot.timer);
+        if(layer.hidden || now()-shot.started<80){ clear(); return; }
+        shot.ready=true;
         label.textContent='Ready';
-        layer.className='ready';
-        shot.timer=setTimeout(function(){
-          layer.classList.add('leave');
-          shot.timer=setTimeout(clear,280);
-        },Math.max(360,1330-age));
+        layer.classList.replace('running','ready');
       };
     }
     return {start:start,clear:clear,encoded:encoded};
   })();
 
   function shutterFlash(){
+    if(window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     flash.style.transition='none'; flash.style.opacity='.8';
     setTimeout(function(){ flash.style.transition='opacity .45s'; flash.style.opacity='0'; },60);
   }
@@ -11365,44 +11488,66 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
      app-wide instead of quietly skipping the founding camera. */
   function shellSaveCanvas(c,n,m){ saveStillCanvas(c,n,m); }
 
-  /* ---------- the shutter's own frame ----------
-     The preview runs at 1.2 megapixels because every camera pulls every
-     frame through grabInto, and a bigger one costs frame rate — measured,
-     not assumed: One Bit fell from 60fps to 27 when the live track was
-     asked for 1600×1200. A still has no such problem. ImageCapture asks the
-     camera for a photograph at its own size without disturbing the preview
-     at all: one request, a couple of hundred milliseconds, and a develop
-     has real detail to work from instead of a scaler's guesses.
-
-     Two ways out, both quiet. Safari has no ImageCapture, and some Android
-     cameras refuse or hang — hence the timeout. And if the photograph comes
-     back a different shape from the preview the framing can no longer be
-     trusted to match what was on screen, so it is dropped: a sharper
-     picture of the wrong thing is not an improvement. */
-  var photoCap=null, photoTrack=null;
+  // Cache the still capabilities while the viewfinder is open. The capture
+  // request itself must never wait for capability discovery.
+  var photoCap=null, photoTrack=null, photoOptions=null, waitingForLens=false;
+  function prepareStill(track){
+    if(!track || track===photoTrack || typeof ImageCapture==='undefined') return;
+    try{
+      var cap=new ImageCapture(track);
+      photoTrack=track; photoCap=cap; photoOptions=null;
+      if(cap.getPhotoCapabilities) cap.getPhotoCapabilities().then(function(info){
+        var w=info.imageWidth && info.imageWidth.max, h=info.imageHeight && info.imageHeight.max;
+        if(cap!==photoCap || !(w>0 && h>0) || w*h>32000000) return;
+        photoOptions={imageWidth:w,imageHeight:h};
+      }).catch(function(){});
+    } catch(e){}
+  }
   function fullFrame(done){
-    var live=function(){ try { done(); } catch(e){} };
-    try {
-      if(PHOTO.on() || typeof ImageCapture==='undefined' || !stream){ live(); return; }
-      var tr=stream.getVideoTracks()[0];
-      if(!tr){ live(); return; }
-      if(photoTrack!==tr){ photoCap=new ImageCapture(tr); photoTrack=tr; }
-      var settled=false;
-      var timer=setTimeout(function(){ if(!settled){ settled=true; live(); } }, 2600);
-      photoCap.takePhoto()
-        .then(function(b){ return createImageBitmap(b); })
-        .then(function(bmp){
-          if(settled){ if(bmp.close) bmp.close(); return; }
-          settled=true; clearTimeout(timer);
-          var vw=srcW(), vh=srcH();
-          var same = bmp && bmp.width && vw && vh &&
-                     Math.abs((bmp.width/bmp.height)/(vw/vh)-1) < 0.03;
-          if(!same || bmp.width*bmp.height <= vw*vh){ if(bmp&&bmp.close) try{bmp.close();}catch(e){} live(); return; }
-          chainSrc={ el:bmp, w:bmp.width, h:bmp.height, mirror:(facing==='user') };
-          try { done(); }
-          finally { chainSrc=null; try { bmp.close(); } catch(e){} }
-        })['catch'](function(){ if(!settled){ settled=true; clearTimeout(timer); live(); } });
-    } catch(e){ live(); }
+    if(PHOTO.on() || !stream || typeof ImageCapture==='undefined'){ done(); return; }
+    var tr=stream.getVideoTracks()[0];
+    prepareStill(tr);
+    if(!tr || tr!==photoTrack){ done(); return; }
+    var cap=photoCap,vw=srcW(),vh=srcH(),selfie=facing==='user';
+    // Freeze the fallback at the shutter, not when a slow lens times out.
+    var backup=mk(vw,vh), settled=false;
+    waitingForLens=true;
+    try{ backup.x.drawImage(vid,0,0); } catch(e){ backup=null; }
+    function finish(bmp){
+      if(settled){ if(bmp && bmp.close) bmp.close(); return; }
+      settled=true; waitingForLens=false; clearTimeout(timer);
+      var use=bmp && bmp.width*bmp.height>vw*vh &&
+        Math.abs((bmp.width/bmp.height)/(vw/vh)-1)<.03;
+      var frame=use?bmp:(backup && backup.c);
+      if(frame) chainSrc={el:frame,w:frame.width,h:frame.height,mirror:selfie};
+      try{ done(); }
+      finally{
+        chainSrc=null;
+        if(bmp && bmp.close) bmp.close();
+        if(backup){ backup.c.width=backup.c.height=1; backup=null; }
+      }
+    }
+    // Give decoding its own deadline. A photo arriving near the lens
+    // timeout should not lose its resolution while being decoded.
+    function fallback(){ finish(null); }
+    var timer=setTimeout(fallback,4500);
+    function shoot(options){
+      try{
+        var shot=options?cap.takePhoto(options):cap.takePhoto();
+        shot.then(function(blob){
+          if(settled) return null;
+          clearTimeout(timer);
+          timer=setTimeout(fallback,2500);
+          return createImageBitmap(blob);
+        }).then(finish,retry);
+      } catch(e){ retry(); }
+      function retry(){
+        if(settled) return;
+        if(options && tr===photoTrack && tr.readyState==='live'){ photoOptions=null; shoot(null); }
+        else finish(null);
+      }
+    }
+    shoot(photoOptions);
   }
   /* everything this app makes is called the same thing, so it groups in a
      camera roll: YoshiCamera-<camera>-<date>-<time>.<ext> */
@@ -11416,6 +11561,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
      source may be the WebGL surface, which cannot take a 2D watermark
      directly, and Gamut's stage keeps drawing after the shutter fires */
   function markedCopy(can){
+    if(!MARK.on && can!==stage && can!==glCanvas && !ROT.on && !HDR.on()) return can;
     try {
       var w=can.width, h=can.height, t=mk(w,h);
       t.x.drawImage(can,0,0,w,h);
@@ -11734,7 +11880,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
   function shotNow(){
     var c=CAMS[cur];
     if(c && c.shoot){ c.shoot(); return; }
-    shutterFlash();
+    if(!developing) shutterFlash();
     var surface=sourceCanvas();
     saveStillCanvas(surface, fileName(null,'png'),surface.width+'×'+surface.height+' · photo saved');
   }
@@ -11835,9 +11981,10 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
         }
         // Use the largest matching crop of the source within the memory
         // budget. The dimensions of the controls no longer limit a still.
-        var scale=Math.min(srcW()/ar,srcH(),Math.sqrt(devCap()/ar));
-        var w=Math.round(scale*ar),h=Math.round(scale);
-        if(w<=stage.width || h<=stage.height){ shotNow(); return; }
+        var size=stillSize(ar,stillCap()),w=size[0],h=size[1];
+        // Re-render even at preview dimensions. Several cameras use much
+        // smaller internal buffers during live playback.
+        if(w<2 || h<2){ shotNow(); return; }
         var preview=stage, previewCtx=ctx, oldRatio=DPR;
         var print=mk(w,h);
         try{
@@ -11852,10 +11999,8 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
           c.init();
           lastEffectAt=0;
         }
-        shutterFlash();
         saveStillCanvas(print.c,name,w+'×'+h+' · photo saved');
       } catch(e){
-        shutterFlash();
         saveStillCanvas(stage,name,'Saved at preview size');
       } finally {
         developing=false;
