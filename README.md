@@ -18,7 +18,7 @@ A project by [Yoshi Babaganoush](https://x.com/minted_i).
 
 ## The cameras
 
-Try all 50 cameras on the sample portrait before giving the browser camera
+Try all 54 cameras on the sample portrait before giving the browser camera
 access. Choose **Open camera** for a live view, or **Import** for a photo
 or video. **Adjust** opens the controls beneath or beside the picture.
 The viewfinder keeps its framing and brightness. Use **Look** for effect
@@ -29,6 +29,10 @@ white shutter to take a photo while adjusting. **Done** returns to the strip.
 | Camera | What it does |
 |---|---|
 | Gamut | Every colour, once |
+| [Heist](https://yoshicamera.com/#heist) | Rebuild a scene using the pixels of another |
+| [Ping](https://yoshicamera.com/#ping) | Watch a wave find its way around colour boundaries |
+| [Scrawl](https://yoshicamera.com/#scrawl) | Print a portrait from your own handwriting |
+| [Hunt](https://yoshicamera.com/#hunt) | Go looking for the colours to finish a picture |
 | [Melt](https://yoshicamera.com/#melt) | Stretch a band of the picture into dripping paint |
 | [Rush](https://yoshicamera.com/#rush) | Drag a sharp centre through radial light trails |
 | [Mercury](https://yoshicamera.com/#mercury) | Move light across a metallic relief |
@@ -89,7 +93,7 @@ same file.
 
 - Tap a preview, flick through the strip or drag the ticks below it. A drag
   names each camera as you go and switches when you lift your finger.
-- Tap the camera name or **All 50** to search names and descriptions.
+- Tap the camera name or **All 54** to search names and descriptions.
   **New** shows the four latest cameras. **Touch** finds cameras you can manipulate directly. **Sound** finds
   the ones that respond to the microphone. Tap the star to pin the current
   camera, then choose **Pinned** to find it again.
@@ -103,15 +107,50 @@ same file.
 
 The strip shows a common subject so you can compare different algorithms.
 The source is a generated British Shorthair portrait in `assets/studio.webp`.
-The previews in `assets/cameras.webp`, `assets/collection.webp` and
+The previews in `assets/cameras.webp`, `assets/collection.webp`, `assets/oddities.webp` and
 `assets/gestures.webp` are Yoshi Camera renders indexed by camera ID.
 The full picker can also show your last frame from each camera.
 
 ---
 
+## Oddities
+
+Choose **All 54 → Film packs → Oddities**. Try these four experiments.
+
+- **Heist** lets you steal a sunset and spend its pixels on a portrait.
+  Tap **Steal pixels**, then point at a new scene or import a second photo.
+  Drag sideways to circulate the colours. At full Mix each pixel of the
+  fitted donor grid goes to exactly one position. The first exposure is
+  held at up to 1.4 MP (0.5 MP on low-memory phones), then fitted to the
+  print. Signature and file damage alter the result.
+- **Ping** treats colour boundaries as obstacles. Tap between buildings or
+  drag the origin from one eye to the other. Vary Resistance and Frequency
+  under **Adjust → Look**. The waves are simulated from the picture.
+- **Scrawl** turns your doodle into a printing stamp. Try a loose spiral.
+  Add another stroke, undo it with the curved arrow or tap **Clear ink**.
+- **Hunt** turns a picture into a scavenger hunt. Tap **Set target** and
+  aim the small lens at colours around you. Drag it over an imported photo
+  to play indoors. A matching patch fills each dot and a closer match can
+  replace it. Tap **Lock** to stop collecting. The white shutter saves
+  even a partly filled mosaic. Hunt runs on its own, outside Stack.
+
+Switching cameras clears the banked donor, strokes and mosaic.
+
+## Shooting with buttons
+
+In **Adjust → Source**, choose **Phone camera** to request the system camera.
+If it offers a volume shutter, take a picture with it and accept the shot.
+Yoshi applies your current effect to the returned photo. Use the white
+shutter to export. Some browsers open a file picker instead.
+
+**Button shutter** is off by default. Turn it on and close settings to try
+a keyboard-style remote that sends Enter, a camera key or a volume key.
+The website only receives keys the operating system and browser forward.
+The setting resets on reload. Space also works with the viewfinder focused.
+
 ## Four cameras to steer by touch
 
-Choose **All 50 → New**. In **Melt**, drag across a bright edge to pull
+Choose **All 54 → Touch**. In **Melt**, drag across a bright edge to pull
 its colour down the picture. Change direction in **Adjust → Look**.
 In **Rush**, put the sharp centre over an eye or a light. In **Mercury**,
 drag the light across the scene and try Oil, Gold and Silver.
@@ -157,10 +196,10 @@ Drag a knurled wheel to make a relative adjustment. Tap the name above the
 right wheel to cycle through controls. Double-tap a wheel to reset its value.
 The sliders in **Adjust** still provide the full controls.
 
-Open **All 50 → Film packs**. Pick Chroma, Press, Physics, Time, Chaos or
+Open **All 54 → Film packs**. Pick Oddities, Chroma, Press, Physics, Time, Chaos or
 Lucky to limit the strip, swipes and arrow keys to a smaller selection. Lucky
 draws five different cameras each time. Tap the pack name to change it or
-return to all 50.
+return to all 54.
 
 ## What else it does
 
@@ -553,7 +592,7 @@ clip reports correctly everywhere it's opened.
 **Is there depth estimation or segmentation in here?**
 
 No. No depth pass, no segmentation, no face detection, no model of any kind,
-in any of the 50 cameras. Stain looks like segmentation and isn't: your finger
+in any of the 54 cameras. Stain looks like segmentation and isn't: your finger
 does the choosing, and the camera only works out what "like that" means —
 the same colour, the same brightness, whatever is moving, or simply here. A
 tap is a perfectly good selection when the person tapping can see the picture,
@@ -604,8 +643,8 @@ python3 -m http.server 8000
 Then visit `http://localhost:8000`.
 
 For the optional browser smoke test, install Python Playwright and its
-Chromium browser, then run `python3 tests/studio.py` and
-`python3 tests/darkroom.py` from the project root.
+Chromium browser, then run `python3 tests/studio.py`,
+`python3 tests/darkroom.py` and `python3 tests/oddities.py` from the project root.
 Set `CHROMIUM_BIN` to use an existing Chromium executable. The tests use a
 synthetic video stream to check saved PNG dimensions on a small screen.
 
