@@ -417,6 +417,108 @@ body:has(#saveLamp:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(-
 #bShot.gif:after{background:var(--lime)}
 body:has(#proof:not([hidden])) #bShot{animation:none}
 body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--lime),0 0 5px #dcfc6480}
+/* Two knurled rollers. The index is fixed and the grooves move with the value. */
+.qs{min-width:0}
+#quick .qs label{min-height:18px}
+#quick #qOneL{font-size:14px;white-space:nowrap;overflow:hidden;line-height:18px}
+@media(max-width:600px){#quick #qOneL{font-size:13px}}
+#qOneL b{margin-left:auto}
+#qOneL .dialLabel{overflow:hidden;text-overflow:ellipsis}
+#qOneL .dialNext{font-size:12px;color:var(--lime)}
+.qs .roller{position:relative;height:32px;isolation:isolate}
+.roller:before,.roller:after{content:"";position:absolute;pointer-events:none}
+.roller:before{inset:6px 0 3px;border-radius:6px;border:1px solid #070708;
+ background:linear-gradient(90deg,#000e,transparent 20% 80%,#000e),
+ linear-gradient(#000b,#ffffff20 28%,#fff1 44%,transparent 55%,#000b),
+ repeating-linear-gradient(90deg,#232427 0 2px,#888a8c 2px 3px,#4e5053 3px 5px,#131415 5px 7px);
+ background-position:0 0,0 0,var(--spin,0px) 0;
+ box-shadow:0 1px #ffffff32,inset 0 2px 4px #000}
+.roller:after{left:50%;height:19px;top:8px;width:3px;background:var(--lime);box-shadow:0 0 0 1px #000b;border-radius:1px}
+.roller:focus-within:before{outline:2px solid var(--lime);outline-offset:1px}
+.roller input{opacity:0;position:relative;touch-action:none}
+#top #bLab{position:relative;background:linear-gradient(#333437,#232427);box-shadow:inset 0 1px #ffffff20;flex:none}
+#bLab em{position:absolute;right:-2px;top:-4px;font:600 10px/17px var(--mono);background:var(--lime);color:#161716;min-width:17px;border-radius:12px;box-shadow:0 0 0 2px #111}
+#bLab canvas{border-radius:2px;border:2px solid #f2eedf;width:24px;height:26px;transform:rotate(-7deg);object-fit:cover}
+#bLab:has(canvas:not([hidden])) svg{display:none}
+@media(max-width:800px){#top #bLab{padding:0 11px;gap:5px}}
+@media(max-width:455px){#top #bStart{font-size:0;width:40px;gap:0;padding:0;flex:none}}
+@media(max-width:359px){#top #bLab{font-size:0;width:40px;padding:0;gap:0}#top{gap:5px}}
+/* The film gate and the light table */
+#lab{padding:0;color:#f5f5ef;width:min(740px,96vw);max-width:none;max-height:94vh;max-height:94dvh;border:1px solid #414143;
+ border-radius:24px;background:linear-gradient(153deg,#29292c,#171719 28%,#151517 70%,#242426);overflow:hidden;
+ box-shadow:0 22px 100px #000b,inset 0 1px #ffffff23;--pad:22px}
+#lab[open]{display:flex;flex-direction:column}
+#lab::backdrop{background:#060608de;backdrop-filter:blur(8px)}
+#lab header,#lab footer,#labInfo,.labTools,#lab nav{display:flex;align-items:center;gap:10px;flex:none}
+#lab header,#labInfo{justify-content:space-between}
+#lab header{padding:18px var(--pad) 12px}
+.labCode,#labCaption,#labGrid small{font:11px var(--mono);letter-spacing:.08em}
+.labCode{display:flex;align-items:center;color:#bcbcbf;gap:8px}
+.labCode i{height:7px;width:7px;border-radius:50%;background:#fc6048;box-shadow:0 0 8px #f93916,inset 0 1px #ffb19b}
+#labTitle{font-size:32px;letter-spacing:-1.65px}
+#lab button{font-size:14px;font-weight:600;background:#313134;border-radius:14px;padding:0 14px;min-height:43px}
+#lab #labClose{padding:0;width:44px;border-radius:50%}
+#lab nav{margin:0 var(--pad);padding:4px;gap:3px;border-radius:14px;background:#0c0c0e;box-shadow:0 1px #ffffff19,inset 0 2px 4px #000}
+#lab nav button{flex:1;background:none;color:#b4b4b9;min-height:36px;border-radius:10px}
+#lab nav button[aria-pressed=true]{background:linear-gradient(#444447,#323234);box-shadow:0 2px 3px #0009,inset 0 1px #ffffff30;color:white}
+#labRoll span{color:var(--lime);font:12px var(--mono)}
+#labBody{overflow:auto;padding:0 var(--pad);overscroll-behavior:contain;scrollbar-width:thin}
+#labInfo{min-height:50px}
+#labCaption{letter-spacing:0;color:#ceced3}
+#lab #labAction{color:var(--lime);background:none;padding:0 3px;white-space:nowrap;font-size:13px}
+#labGrid:not(:empty){display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:16px 9px;border-radius:7px;
+ background:repeating-linear-gradient(90deg,#484744 0 10px,transparent 10px 18px) 8px 5px/calc(100% - 16px) 5px no-repeat,
+ repeating-linear-gradient(90deg,#484744 0 10px,transparent 10px 18px) 8px calc(100% - 5px)/calc(100% - 16px) 5px no-repeat,#080808;box-shadow:0 1px #ffffff20,inset 0 1px 6px #000}
+#labGrid button{position:relative;flex-direction:column;background:none;gap:0;min-width:0;border-radius:3px;padding:0 0 4px;overflow:hidden;box-shadow:0 0 0 2px transparent}
+#labGrid canvas{display:block;width:100%;aspect-ratio:1;object-fit:cover;background:#242425;border-radius:2px}
+#labGrid small{width:100%;display:flex;gap:6px;align-items:center;font-size:11px;letter-spacing:-.2px;color:#e5e3da;white-space:nowrap;margin-top:6px;overflow:hidden}
+#labGrid small b{color:#dea866;font-size:10px;font-weight:400;padding-left:3px}
+#labGrid button[aria-pressed=true]{box-shadow:0 0 0 2px var(--lime);background:var(--lime)}
+#labGrid [aria-pressed=true] small,#labGrid [aria-pressed=true] b{color:#121413;font-weight:600}
+#labGrid [data-layer]:after{content:attr(data-layer);position:absolute;top:5px;right:5px;background:var(--lime);color:#121413;border-radius:50%;width:21px;line-height:21px;font-size:12px}
+#labHint{font-size:13px;color:#bdbdc3;line-height:1.45;margin:12px 0}
+#lab footer{padding:12px var(--pad) 16px;border-top:1px solid #ffffff18}
+#lab footer button{flex:1;min-height:48px;box-shadow:0 2px 4px #0006,inset 0 1px #ffffff30}
+#lab #labPrimary{background:var(--lime);color:#151515;flex:1.4}
+#lab .labTools{margin-top:10px;gap:6px}
+#lab .labTools button{flex:auto;padding:0 7px;font-size:13px}
+#lab button[aria-pressed=true]{color:var(--lime)}
+#labMount{background:#080808;overflow:auto;max-height:47vh;max-height:47dvh;border-radius:5px;overscroll-behavior:contain}
+#labImage{display:block;width:100%;max-height:47vh;max-height:47dvh;object-fit:contain}
+#labMount.actual img{width:auto;max-height:none;max-width:none}
+@media(max-width:600px){
+ #lab{width:100vw;border-radius:22px 22px 0 0;--pad:15px;margin:auto 0 0;border-width:1px 0 0}
+ #lab header{padding-top:14px}
+ #lab footer{padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+ #labGrid:not(:empty){grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+ #labGrid small{font-size:10px;gap:4px}
+ #labTitle{font-size:28px}
+ #lab button{padding:0 8px}
+}
+@media(max-height:540px){
+ #lab header{padding:6px var(--pad)}#labTitle{font-size:22px}.labCode{display:none}
+ #lab footer{padding:6px var(--pad)}#lab footer button{min-height:38px}
+}
+#dialPick{display:flex;justify-content:flex-start;gap:5px;width:100%;font-size:inherit;font-weight:inherit;overflow:hidden;opacity:1}
+#dialPick:disabled{cursor:default}
+#dialPick b{margin-left:auto}
+#savePane .quality{margin-bottom:16px}
+#qualityInfo{font-size:13px;color:#c1c1c7;line-height:1.45;margin-top:9px}
+#launchTop{gap:8px}
+#launchTop h2{margin-right:auto}
+#launchTop #packsToggle{font-size:13px;font-weight:600;background:#353539;min-height:40px;padding:0 16px;border-radius:30px;color:var(--lime)}
+#packGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:auto;gap:18px 14px;padding:10px 4px 14px}
+#packGrid button{flex-direction:column;justify-content:start;align-items:stretch;min-width:0;text-align:left}
+#packGrid button>span{position:relative;display:flex;flex-direction:column;gap:6px;padding:14px 12px 15px 14%;border-radius:9px;
+ background:linear-gradient(90deg,#0005,transparent 8% 89%,#0004),linear-gradient(#fff5,#fff1 30%,transparent 55%,#0002 97%,#0004),var(--stock);
+ box-shadow:inset 0 2px 0 #ffffff88,0 4px 9px #0006;color:#171719;overflow:hidden}
+#packGrid button>span:before{content:"";position:absolute;inset:0 auto 0 0;width:9%;background:linear-gradient(90deg,#111,#444,#18191a 80%,#000);border-right:1px solid #fff6}
+#packGrid small{font:11px var(--mono);letter-spacing:1px}
+#packGrid strong{font-size:clamp(22px,6.1vw,30px);letter-spacing:-1.6px;line-height:1.05}
+#packGrid i{background:repeating-linear-gradient(90deg,#161719 0 3px,transparent 3px 5px,#161719 5px 6px,transparent 6px 8px,#161719 8px 13px,transparent 13px 15px);height:11px;width:53%}
+#packGrid p{color:#c9c8ca;font-size:13px;line-height:1.35}
+#packGrid #ejectPack{grid-column:1/-1;align-items:center;justify-content:center;background:var(--lime);color:#101010;min-height:44px;border-radius:12px;font-weight:600;order:1}
+@media(max-width:660px){#packGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -430,6 +532,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
     </svg>
     Yoshi Camera
   </h1>
+  <button id="bLab" aria-label="Open darkroom" title="Darkroom" data-icon="prints"><canvas hidden width="64" height="64"></canvas>Lab<em hidden></em></button>
   <button id="bGatePhoto" aria-label="Import a photo or video" title="Import a photo or video" data-icon="import">Import</button>
   <button id="bStart" data-icon="camera"><span>Open camera</span></button>
 </header>
@@ -480,7 +583,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
         <p id="subtitle"></p>
       </div>
       <button id="pin" data-icon="star" title="Pin camera" aria-label="Pin camera" aria-pressed="false"></button>
-      <button id="railGrid" aria-label="All cameras" data-icon="grid">All <span id="total"></span></button>
+      <button id="railGrid" aria-label="All cameras" data-icon="grid"><span id="packLabel">All</span> <span id="total"></span></button>
     </div>
     <div id="picker">
       <div id="rack" aria-label="Camera previews"></div>
@@ -494,7 +597,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
     <div id="quick">
       <div class="qrow">
         <div class="qs"><label for="qMix">Mix <b id="qMixV">100</b></label><input type="range" id="qMix" min="0" max="100" value="100"></div>
-        <div class="qs"><label for="qOne" id="qOneL">Grain</label><input type="range" id="qOne" min="0" max="100" value="50"></div>
+        <div class="qs"><div id="qOneL"><button id="dialPick" title="Tap for next control">Grain</button></div><input type="range" id="qOne" min="0" max="100" value="50"></div>
       </div>
       <div class="qchips">
         <button id="qSound" data-icon="mic"><span>Sound off</span></button>
@@ -558,6 +661,10 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
   </div>
   </section>
   <section id="savePane" hidden>
+  <div class="quality">
+    <div class="row"><button class="b" id="quality" aria-pressed="false">Studio quality</button></div>
+    <p id="qualityInfo"></p>
+  </div>
   <div>
     <div class="row">
       <button class="b on" id="bFmt">MP4</button>
@@ -596,8 +703,10 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
 <div id="launch" role="dialog" aria-modal="true" aria-label="Cameras" inert>
   <div id="launchTop">
     <h2>Cameras</h2>
+    <button id="packsToggle">Film packs</button>
     <button id="launchX" data-icon="close" aria-label="Close cameras"></button>
   </div>
+  <div id="packGrid" hidden><button id="ejectPack">Use all 50 cameras</button></div>
   <input type="search" id="search" placeholder="Search cameras or effects" aria-label="Search cameras or effects" autocomplete="off">
   <div id="filters">
     <button data-filter="all" aria-pressed="true">All</button>
@@ -609,6 +718,29 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
   <p id="launchN" role="status"></p>
   <div id="launchGrid"></div>
 </div>
+<dialog id="lab" aria-labelledby="labTitle">
+  <input id="labImport" type="file" accept="image/*" hidden>
+  <header>
+    <div><small class="labCode"><i></i> YOSHI / 01</small><h2 id="labTitle">Darkroom</h2></div>
+    <button id="labClose" aria-label="Close darkroom" data-icon="close"></button>
+  </header>
+  <nav aria-label="Darkroom views">
+    <button id="labLooks" aria-pressed="true">12 looks</button>
+    <button id="labRoll" aria-pressed="false">Roll <span>0</span></button>
+  </nav>
+  <div id="labBody">
+    <div id="labInfo"><span id="labCaption"></span><button id="labAction"></button></div>
+    <div id="labGrid"></div>
+    <div id="labDetail" hidden>
+      <div id="labMount"><img id="labImage" alt="Developed photo"></div>
+      <div class="labTools"><button id="labZoom">1:1</button><button id="labSource">Original</button><button id="labRedo">Try 12 looks</button></div>
+    </div>
+    <p id="labHint" role="status"></p>
+  </div>
+  <footer>
+    <button id="labSecondary"></button><button id="labPrimary"></button>
+  </footer>
+</dialog>
 <div id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 <script>
 (function(){
@@ -619,6 +751,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
      ===================================================================== */
   function byId(id){ return document.getElementById(id); }
   var icons={
+    prints:'M7 5h14v16H7zM7 17h14M4 17H2V2h14v1',
     camera:'M3 7h4l2-3h6l2 3h4q1 0 1 1v11H2V8q0-1 1-1ZM16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z',
     flip:'M3 10a9 9 0 0 1 16-4l2 3m0-5v5h-5m5 5a9 9 0 0 1-16 4l-2-3m0 5v-5h5',
     import:'M3 5q0-2 2-2h10M3 5v14q0 2 2 2h14q2 0 2-2V10M3 16l5-5 5 5 3-3 5 5M19 2v6m-3-3h6M10 7a1 1 0 1 0 .1 0Z',
@@ -711,7 +844,11 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
   var LOW_MEMORY=IS_PHONE && ((!!navigator.deviceMemory && navigator.deviceMemory<=4) ||
                  (IS_IOS && CORES<=2));
   // Keep the frame history budget separate from a single still.
+  var studioQuality=false;
   function stillCap(){
+    if(studioQuality && !LOW_MEMORY && !OLD_IOS){
+      return IS_PHONE ? (navigator.deviceMemory>=8?12000000:8000000) : 16600000;
+    }
     if(LOW_MEMORY) return 3200000;
     if(OLD_IOS) return 4000000;
     if(IS_PHONE) return navigator.deviceMemory>=8 ? 8500000 : 6000000;
@@ -768,7 +905,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
      input than any phone sensor, so that is how the good pictures get in.
      ===================================================================== */
   var PHOTO=(function(){
-    var master=null, label='', natural='', kind='', vidEl=null, vidUrl=null, vidStream=null;
+    var master=null, originalFile=null, label='', natural='', kind='', vidEl=null, vidUrl=null, vidStream=null;
     /* Gamut spends one colour of the RGB cube per pixel, and there are only
        16,777,216 of those, so a whole 24MP frame cannot obey its own rule.
        That is the hard ceiling. The device caps sit under it anyway, because
@@ -785,17 +922,17 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
       try { m.x.imageSmoothingQuality='high'; } catch(e){}
       m.x.drawImage(img,0,0,w,h);
       stopVideo();
-      master=m; kind='image';
+      master=m; originalFile=null; kind='image';
       natural=iw+'×'+ih;
       label=(fname||'photo').replace(/\.[^.]+$/,'').slice(0,26)+' · '+w+'×'+h+
             (k<1 ? ' (from '+natural+')' : '');
       if(done) done();
       return true;
     }
-    function viaImg(file, done, fail){
+    function viaImg(file, done, fail,valid){
       var url=URL.createObjectURL(file), im=new Image();
       im.onload=function(){
-        var ok=take(im, im.naturalWidth||im.width, im.naturalHeight||im.height, file.name, done);
+        var ok=!valid() || take(im, im.naturalWidth||im.width, im.naturalHeight||im.height, file.name, done);
         try { URL.revokeObjectURL(url); } catch(e){}
         if(!ok && fail) fail();
       };
@@ -846,7 +983,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
         stopVideo();                // now safe: the replacement is proven good
         document.body.appendChild(el);
         vidEl=el; vidUrl=url;
-        master=null; kind='video';
+        master=null; originalFile=null; kind='video';
         var dur=fmtDuration(el.duration);
         label=(fname||'video').replace(/\.[^.]+$/,'').slice(0,26)+' · '+
               el.videoWidth+'×'+el.videoHeight+(dur?' · '+dur:'');
@@ -869,6 +1006,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
     }
     return {
       take:take,
+      file:function(){ return originalFile; },
       on:function(){ return !!master || kind==='video'; },
       kind:function(){ return kind; },
       el:function(){ return kind==='video' ? vidEl : (master ? master.c : null); },
@@ -890,8 +1028,9 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
           return vidStream ? vidStream.getAudioTracks() : [];
         } catch(e){ return []; }
       },
-      clear:function(){ master=null; label=''; kind=''; stopVideo(); },
-      load:function(file, done, fail){
+      clear:function(){ master=null; originalFile=null; label=''; kind=''; stopVideo(); },
+      load:function(file, done, fail, valid){
+        valid=valid || function(){ return true; };
         if(!file){ if(fail) fail(); return; }
         var t=file.type||'';
         if(/^video\//.test(t)){ takeVideo(file, file.name, done, fail); return; }
@@ -899,6 +1038,8 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
           if(fail) fail('That is not a photo or video this browser can open.');
           return;
         }
+        var finish=done;
+        done=function(){ originalFile=file; if(finish) finish(); };
         /* from-image keeps a portrait frame portrait: the X-Pro 2 writes the
            rotation into EXIF rather than into the pixels */
         if(window.createImageBitmap){
@@ -907,13 +1048,13 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
           catch(e){ p=null; }
           if(p && p.then){
             p.then(function(bm){
-              take(bm, bm.width, bm.height, file.name, done);
+              if(valid()) take(bm, bm.width, bm.height, file.name, done);
               try { bm.close(); } catch(e){}
-            })['catch'](function(){ viaImg(file, done, fail); });
+            })['catch'](function(){ viaImg(file, done, fail, valid); });
             return;
           }
         }
-        viaImg(file, done, fail);
+        viaImg(file, done, fail, valid);
       }
     };
   })();
@@ -1598,10 +1739,12 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
               job.soft=softCopy(big.c,w,h,clumpK(Math.max(3,Math.min(w,h)/125)));
             } finally { dropSoft(); v=old; }
           }
+          var originalShot=null, sensor=chainSrc && chainSrc.file;
+          if(!plate && !ROT.on && !HDR.on()) try{ originalShot=darkroom.negative(); }catch(e){}
           function finish(data){
             try{
               big.x.putImageData(new ImageData(data,w,h),0,0);
-              shellSaveCanvas(big.c,name,w+'×'+h+(settings.fid&&!plate?' · blended':' · unique colours')+' · saved');
+              shellSaveCanvas(big.c,name,w+'×'+h+(settings.fid&&!plate?' · blended':' · unique colours')+' · saved',originalShot,sensor);
               btn.className='';
             } catch(e){ fail(); }
           }
@@ -9695,11 +9838,65 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
     showPin();
     toast(CAMS[cur].name+(on?' pinned':' unpinned'));
   };
-  byId('prev').onclick=function(){ activate(cur-1,true); };
-  byId('next').onclick=function(){ activate(cur+1,true); };
+  // A pack is a short rack of real camera indices. Leave CAMS in its
+  // canonical order for saved settings, deep links and the sample sprites.
+  var allIndices=CAMS.map(function(c,i){return i;}), rackIndices=allIndices;
+  var packs=[
+    ['Chroma','#ff8851','gamut prism trichrome bokeh'],
+    ['Press','#ece4ce','onebit duplex litho ink ascii'],
+    ['Physics','#c4aaff','gravity melt mercury rush rosette'],
+    ['Time','#84e9d3','ribbon afterimage halo tide'],
+    ['Chaos','#ff7796','rip shatter bitrot infinite vhs'],
+    ['Lucky','#dcfc64','']
+  ];
+  function neighbour(delta){
+    var n=rackIndices.length;
+    return rackIndices[(rackIndices.indexOf(cur)+delta+n)%n];
+  }
+  function loadPack(pack){
+    rackIndices=allIndices;
+    var label=byId('packLabel');
+    if(pack){
+      var ids=pack[2].split(' ');
+      if(!pack[2]){
+        var pool=allIndices.slice();
+        rackIndices=Array.from({length:5},function(){return pool.splice(Math.floor(Math.random()*pool.length),1)[0];});
+      }else rackIndices=ids.map(function(id){ return CAMS.indexOf(camById(id)); });
+    }
+    label.textContent=pack?pack[0]:'All';
+    byId('railGrid').style.color=pack?pack[1]:'';
+    byId('total').textContent=pack?'':CAMS.length;
+    byId('railGrid').setAttribute('aria-label',pack?pack[0]+' pack · Browse cameras':'All cameras');
+    rackEl.replaceChildren();
+  }
+  function packsView(show){
+    byId('packGrid').hidden=!show;
+    ['search','filters','launchN','launchGrid'].forEach(function(id){byId(id).hidden=show;});
+    byId('packsToggle').textContent=show?'Cameras':'Film packs';
+    byId('launchTop').querySelector('h2').textContent=show?'Film packs':'Cameras';
+  }
+  byId('packsToggle').onclick=function(){packsView(byId('packGrid').hidden);};
+  packs.forEach(function(pack,i){
+    var b=document.createElement('button');
+    b.style.setProperty('--stock',pack[1]);
+    b.innerHTML='<span><small>YC / 0'+(i+1)+'</small><strong>'+pack[0]+'</strong><i></i></span><p></p>';
+    b.lastChild.textContent=pack[2]?pack[2].split(' ').map(function(id){return camById(id).name;}).join(' · '):'Five random cameras every time';
+    b.onclick=function(){
+      openLauncher(false); loadPack(pack); activate(rackIndices[0],true);
+      toast(pack[0]+' loaded · '+rackIndices.length+' cameras');haptic(12);
+    };
+    byId('packGrid').appendChild(b);
+  });
+  byId('ejectPack').onclick=function(){
+    openLauncher(false); loadPack(null); paintRack(); paintPips(); toast('All cameras');
+  };
+  byId('prev').onclick=function(){ activate(neighbour(-1),true); };
+  byId('next').onclick=function(){ activate(neighbour(1),true); };
   byId('total').textContent=CAMS.length;
   function paintRack(){
-    if(!rackEl.children.length) CAMS.forEach(function(c,i){
+    if(rackIndices.indexOf(cur)<0) loadPack(null);
+    if(!rackEl.children.length) rackIndices.forEach(function(i){
+      var c=CAMS[i];
       var b=document.createElement('button'), title=document.createElement('span');
       title.textContent=c.name;
       b.appendChild(example(c)); b.appendChild(title);
@@ -9707,11 +9904,12 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
       b.onclick=function(){ if(cur!==i) activate(i,true); };
       rackEl.appendChild(b);
     });
-    Array.from(rackEl.children).forEach(function(b,i){
+    Array.from(rackEl.children).forEach(function(b,pos){
+      var i=rackIndices[pos];
       b.classList.toggle('on',i===cur);
       b.setAttribute('aria-pressed',String(i===cur));
     });
-    var b=rackEl.children[cur];
+    var b=rackEl.children[rackIndices.indexOf(cur)];
     rackEl.scrollLeft+=b.getBoundingClientRect().left-rackEl.getBoundingClientRect().left-(rackEl.clientWidth-b.offsetWidth)/2;
     byId('subtitle').textContent=CAMS[cur].line;
     showPin();
@@ -9721,9 +9919,9 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
      what makes a tick you are dragging towards visible before you reach it. */
   function paintPips(){
     tickEl.innerHTML='';
-    CAMS.forEach(function(c,i){
+    rackIndices.forEach(function(index,i){
       var d=document.createElement('i');
-      var k=Math.abs(i-cur);
+      var k=Math.abs(i-rackIndices.indexOf(cur));
       if(k===0) d.className='on'; else if(k===1) d.className='near';
       tickEl.appendChild(d);
     });
@@ -9839,7 +10037,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
         sheetInputs[spec.k]={i:s,b:bb};
         var t=null;
         s.addEventListener('input', function(){
-          if(spec.k===qOneKey){ qOne.value=s.value; qOneL.innerHTML=spec.label+' <b>'+s.value+'</b>'; }
+          if(spec.k===qOneKey){ qOne.value=s.value; dialLabel(spec,s.value); }
           ctlObj(c,spec)[spec.k]=blend?100-s.valueAsNumber:parseInt(s.value,10);
           bb.textContent=s.value;
           if(blend) syncMix(c);
@@ -10081,7 +10279,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
 
   /* ---------- quick controls, without opening anything ---------- */
   var quickEl=document.getElementById('quick');
-  var qOne=document.getElementById('qOne'), qOneL=document.getElementById('qOneL');
+  var qOne=document.getElementById('qOne');
   var sheetInputs={};
   var qOneKey=null, qOneSpec=null, qOneT=null;
 
@@ -10103,7 +10301,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
     var c=CAMS[cur];
     var o=ctlObj(c,qOneSpec), own=ctlCam(c,qOneSpec);
     o[qOneKey]=parseInt(qOne.value,10);
-    qOneL.innerHTML=qOneSpec.label+' <b>'+o[qOneKey]+'</b>';
+    dialLabel(qOneSpec,o[qOneKey]);
     STORE.save();
     if(sheetInputs[qOneKey]){
       sheetInputs[qOneKey].i.value=o[qOneKey];
@@ -10119,6 +10317,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
     document.querySelectorAll('input[type=range]').forEach(function(r){
       var pos=(r.valueAsNumber-Number(r.min))/(Number(r.max)-Number(r.min));
       r.style.setProperty('--fill',100*pos+'%');
+      if(r.parentNode.classList.contains('roller')) r.parentNode.style.setProperty('--spin',Math.round(pos*238)+'px');
     });
   }
   document.addEventListener('input',function(){ fillRanges(); lastEffectAt=0; });
@@ -10129,18 +10328,77 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
     var amount=c.id==='gamut'?100-c.v.fid:quickMix;
     byId('qMix').value=byId('qMixV').textContent=amount;
   }
-  function bindQuick(){
-    var c=CAMS[cur], i, sp=null;
-    for(i=0;i<c.ctrl.length;i++) if(c.ctrl[i].t==='sld'){ sp=c.ctrl[i]; break; }
+  // Keep native range semantics for keyboard and assistive technology.
+  // Pointer movement turns the roller relative to its starting position.
+  [byId('qMix'),qOne].forEach(function(r){
+    var wrap=document.createElement('div'), drag=null, lastTap=0;
+    wrap.className='roller';r.before(wrap);wrap.appendChild(r);
+    function put(value){
+      var old=r.value;
+      r.value=value;
+      if(old===r.value) return;
+      r.dispatchEvent(new Event('input',{bubbles:true}));
+      if(Math.floor(+old/5)!==Math.floor(+r.value/5)) haptic(3);
+    }
+    r.onpointerdown=function(e){
+      if(!e.isPrimary || e.button!==0) return;
+      e.preventDefault(); r.focus({preventScroll:true}); r.setPointerCapture(e.pointerId);
+      drag={x:e.clientX,y:e.clientY,value:r.valueAsNumber};
+    };
+    r.onpointermove=function(e){
+      if(!drag || !r.hasPointerCapture(e.pointerId)) return;
+      e.preventDefault();
+      var dx=e.clientX-drag.x;
+      if(Math.abs(dx)<3 && !drag.moved) return;
+      drag.moved=true;
+      put(drag.value+dx*(+r.max-r.min)/Math.max(100,r.clientWidth*.87));
+    };
+    r.onpointerup=function(e){
+      if(!drag || !r.hasPointerCapture(e.pointerId)) return;
+      if(!drag.moved){
+        if(lastTap && now()-lastTap<330){
+          put(r===qOne?STORE.defaults(ctlCam(CAMS[cur],qOneSpec))[qOneKey]:100);
+          lastTap=0;
+        }else{
+          lastTap=now();
+          var x=(e.clientX-r.getBoundingClientRect().left)/r.clientWidth;
+          put(+r.min+x*(r.max-r.min));
+        }
+      }else lastTap=0;
+      drag=null;
+    };
+    r.onpointercancel=r.onlostpointercapture=function(){ drag=null; };
+  });
+  byId('dialPick').onclick=function(e){
+    e.preventDefault();
+    var sliders=quickSliders(CAMS[cur]);
+    bindQuick(sliders[(sliders.indexOf(qOneSpec)+1)%sliders.length]);
+    haptic(6);
+  };
+  function quickSliders(c){
+    return c.ctrl.filter(function(s){return s.t==='sld' && !(c.id==='gamut' && s.k==='fid');});
+  }
+  function dialLabel(sp,value){
+    byId('dialPick').innerHTML='<span class="dialLabel"></span><span class="dialNext" aria-hidden="true">↻</span><b></b>';
+    byId('dialPick').firstChild.textContent=sp.label;
+    byId('dialPick').lastChild.textContent=value;
+    qOne.setAttribute('aria-label',sp.label+' quick control');
+    var more=quickSliders(CAMS[cur]).length>1;
+    byId('dialPick').querySelector('.dialNext').hidden=!more;
+    byId('dialPick').disabled=!more;
+    byId('dialPick').setAttribute('aria-label',sp.label+(more?' · Next control':''));
+  }
+  function bindQuick(spec){
+    var c=CAMS[cur], sp=spec || quickSliders(c)[0];
     syncMix(c);
     quickEl.className = !sp ? 'off' : '';
     byId('qMix').parentNode.hidden=!!c.gl;
-    if(!sp){ qOneKey=null; return; }
+    if(!sp){ qOneKey=null; qOneSpec=null; return; }
     qOneKey=sp.k; qOneSpec=sp;
     qOne.min=sp.min; qOne.max=sp.max;
     if(sp.step) qOne.step=sp.step; else qOne.removeAttribute('step');
     qOne.value=ctlObj(c,sp)[sp.k];
-    qOneL.innerHTML=sp.label+' <b>'+ctlObj(c,sp)[sp.k]+'</b>';
+    dialLabel(sp,ctlObj(c,sp)[sp.k]);
     fillRanges();
   }
 
@@ -10155,17 +10413,17 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
       var r=tickEl.getBoundingClientRect();
       if(r.width<=0) return cur;
       var q=(clientX-r.left)/r.width;
-      return clamp(Math.floor(q*CAMS.length),0,CAMS.length-1);
+      return rackIndices[clamp(Math.floor(q*rackIndices.length),0,rackIndices.length-1)];
     }
     function showTag(i){
       if(i===over) return;
       over=i;
       tagN.textContent=CAMS[i].name;
-      tagI.textContent=(i+1)+' / '+CAMS.length;
+      tagI.textContent=(rackIndices.indexOf(i)+1)+' / '+rackIndices.length;
       tagEl.className='on';
       var kids=tickEl.getElementsByTagName('i'), j;
       for(j=0;j<kids.length;j++){
-        var k=Math.abs(j-i);
+        var k=Math.abs(j-rackIndices.indexOf(i));
         kids[j].className = k===0?'on':(k===1?'near':'');
       }
       haptic(4);
@@ -10283,7 +10541,8 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
       b.addEventListener('click',function(){
         if(pressFired){ pressFired=false; return; }   // the hold was the gesture, not a tap
         openLauncher(false);
-        if(i!==cur) activate(i);
+        if(rackIndices!==allIndices) loadPack(null);
+        if(i!==cur) activate(i); else {paintRack();paintPips();}
       });
       launchGrid.appendChild(b);
     });
@@ -10292,6 +10551,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
   function openLauncher(v2){
     if(v2){
       if(sheet.classList.contains('on')) openSheet(false);
+      packsView(rackIndices!==allIndices);
       search.value='';
       setFilter('all');
       grabThumb(CAMS[cur].id);       // the one you are on, as it is right now
@@ -10304,7 +10564,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
     launchEl.className=v2?'on':'';
     lscrim.className=v2?'on':'';
     document.body.classList.toggle('launch-open',!!v2);
-    (v2?(matchMedia('(pointer:fine)').matches?search:byId('launchX')):byId('railGrid')).focus({preventScroll:true});
+    (v2?(matchMedia('(pointer:fine)').matches && !search.hidden?search:byId('launchX')):byId('railGrid')).focus({preventScroll:true});
   }
   document.getElementById('railGrid').addEventListener('click',function(e){
     e.stopPropagation(); openLauncher(true);
@@ -10390,14 +10650,14 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
       if(edge && inward && dt<600 && Math.abs(dx)>70 && Math.abs(dx)>Math.abs(dy)*1.6){
         lastSwitch=now();
         haptic(8);
-        activate(cur + (dx<0?1:-1));
+        activate(neighbour(dx<0?1:-1));
         return;
       }
       if(!(CAMS[cur] && CAMS[cur].touch) &&
          dt<600 && Math.abs(dx)>110 && Math.abs(dx)>Math.abs(dy)*2.2){
         lastSwitch=now();
         haptic(8);
-        activate(cur + (dx<0?1:-1));
+        activate(neighbour(dx<0?1:-1));
       }
     }
     // bound to the page, not to one canvas — a shader camera swaps the surface underneath
@@ -10449,7 +10709,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
   compare.onkeyup=endCompare;
   window.addEventListener('blur',endCompare);
   document.addEventListener('keydown',function(e){
-    if(e.altKey || e.ctrlKey || e.metaKey) return;
+    if(byId('lab').open || e.altKey || e.ctrlKey || e.metaKey) return;
     if(e.key==='Escape'){
       if(launchEl.classList.contains('on')) openLauncher(false);
       else if(sheet.classList.contains('on')) openSheet(false);
@@ -10458,7 +10718,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
     }
     if(!ready || document.body.matches('.sheet-open,.launch-open') || e.target.matches('input,select,textarea')) return;
     if(e.key==='ArrowRight' || e.key==='ArrowLeft'){
-      e.preventDefault(); activate(cur+(e.key==='ArrowRight'?1:-1),true);
+      e.preventDefault(); activate(neighbour(e.key==='ArrowRight'?1:-1),true);
     }
     if(e.key===' ' && !e.repeat && !e.target.closest('button,a')){
       e.preventDefault(); byId('bShot').click();
@@ -10545,6 +10805,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
     if(fm) v2.facingMode=fm;
     return navigator.mediaDevices.getUserMedia({ video:v2, audio:false });
   }
+  var loadLabPhoto;
   var sampleImage=false, camRequest=0, syncFileUI;
   function syncSource(){
     var live=!PHOTO.on() && !!stream;
@@ -10552,6 +10813,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
     var b=byId('bStart');
     b.querySelector('span').textContent=starting?'Opening…':live?'Flip lens':'Open camera';
     icon(b,live?'flip':'camera');
+    b.setAttribute('aria-label',b.querySelector('span').textContent);
     b.disabled=starting;
     byId('bFlip').hidden=!live;
     byId('bSample').hidden=sampleImage;
@@ -10561,7 +10823,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
     byId('panel').inert=!ready;
   }
   function start(){
-    if(starting || !pageActive || recording || gifOn){
+    if(starting || !pageActive || recording || gifOn || waitingForLens){
       if(recording || gifOn) toast('Finish recording before switching sources');
       return;
     }
@@ -10652,7 +10914,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
 
   function tick(){
     rafHandle=0;
-    if(!pageActive || !ready) return;
+    if(!pageActive || !ready || byId('lab').open) return;
     var stamp=now();
     if(SLOW_DEVICE && stamp-lastLoopAt<30){ scheduleTick(); return; }
     lastLoopAt=stamp;
@@ -11486,7 +11748,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
      whole shutter to develop its plate at the file's own size — so routing
      this through the same helper is what keeps "rot the file" genuinely
      app-wide instead of quietly skipping the founding camera. */
-  function shellSaveCanvas(c,n,m){ saveStillCanvas(c,n,m); }
+  function shellSaveCanvas(c,n,m,raw,sensor){ saveStillCanvas(c,n,m,raw,sensor); }
 
   // Cache the still capabilities while the viewfinder is open. The capture
   // request itself must never wait for capability discovery.
@@ -11510,7 +11772,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
     if(!tr || tr!==photoTrack){ done(); return; }
     var cap=photoCap,vw=srcW(),vh=srcH(),selfie=facing==='user';
     // Freeze the fallback at the shutter, not when a slow lens times out.
-    var backup=mk(vw,vh), settled=false;
+    var backup=mk(vw,vh), settled=false, sensorFile=null;
     waitingForLens=true;
     try{ backup.x.drawImage(vid,0,0); } catch(e){ backup=null; }
     function finish(bmp){
@@ -11519,7 +11781,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
       var use=bmp && bmp.width*bmp.height>vw*vh &&
         Math.abs((bmp.width/bmp.height)/(vw/vh)-1)<.03;
       var frame=use?bmp:(backup && backup.c);
-      if(frame) chainSrc={el:frame,w:frame.width,h:frame.height,mirror:selfie};
+      if(frame) chainSrc={el:frame,w:frame.width,h:frame.height,mirror:selfie,file:use?sensorFile:null};
       try{ done(); }
       finally{
         chainSrc=null;
@@ -11538,6 +11800,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
           if(settled) return null;
           clearTimeout(timer);
           timer=setTimeout(fallback,2500);
+          sensorFile=blob;
           return createImageBitmap(blob);
         }).then(finish,retry);
       } catch(e){ retry(); }
@@ -11587,6 +11850,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
           done();
           if(!b){ try { saveUrl(can.toDataURL('image/png'),name); } catch(e){ toast('Could not save'); } return; }
           deliver(b,name,msg);
+          if(done.keep) done.keep(b);
         }, 'image/png');
         return;
       } catch(e){}
@@ -11858,8 +12122,10 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
   var ROT={ on:false, amount:45, vertical:false, raw:false };
   /* the one door every still goes out through, so the export switches apply
      wherever the shutter was pressed from */
-  function saveStillCanvas(can, name, msg){
+  function saveStillCanvas(can, name, msg, raw, sensor){
     var done=instantPrint.encoded(can);
+    // A failed thumbnail must never prevent the actual download.
+    if(!ROT.on && !HDR.on()) try{ done.keep=darkroom.prepare(can,name,raw,sensor || (chainSrc && chainSrc.file)); }catch(e){}
     if(ROT.on){
       var a=ROT.amount/100;
       if(ROT.raw){
@@ -11898,7 +12164,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
     return Math.max(1, Math.round(want*Math.min(1, 3000000/Math.max(px,1))));
   }
   function setStageSize(w,h){
-    stage.width=Math.round(w/2)*2;   stage.height=Math.round(h/2)*2;
+    stage.width=w; stage.height=h;
     glCanvas.width=stage.width;      glCanvas.height=stage.height;
   }
 
@@ -11911,7 +12177,8 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
     if(developing) return;
     var btn=document.getElementById('bShot');
     var sw=stage.width, sh=stage.height;
-    if(PHOTO.w()<=sw){ shotNow(); return; }  // already at or above the file's size
+    if(PHOTO.w()===sw && PHOTO.h()===sh){ shotNow(); return; }
+    if(PHOTO.w()<sw && singleExposure.indexOf(c.id)<0 && c.id!=='stack'){ shotNow(); return; }
     /* resizing the stage mid-take ends the video track on WebKit and leaves
        the audio running on alone, so a still during a take stays preview-sized */
     if(recording){ shotNow(); return; }
@@ -11966,7 +12233,10 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
     'litho','bokeh','passes'],additions);
   function developLens(){
     var c=CAMS[cur];
-    if(c.shoot || recording || singleExposure.indexOf(c.id)<0){ shotNow(); return; }
+    var staticStack=c.id==='stack' && [c.v.first,c.v.second].every(function(id){
+      return singleExposure.indexOf(id)>=0 && !camById(id).series;
+    });
+    if(c.shoot || recording || (!staticStack && singleExposure.indexOf(c.id)<0)){ shotNow(); return; }
     var lens=stream, button=byId('bShot'), ar=stage.width/stage.height;
     var name=fileName(c.id,'png');
     button.className='busy';
@@ -11991,11 +12261,13 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
           stage=print.c; ctx=print.x;
           // Physical pixels increase while the composition and CSS geometry stay put.
           DPR=w/W;
+          if(staticStack) camReady={};
           c.init();
           c.frame();
           drawRaw(1-quickMix/100);
         } finally {
           stage=preview; ctx=previewCtx; DPR=oldRatio;
+          if(staticStack) camReady={};
           c.init();
           lastEffectAt=0;
         }
@@ -12044,7 +12316,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
 
     btn.addEventListener('click', function(){
       if(wasHold){ wasHold=false; return; }   // that was a GIF, not a photograph
-      if(gifOn || gifBusy || developing || btn.classList.contains('busy')) return;
+      if(gifOn || gifBusy || developing || waitingForLens || btn.classList.contains('busy')) return;
       instantPrint.clear();
       if(held){
         shutterFlash();
@@ -12991,6 +13263,12 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
       if(pageActive) begin();
       if(!sampleImage) toast(PHOTO.label());
     }
+    loadLabPhoto=function(file,camera){
+      PHOTO.load(file,function(){
+        if(camera){ cur=CAMS.indexOf(camera);showUndo(null); }
+        enter(false);
+      },function(){ toast('Could not load this frame'); });
+    };
     function load(file){
       if(recording || gifOn){ toast('Finish recording before importing'); return; }
       PHOTO.load(file, enter, function(m){ toast(m||'Could not open that file'); });
@@ -13067,6 +13345,297 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
   window.addEventListener('pagehide', suspendPage);
   window.addEventListener('pageshow', function(){ if(!document.hidden) resumePage(); });
   window.addEventListener('beforeunload', suspendPage);
+
+  // Keep the negative and the finished PNG together, only in this tab.
+  // The roll is independent of the optional, persistent launcher thumbnails.
+  var darkroom=(function(){
+    var box=byId('lab'), body=byId('labBody'), grid=byId('labGrid'), detail=byId('labDetail');
+    var looks=byId('labLooks'), roll=byId('labRoll'), hint=byId('labHint'), caption=byId('labCaption');
+    var primary=byId('labPrimary'), secondary=byId('labSecondary'), action=byId('labAction');
+    var mount=byId('labMount'), image=byId('labImage'), zoom=byId('labZoom'), source=byId('labSource');
+    var frames=[], seq=0, cleared=0, generation=0, url='', view='', selected=[], layering=false;
+    var filters=['gamut','gravity','mercury','rosette','melt','duplex','rush','onebit','prism','facet','bluehell','mosaic'];
+    var limit=LOW_MEMORY ? 32000000 : (IS_PHONE ? 64000000 : 128000000);
+    function pixels(w,h){ return w+' × '+h+' · '+(w*h/1e6).toFixed(1)+' MP'; }
+    function encode(c){
+      return new Promise(function(resolve){
+        try{ c.toBlob(resolve,'image/png'); } catch(e){ resolve(null); }
+      });
+    }
+    function negative(){
+      if(!chainSrc && PHOTO.kind()==='image'){
+        return PHOTO.file() || encode(PHOTO.el());
+      }
+      // Preserve shutter-time framing and selfie orientation before the bitmap closes.
+      var size=stillSize(stage.width/stage.height,stillCap()), shot=mk(size[0],size[1]);
+      shot.x.imageSmoothingQuality='high';
+      return grabInto(shot,size[0],size[1]) ? encode(shot.c) : null;
+    }
+    function badge(){
+      var head=byId('bLab'), counter=head.querySelector('em'), tile=head.querySelector('canvas');
+      counter.hidden=tile.hidden=!frames.length;
+      counter.textContent=roll.querySelector('span').textContent=frames.length;
+      if(frames.length) tile.getContext('2d').drawImage(frames[0].thumb,0,0,tile.width,tile.height);
+      else tile.width=tile.width;
+    }
+    function prepare(can,name,raw,sensor){
+      var id=++seq, w=can.width, h=can.height, camera=camById(name.split('-')[1]) || CAMS[cur];
+      var k=Math.min(1,240/Math.max(w,h)), t=mk(Math.max(1,Math.round(w*k)),Math.max(1,Math.round(h*k)));
+      t.x.drawImage(can,0,0,t.c.width,t.c.height);
+      if(raw===undefined && !held && !recording && (PHOTO.kind()==='image' || chainSrc || singleExposure.indexOf(camera.id)>=0)){
+        raw=negative();
+      }
+      return async function(print){
+        var original=await raw;
+        if(!print || id<=cleared) return;
+        frames.push({id:id,w:w,h:h,name:name,title:camera.name,print:print,raw:original,sensor:sensor,thumb:t.c});
+        frames.sort(function(a,b){ return b.id-a.id; });
+        var total=0;
+        frames=frames.filter(function(f,i){
+          total+=f.print.size+(f.raw?f.raw.size:0)+(f.sensor?f.sensor.size:0);
+          return i===0 || (i<12 && total<=limit);
+        });
+        badge();
+        if(box.open && view==='roll') showRoll();
+      };
+    }
+    function button(b,label,fn){
+      b.disabled=false; b.hidden=false; b.textContent=label; b.onclick=fn;
+    }
+    function release(){
+      image.removeAttribute('src');
+      if(url) URL.revokeObjectURL(url);
+      url='';
+    }
+    function page(next){
+      generation++; view=next; release(); body.scrollTop=0;
+      grid.replaceChildren(); detail.hidden=next!=='detail';
+      looks.setAttribute('aria-pressed',next==='looks');
+      roll.setAttribute('aria-pressed',next!=='looks');
+      primary.hidden=secondary.hidden=action.hidden=true;
+      return generation;
+    }
+    function tile(label,n,c){
+      var b=document.createElement('button'), tag=document.createElement('small'), index=document.createElement('b');
+      index.textContent=String(n).padStart(2,'0');
+      tag.append(index,document.createTextNode(label));
+      b.append(c,tag); grid.appendChild(b);
+      b.setAttribute('aria-label',label+' · '+n);
+      return b;
+    }
+    function showRoll(){
+      page('roll');
+      caption.textContent=frames.length?'RECENT PRINTS':'EMPTY ROLL';
+      frames.forEach(function(f){
+        tile(f.title,f.id,f.thumb).onclick=function(){ inspect(f); };
+      });
+      if(frames.length) button(action,'Clear roll',function(){
+        if(!confirm('Clear all prints from this tab? Downloaded files will stay on your device.')) return;
+        cleared=seq; frames=[]; badge(); showRoll();
+      });
+      hint.textContent=(frames.length?'Tap a print to inspect or develop it again. ':'Take a photo with the white shutter. ')+
+        'Up to 12 recent PNGs stay in this tab, space permitting. Reloading clears them.';
+      button(secondary,'Import',askFile);
+      button(primary,'Back to camera',close);
+    }
+    function inspect(f){
+      page('detail');
+      var raw=false, actual=false;
+      function show(){
+        release(); actual=false;
+        mount.classList.remove('actual');
+        zoom.textContent='1:1';
+        source.hidden=!(f.raw || f.sensor);
+        byId('labRedo').hidden=!f.raw;
+        source.textContent=raw?'Print':'Original';
+        caption.textContent=raw?'Original':pixels(f.w,f.h);
+        url=URL.createObjectURL(raw?(f.sensor || f.raw):f.print);
+        image.onload=function(){ if(raw) caption.textContent=pixels(image.naturalWidth,image.naturalHeight); };
+        image.src=url;
+        hint.textContent=raw && f.sensor?'Full lens file before mirroring or cropping. The 12 looks use your viewfinder framing.':
+          f.title+' · Frame '+f.id+(f.raw?'':' · Print only');
+        button(primary,raw?'Save original':'Save print',function(){
+          var file=raw?(f.sensor || f.raw):f.print;
+          var ext={'image/jpeg':'jpg','image/webp':'webp','image/heic':'heic','image/avif':'avif'}[file.type] || 'png';
+          downloadBlob(file,raw?(file.name || f.name.replace('.png','-original.'+ext)):f.name);
+        });
+      }
+      button(action,'Remove',function(){
+        frames=frames.filter(function(item){ return item!==f; });
+        badge(); showRoll();
+      });
+      button(secondary,'All prints',showRoll);
+      source.onclick=function(){ raw=!raw; show(); };
+      zoom.onclick=function(){
+        actual=!actual; mount.classList.toggle('actual',actual); zoom.textContent=actual?'Fit':'1:1';
+        mount.scrollLeft=(mount.scrollWidth-mount.clientWidth)/2;
+        mount.scrollTop=(mount.scrollHeight-mount.clientHeight)/2;
+        hint.textContent=actual?'Drag to inspect the pixels.':f.title+' · Frame '+f.id;
+      };
+      byId('labRedo').onclick=function(){ contact(f.raw); };
+      show();
+    }
+    // Render one small independent proof per animation frame. Never resize
+    // the live canvas or write the proof dimensions into the camera controls.
+    function proof(input,out,c){
+      var before=[stage,ctx,W,H,DPR,chainSrc,hSub.textContent], plate=c.v.view;
+      try {
+        stage=out; ctx=out.getContext('2d'); W=out.width; H=out.height; DPR=1;
+        chainSrc={el:input,w:W,h:H};
+        if(c.id==='gamut') c.v.view='camera';
+        c.init(); c.frame();
+        if(c.id!=='gamut' && quickMix<100) drawCrop(ctx,input,W,H,W,H,1-quickMix/100,true);
+      } finally {
+        if(c.id==='gamut') c.v.view=plate;
+        stage=before[0]; ctx=before[1]; W=before[2]; H=before[3]; DPR=before[4]; chainSrc=before[5]; hSub.textContent=before[6];
+        delete camReady[c.id];
+        if(CAMS[cur]===c || CAMS[cur].id==='stack'){ c.init(); camReady[c.id]=1; }
+      }
+    }
+    // A Lab import opens directly on the sheet and leaves the lens alone
+    // until the user actually selects a look.
+    var importProof=byId('labImport');
+    importProof.onchange=function(){
+      var file=importProof.files[0]; importProof.value='';
+      if(file && box.open) contact(file);
+    };
+    function askFile(){ importProof.click(); }
+    function close(){ box.close(); }
+    function use(blob){
+      if(!selected.length || primary.disabled) return;
+      var chosen=selected.slice(), camera=camById(chosen[0]);
+      if(chosen.length===2){
+        camera=camById('stack');
+        camera.v.first=chosen[0]; camera.v.second=chosen[1]; camera.v.edit='second';
+      }
+      if(chosen.indexOf('gamut')!==-1) camById('gamut').v.view='camera';
+      close();
+      if(held) byId('bHold').click();
+      if(CAMS[cur].series) CAMS[cur].series.clear();
+      if(PHOTO.kind()==='image' && PHOTO.file()===blob){ camReady={}; activate(CAMS.indexOf(camera),true); }
+      else loadLabPhoto(blob,camera);
+    }
+    function saveSheet(){
+      var print=mk(1200,1760), g=print.x;
+      g.fillStyle='#161616';g.fillRect(0,0,1200,1760);
+      g.fillStyle='#dcfc64'; g.font='bold 40px Helvetica, Arial'; g.fillText('Yoshi Camera',36,64);
+      g.fillStyle='#f9f7ed';g.font='24px monospace';g.fillText('DARKROOM   /   12',915,62);
+      grid.querySelectorAll('canvas').forEach(function(c,i){
+        var x=36+(i%3)*380, y=104+Math.floor(i/3)*410, size=Math.min(c.width,c.height);
+        g.drawImage(c,(c.width-size)/2,(c.height-size)/2,size,size,x,y,366,366);
+        g.fillText(String(i+1).padStart(2,'0')+'   '+camById(filters[i]).name,x,y+394);
+      });
+      encode(print.c).then(function(b){ if(b) downloadBlob(b,fileName('contact','png')); });
+    }
+    async function contact(input){
+      var ticket=page('looks');
+      caption.textContent='Making contact sheet…';
+      hint.textContent='Preparing a single frame for all 12 cameras.';
+      selected=[]; layering=false;
+      button(action,'Import',askFile);
+      var file, pic=new Image(), tmp;
+      try{
+        file=await input;
+        if(!file) throw Error();
+        pic.src=tmp=URL.createObjectURL(file);
+        await pic.decode();
+      }catch(e){
+        if(ticket===generation){ caption.textContent='No frame'; hint.textContent='Import a photo or try another frame.'; }
+        return;
+      }finally{ if(tmp) URL.revokeObjectURL(tmp); }
+      if(ticket!==generation || !box.open) return;
+      var k=Math.min(1,480/Math.max(pic.naturalWidth,pic.naturalHeight));
+      var base=mk(Math.max(2,Math.round(pic.naturalWidth*k)),Math.max(2,Math.round(pic.naturalHeight*k)));
+      base.x.imageSmoothingQuality='high';base.x.drawImage(pic,0,0,base.c.width,base.c.height);
+      caption.textContent=pixels(pic.naturalWidth,pic.naturalHeight);
+      pic=null;
+      var tiles=[], finished=0;
+      function refresh(){
+        tiles.forEach(function(b,i){
+          var n=selected.indexOf(filters[i]);
+          b.setAttribute('aria-pressed',String(n>=0));
+          if(n>=0 && layering) b.dataset.layer=n+1; else delete b.dataset.layer;
+        });
+        var names=selected.map(function(id){ return camById(id).name; });
+        secondary.textContent=layering?'Single look':'Stack two';
+        primary.textContent=layering?(names.length===2?'Open Stack':'Pick another'):(names.length?'Use '+names[0]:'Pick a look');
+        primary.disabled=names.length!==(layering?2:1);
+        hint.textContent=layering?(names.length===2?names.join(' → ')+' · Adjust both layers in Stack.':'Choose two looks in order to layer them.'):'Choose a look, then open it on the full frame. Only the sheet is cropped.';
+      }
+      button(secondary,'Stack two',function(){ layering=!layering; selected=selected.slice(0,1); refresh(); });
+      button(primary,'Pick a look',function(){ use(file); });
+      filters.forEach(function(id,i){
+        var c=camById(id), out=mk(base.c.width,base.c.height).c;
+        var b=tile(c.name,i+1,out);
+        b.disabled=true; tiles.push(b);
+        b.onclick=function(){
+          if(!layering) selected=[id];
+          else if(selected.includes(id)) selected=selected.filter(function(s){ return s!==id; });
+          else selected=selected.length===2?[id]:selected.concat(id);
+          refresh();
+        };
+      });
+      refresh();
+      function render(i){
+        if(ticket!==generation || !box.open) return;
+        var b=tiles[i];
+        try{ proof(base.c,b.firstChild,camById(filters[i])); b.disabled=false; finished++; }
+        catch(e){ b.title='Preview unavailable'; }
+        if(i+1<tiles.length) requestAnimationFrame(function(){ render(i+1); });
+        else if(finished===tiles.length) button(action,'Save sheet',saveSheet);
+        else hint.textContent='Some proofs could not be rendered. Choose any available look.';
+      }
+      render(0);
+    }
+    function current(){
+      if(!ready || !srcReady()){ showRoll(); return; }
+      if(held) contact(encode(sourceCanvas()));
+      else if(PHOTO.on()) contact(negative());
+      else{
+        var token=page('looks');
+        caption.textContent='Capturing…';hint.textContent='Getting the still from the lens.';
+        fullFrame(function(){ if(token===generation && box.open) contact(negative()); });
+      }
+    }
+    looks.onclick=function(){ if(!waitingForLens) current(); }; roll.onclick=showRoll;
+    byId('labClose').onclick=close;
+    box.onclose=function(){
+      generation++; release(); grid.replaceChildren(); scheduleTick();
+    };
+    byId('bLab').onclick=function(){
+      if(starting || recording || gifOn || gifBusy || developing || waitingForLens || byId('bShot').classList.contains('busy')){
+        toast('Finish the capture first'); return;
+      }
+      box.showModal();
+      if(frames.length) showRoll(); else current();
+    };
+    return {negative:negative,prepare:prepare};
+  })();
+
+  function qualityLabel(){
+    var q=byId('quality');
+    q.setAttribute('aria-pressed',studioQuality);
+    q.classList.toggle('on',studioQuality);
+    q.disabled=LOW_MEMORY || OLD_IOS;
+    byId('qualityInfo').textContent=(studioQuality?'Studio':'Standard')+' · Up to '+(stillCap()/1e6)+' MP. '+
+      (q.disabled?'Memory limit on this device. ':'Studio allows larger files and uses more memory. ')+
+      'Lens, crop and camera effect can limit detail. Motion and held frames use the preview.';
+  }
+  byId('quality').onclick=function(){
+    if(developing || recording || gifBusy || gifOn || byId('bShot').classList.contains('busy')){ toast('Finish the capture first');return; }
+    studioQuality=!studioQuality; qualityLabel();
+    if(PHOTO.file()){
+      var file=PHOTO.file();
+      byId('quality').disabled=true;
+      PHOTO.load(file,function(){
+        qualityLabel(); syncFileUI();resize(); lastEffectAt=0;
+      },function(){ studioQuality=!studioQuality; qualityLabel(); toast('Could not resize this photo'); },function(){
+        if(PHOTO.file()===file) return true;
+        qualityLabel(); return false;
+      });
+    }
+  };
+  qualityLabel();
 
   /* installed to the home screen, and working without a signal */
   if(location.protocol!=='file:' && 'serviceWorker' in navigator){
