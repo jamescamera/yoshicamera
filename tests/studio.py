@@ -19,15 +19,16 @@ def check_studio(browser, url):
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.goto(url)
-    page.wait_for_function("document.querySelectorAll('#rack button').length===50")
+    page.wait_for_function("document.querySelectorAll('#rack button').length===54")
     assert page.evaluate("document.getElementById('vid').srcObject === null")
     page.evaluate("navigator.serviceWorker.ready.then(() => true)")
     context.set_offline(True)
     page.reload()
-    expect(page.locator("#rack button")).to_have_count(50)
+    expect(page.locator("#rack button")).to_have_count(54)
     assert page.evaluate("fetch('assets/cameras.webp').then(r=>r.ok)")
     assert page.evaluate("fetch('assets/collection.webp').then(r=>r.ok)")
     assert page.evaluate("fetch('assets/gestures.webp').then(r=>r.ok)")
+    assert page.evaluate("fetch('assets/oddities.webp').then(r=>r.ok)")
     for camera in ("Melt", "Rush", "Mercury", "Rip"):
         page.goto(url + "#" + camera.lower())
         expect(page.locator("#hName")).to_have_text(camera)
@@ -114,7 +115,7 @@ def check_studio(browser, url):
         page.locator("#bShot").tap()
     assert download.value.path().read_bytes().startswith(b"\x89PNG")
     page.reload()
-    expect(page.locator("#rack button")).to_have_count(50)
+    expect(page.locator("#rack button")).to_have_count(54)
     assert page.evaluate("localStorage.getItem('yoshi.thumbs.v1')===null")
     assert page.evaluate("JSON.parse(localStorage.getItem('yoshi.state.v1')).pins.includes('vhs')")
     assert not errors, errors
@@ -261,7 +262,8 @@ def check_live_pixels(browser, url):
     page.locator("#bStart").tap()
     expect(page.locator("#source")).to_have_text("Live")
     assert page.evaluate("window.requestedWidth") >= 1600
-    for camera in ("Gamut", "One Bit", "ASCII Deluxe", "Tide", "Melt", "Rush", "Mercury", "Rip"):
+    for camera in ("Gamut", "One Bit", "ASCII Deluxe", "Tide", "Melt", "Rush", "Mercury", "Rip",
+                   "Heist", "Ping", "Scrawl", "Hunt"):
         page.locator("#rack").get_by_text(camera, exact=True).tap()
         with page.expect_download() as download:
             page.locator("#bShot").tap()

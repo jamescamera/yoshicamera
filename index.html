@@ -5,15 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0C0D10">
 <title>YOSHI CAMERA — one shutter, every camera</title>
-<meta name="description" content="Fifty cameras that refuse to behave, on one shutter. Runs entirely in your browser — your camera feed never leaves your device.">
+<meta name="description" content="Fifty-four cameras that refuse to behave, on one shutter. Runs entirely in your browser — your camera feed never leaves your device.">
 
 <meta property="og:type" content="website">
-<meta property="og:title" content="Yoshi Camera — fifty cameras, one shutter">
-<meta property="og:description" content="Fifty cameras that refuse to behave, on one shutter. Your camera feed never leaves your device.">
+<meta property="og:title" content="Yoshi Camera — fifty-four cameras, one shutter">
+<meta property="og:description" content="Fifty-four cameras that refuse to behave, on one shutter. Your camera feed never leaves your device.">
 <meta property="og:image" content="share.png">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Yoshi Camera — fifty cameras, one shutter">
-<meta name="twitter:description" content="Fifty cameras that refuse to behave, on one shutter.">
+<meta name="twitter:title" content="Yoshi Camera — fifty-four cameras, one shutter">
+<meta name="twitter:description" content="Fifty-four cameras that refuse to behave, on one shutter.">
 <meta name="twitter:image" content="share.png">
 <meta name="twitter:creator" content="@minted_i">
 
@@ -519,6 +519,13 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
 #packGrid p{color:#c9c8ca;font-size:13px;line-height:1.35}
 #packGrid #ejectPack{grid-column:1/-1;align-items:center;justify-content:center;background:var(--lime);color:#101010;min-height:44px;border-radius:12px;font-weight:600;order:1}
 @media(max-width:660px){#packGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#penTrace{z-index:4}
+#huntLens{position:absolute;z-index:5;width:clamp(42px,16%,86px);aspect-ratio:1;translate:-50% -50%;border-radius:50%;pointer-events:none;border:5px solid white;box-shadow:0 0 0 2px white,0 0 0 4px #141413,0 5px 12px #0007}
+#frame:has(#original:not([hidden])) :is(#penTrace,#huntLens){visibility:hidden}
+#phoneControls p{font-size:13px;line-height:1.45;color:#c4c4c7;margin-top:9px}
+#phoneControls .row{margin-top:0}
+#phoneControls{margin:14px 0 18px}
+#phoneControls #phoneShot{color:var(--lime)}
 </style>
 </head>
 <body>
@@ -541,6 +548,8 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
     <div id="frame">
       <canvas id="stage" class="stage"></canvas>
       <canvas id="gl" class="stage"></canvas>
+      <canvas id="penTrace" class="stage" hidden></canvas>
+      <canvas id="huntLens" width="80" height="80" hidden></canvas>
       <canvas id="guide" class="stage" hidden></canvas>
       <canvas id="maskv" class="stage"></canvas>
       <canvas id="original" class="stage" hidden></canvas>
@@ -618,6 +627,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
   </section>
 </main>
 <video id="vid" playsinline autoplay muted></video>
+<input type="file" id="phonePick" accept="image/*" capture="environment" hidden>
 <input type="file" id="fPick" accept="image/*,video/*" hidden>
 
 <div id="sheet" role="region" aria-label="Adjust camera" inert>
@@ -645,6 +655,13 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
   <div class="field" id="vidScrubField" style="display:none">
     <label for="vidScrub">Video position <b id="vidScrubVal">0:00 / 0:00</b></label>
     <input type="range" id="vidScrub" min="0" max="1000" value="0" step="1">
+  </div>
+  <div id="phoneControls">
+    <div class="row">
+      <button class="b" id="phoneShot">Phone camera</button>
+      <button class="b" id="armKeys" aria-pressed="false">Button shutter · Off</button>
+    </div>
+    <p id="keyHint">Phone camera opens your device camera where supported. Use its volume shutter, then return here to apply this look. Tap the white shutter to save.</p>
   </div>
   <div id="hw"></div>
   <div class="field">
@@ -706,7 +723,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
     <button id="packsToggle">Film packs</button>
     <button id="launchX" data-icon="close" aria-label="Close cameras"></button>
   </div>
-  <div id="packGrid" hidden><button id="ejectPack">Use all 50 cameras</button></div>
+  <div id="packGrid" hidden><button id="ejectPack">Use all 54 cameras</button></div>
   <input type="search" id="search" placeholder="Search cameras or effects" aria-label="Search cameras or effects" autocomplete="off">
   <div id="filters">
     <button data-filter="all" aria-pressed="true">All</button>
@@ -9413,6 +9430,330 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
     });
   })();
 
+  // Four experiments. Keep the negative for Heist, the pen strokes and the
+  // collected swatches in memory only. Camera changes clear each series.
+  var experiments=['heist','ping','scrawl','hunt'];
+
+  // HEIST. Stable counting sorts on both sides. Each output address is
+  // visited once, and every donor pixel leaves the bank exactly once.
+  (function(){
+    var series=exposures(['Steal pixels']), donor=mk(), coarse=mk();
+    // Use a soft guide for the order of the receiving pixels. The bank
+    // itself stays untouched. Interpolate guide values across cell borders.
+    function receiver(data,w,h,channel,smooth,visit){
+      var width=coarse.c.width,height=coarse.c.height;
+      var grid=coarse.x.getImageData(0,0,width,height).data;
+      var tones=new Uint16Array(width*height);
+      for(var k=0;k<tones.length;k++) tones[k]=key(grid,4*k,channel);
+      for(var j=0,n=0;j<h;j++){
+        var fy=clamp((j+.5)*height/h-.5,0,height-1),iy=Math.min(height-2,fy|0);
+        fy-=iy;
+        for(var i=0;i<w;i++,n++){
+          var fx=clamp((i+.5)*width/w-.5,0,width-1),ix=Math.min(width-2,fx|0);
+          fx-=ix;
+          var a=iy*width+ix,b=a+width;
+          var top=tones[a]+(tones[a+1]-tones[a])*fx;
+          var bot=tones[b]+(tones[b+1]-tones[b])*fx;
+          var light=top+(bot-top)*fy;
+          visit(n,Math.round(light*smooth+key(data,4*n,channel)*(1-smooth)));
+        }
+      }
+    }
+    var a=new Uint32Array(4096), b=new Uint32Array(4096);
+    var rank=new Uint32Array(0);
+    function key(d,i,channel){
+      if(channel==='red') return d[i]*12+d[i+1]*3+d[i+2];
+      if(channel==='blue') return d[i+2]*12+d[i+1]*3+d[i];
+      return d[i]*4+d[i+1]*10+d[i+2]*2;
+    }
+    function prefix(hist){
+      for(var i=0,total=0;i<hist.length;i++){
+        var count=hist[i];hist[i]=total;total+=count;
+      }
+    }
+    gestureCamera({
+      id:'heist',name:'Heist',line:'Rob one photo to build another',
+      note:'Tap Steal pixels on a colourful scene, then turn the lens or import a different picture. Drag sideways to circulate the stolen colours. Without a locked shot, Heist steals from itself. At full Mix, the effect rearranges every pixel in the fitted donor grid exactly once. Keep Signature and file damage off to preserve the colours.',
+      series:series,v:{shift:4,smooth:93,bank:'blue',face:'light'},
+      ctrl:[{t:'sld',k:'shift',label:'Circulation',min:0,max:100},
+        {t:'sld',k:'smooth',label:'Group colours',min:0,max:100},
+        {t:'seg',k:'bank',label:'Sort the loot',opts:[['red','Red'],['blue','Blue'],['light','Light']]},
+        {t:'seg',k:'face',label:'Build by',opts:[['light','Light'],['red','Red'],['blue','Blue']]}]
+    },.5,.5,function(src,out,w,h,x,y,v){
+      var n=w*h, loot=src;
+      if(series.count()){
+        series.read(0,donor,w,h);
+        loot=donor.x.getImageData(0,0,w,h).data;
+        if(n>1500000) donor.c.width=1;
+      }
+      var colours=new Uint32Array(loot.buffer), result=new Uint32Array(out.buffer);
+      var small=n<=1500000;
+      if(small && rank.length<n) rank=new Uint32Array(n);
+      var sorted=small?rank:new Uint32Array(n), i;
+      a.fill(0);b.fill(0);
+      var scale=Math.min(1,150/Math.max(w,h));
+      fitSurface(coarse,Math.max(2,Math.round(w*scale)),Math.max(2,Math.round(h*scale)));
+      coarse.x.imageSmoothingQuality='high';
+      coarse.x.drawImage(gestureSrc.c,0,0,coarse.c.width,coarse.c.height);
+      for(i=0;i<n;i++) a[key(loot,i*4,v.bank)]++;
+      receiver(src,w,h,v.face,v.smooth/100,function(n,k){b[k]++;});
+      prefix(a);prefix(b);
+      for(i=0;i<n;i++) sorted[a[key(loot,i*4,v.bank)]++]=colours[i];
+      var turn=Math.floor(((v.shift/100+x-.5+1)%1)*n);
+      receiver(src,w,h,v.face,v.smooth/100,function(index,keyIndex){
+        var k=b[keyIndex]++ + turn;
+        result[index]=sorted[k>=n?k-n:k];
+      });
+    });
+  })();
+
+  // PING. A low-resolution travel-time field doubles as an acoustic map.
+  // Crossing a colour boundary costs time. Four directed sweeps let a
+  // wave travel around an obstacle. Interpolate at print resolution.
+  (function(){
+    var map=mk(), times, cost, gridW=0, gridH=0;
+    function field(w,h,x,y,resist){
+      var scale=Math.min(1,(SLOW_DEVICE?210:290)/Math.max(w,h));
+      var u=Math.max(2,Math.round(w*scale)),v=Math.max(2,Math.round(h*scale));
+      if(gridW!==u || gridH!==v){
+        gridW=u;gridH=v;fitSurface(map,u,v);
+        times=new Float32Array(u*v);cost=new Float32Array(u*v);
+      }
+      map.x.drawImage(gestureSrc.c,0,0,u,v);
+      var d=map.x.getImageData(0,0,u,v).data, i,j,k;
+      for(j=0;j<v;j++) for(i=0;i<u;i++){
+        k=(j*u+i)*4;
+        var l=i?k-4:k,t=j?k-4*u:k;
+        var diff=Math.abs(d[k]-d[l])+Math.abs(d[k+1]-d[l+1])+Math.abs(d[k+2]-d[l+2])+
+                 Math.abs(d[k]-d[t])+Math.abs(d[k+1]-d[t+1])+Math.abs(d[k+2]-d[t+2]);
+        cost[k>>2]=1+Math.min(18,diff*resist*.00038);
+      }
+      times.fill(1e8);times[Math.round(y*(v-1))*u+Math.round(x*(u-1))]=0;
+      for(var pass=0;pass<6;pass++){
+        var sx=pass&1?-1:1, sy=(pass===1||pass===2||pass===5)?-1:1;
+        for(j=sy===1?0:v-1;j>=0&&j<v;j+=sy) for(i=sx===1?0:u-1;i>=0&&i<u;i+=sx){
+          k=j*u+i;
+          var left=i-sx,above=j-sy,step=cost[k],best=times[k];
+          if(left>=0 && left<u) best=Math.min(best,times[k-sx]+step);
+          if(above>=0 && above<v){
+            var p=k-sy*u;
+            best=Math.min(best,times[p]+step);
+            if(i) best=Math.min(best,times[p-1]+step*1.4142);
+            if(i+1<u) best=Math.min(best,times[p+1]+step*1.4142);
+          }
+          times[k]=best;
+        }
+      }
+    }
+    gestureCamera({
+      id:'ping',name:'Ping',line:'Drop a sound wave into a photograph',
+      note:'Tap a cheek or the corner of a building. The wave slows at changes of colour, taking the quickest route around them. Drag the source to redraw the interference lines. Try Glass for a cool blue print or Radar for green phosphor.',
+      v:{rings:15,walls:68,ink:'heat',phase:0},
+      ctrl:[{t:'sld',k:'rings',label:'Frequency',min:4,max:46},
+        {t:'sld',k:'walls',label:'Resistance',min:0,max:100},
+        {t:'sld',k:'phase',label:'Phase',min:0,max:100},
+        {t:'seg',k:'ink',label:'Screen',opts:[['heat','Flare'],['blue','Glass'],['green','Radar']]}]
+    },.52,.47,function(src,out,w,h,x,y,v){
+      field(w,h,x,y,v.walls);
+      var dx=(gridW-1)/Math.max(1,w-1), dy=(gridH-1)/Math.max(1,h-1);
+      var rate=v.rings/Math.max(gridW,gridH);
+      var bright=v.ink==='heat'?[255,215,102]:v.ink==='blue'?[172,255,249]:[222,255,185];
+      var glow=v.ink==='heat'?[243,28,38]:v.ink==='blue'?[23,78,255]:[21,207,91];
+      for(var j=0,k=0;j<h;j++){
+        var iy=Math.min(gridH-2,j*dy|0),ty=j*dy-iy;
+        for(var i=0;i<w;i++,k+=4){
+          var ix=Math.min(gridW-2,i*dx|0),tx=i*dx-ix;
+          var a=iy*gridW+ix,b=a+gridW;
+          var top=times[a]+tx*(times[a+1]-times[a]),bot=times[b]+tx*(times[b+1]-times[b]);
+          var q=(top+ty*(bot-top))*rate+v.phase/100;
+          var t=q-Math.floor(q),f=Math.min(t,1-t);
+          var light=(src[k]*.28+src[k+1]*.6+src[k+2]*.12)/255;
+          var rim=Math.max(0,1-f*12)*(.48+.78*light);
+          var halo=(1-t)*(1-t)*(.25+light*.86)+light*light*.53;
+          out[k]=9+glow[0]*halo+bright[0]*rim+src[k]*.12;
+          out[k+1]=8+glow[1]*halo+bright[1]*rim+src[k+1]*.1;
+          out[k+2]=23+glow[2]*halo+bright[2]*rim+src[k+2]*.17;
+          out[k+3]=255;
+        }
+      }
+      hSub.textContent='Drag the wave source';
+    });
+  })();
+
+  // SCRAWL. The little drawing in the finder is the printing type. Fit the
+  // same path to every cell, changing nib pressure and direction with light.
+  (function(){
+    var v={across:38,weight:55,turn:38,ink:'poster'};
+    var marks=[], nib=null, sample=mk(), trace=byId('penTrace'), fade;
+    var demo='M-.42 .14 Q-.55 -.55 -.27 -.12 Q-.09 .43 .06 -.12 Q.18 -.62 .28 .06 Q.35 .49 .45 -.09';
+    function build(){
+      nib=new Path2D();
+      if(!marks.length){ nib=new Path2D(demo);return; }
+      var left=1,top=1,right=0,bottom=0;
+      marks.forEach(function(m){m.forEach(function(p){
+        left=Math.min(left,p[0]);top=Math.min(top,p[1]);right=Math.max(right,p[0]);bottom=Math.max(bottom,p[1]);
+      });});
+      var f=.84/Math.max(.02,right-left,bottom-top);
+      // Bound the work for a complicated drawing repeated thousands of times.
+      var stride=Math.max(1,Math.ceil(marks.reduce(function(n,m){return n+m.length;},0)/128));
+      marks.forEach(function(m){m.forEach(function(p,i){
+        if(i%stride && i!==m.length-1) return;
+        var x=(p[0]-(left+right)*.5)*f,y=(p[1]-(top+bottom)*.5)*f;
+        if(!i) nib.moveTo(x,y);
+        nib.lineTo(x+.0001,y+.0001);
+      });});
+    }
+    function clear(){ marks=[]; build();trace.hidden=true; clearTimeout(fade); }
+    function touch(x,y,phase){
+      if(phase==='down' || !marks.length){
+        if(marks.length===12) marks.shift();
+        marks.push([]);
+      }
+      var m=marks[marks.length-1];
+      if(m.length>=240) marks[marks.length-1]=m=m.filter(function(_,i){return !(i%2);});
+      m.push([x,y]);build();
+      trace.width=stage.width; trace.height=stage.height;
+      var g=trace.getContext('2d');
+      trace.hidden=false;
+      g.beginPath();g.lineCap=g.lineJoin='round';
+      marks.forEach(function(stroke){stroke.forEach(function(p,i){
+        if(!i) g.moveTo(p[0]*trace.width,p[1]*trace.height);
+        g.lineTo(p[0]*trace.width+.01,p[1]*trace.height);
+      });});
+      g.strokeStyle='#111c';g.lineWidth=trace.width*.013;g.stroke();
+      g.strokeStyle='#dcfc64';g.lineWidth=trace.width*.007;g.stroke();
+      clearTimeout(fade);fade=setTimeout(function(){trace.hidden=true;},620);
+      if(phase==='down') syncSeries();
+    }
+    function render(){
+      var w=stage.width,h=stage.height;
+      var cols=Math.max(2,Math.round(v.across*w/Math.max(w,h)));
+      var rows=Math.max(2,Math.round(v.across*h/Math.max(w,h)));
+      if(!grabInto(sample,cols,rows)) return;
+      var d=sample.x.getImageData(0,0,cols,rows).data,cell=Math.min(w/cols,h/rows);
+      var poster=v.ink==='poster',dark=v.ink==='night';
+      ctx.save();ctx.setTransform(1,0,0,1,0,0);
+      ctx.fillStyle=dark?'#121022':poster?'#ff5835':'#f4ecd4';
+      ctx.fillRect(0,0,w,h);ctx.lineCap=ctx.lineJoin='round';
+      for(var j=0,k=0;j<rows;j++) for(var i=0;i<cols;i++,k+=4){
+        var lum=(d[k]+2*d[k+1]+d[k+2])/1020;
+        var density=dark?lum:1-lum;
+        var ang=(lum-.5)*v.turn*.053;
+        var scale=cell*(.66+density*.56),c=Math.cos(ang)*scale,s=Math.sin(ang)*scale;
+        ctx.setTransform(c,s,-s,c,(i+.5)*w/cols,(j+.5)*h/rows);
+        ctx.lineWidth=.025+v.weight*.007*density*density;
+        ctx.strokeStyle=poster?(lum>.52?'#fff1c7':'#191133'):dark?
+          'rgb('+Math.min(255,d[k]*1.6)+','+Math.min(255,d[k+1]*1.6)+','+Math.min(255,d[k+2]*1.6)+')':'#1c2247';
+        ctx.stroke(nib);
+      }
+      ctx.restore();
+    }
+    var series={count:function(){return marks.length;},clear:clear,undo:function(){marks.pop();trace.hidden=true;build();},
+      advance:function(){if(marks.length) clear();else toast('Draw on the picture with your finger');},
+      label:function(){return marks.length?'Clear ink':'Draw a mark';}};
+    reg({id:'scrawl',name:'Scrawl',line:'Your handwriting becomes the film',
+      note:'Write an initial, a spiral or a tiny animal directly on the picture. Each stroke joins the same stamp. The camera prints the entire scene with thousands of copies of it. Undo removes the last stroke. Clear ink restores the sample mark.',
+      v:v,series:series,init:build,touch:touch,frame:render,
+      ctrl:[{t:'sld',k:'across',label:'Stamps',min:12,max:76},
+        {t:'sld',k:'weight',label:'Pressure',min:5,max:100},
+        {t:'sld',k:'turn',label:'Twist',min:0,max:100},
+        {t:'seg',k:'ink',label:'Stock',opts:[['poster','Vermilion'],['paper','Paper'],['night','Night']]}]});
+  })();
+
+  // HUNT. The frozen picture is a shopping list of colours. A patch
+  // collected from the lens can only replace a less accurate match.
+  (function(){
+    var v={range:43,scale:30,gap:5,stock:'black'};
+    var cols=0, rows=0, px=.5, py=.5, swatches=mk(), chip=mk(80,80), mean=mk(1,1);
+    var loupe=byId('huntLens'), target=null, best=null, atlas=mk(), step=0, percent=0;
+    function clear(){
+      target=best=null; step=percent=0; px=py=.5;
+      atlas.c.width=1; loupe.hidden=true;
+    }
+    function read(){
+      cols=Math.max(2,Math.round(31*stage.width/Math.max(stage.width,stage.height)));
+      rows=Math.max(2,Math.round(31*stage.height/Math.max(stage.width,stage.height)));
+      swatches.x.imageSmoothingQuality='high';
+      if(!grabInto(swatches,cols,rows)) return null;
+      return swatches.x.getImageData(0,0,cols,rows).data;
+    }
+    function advance(){
+      if(step===2){clear();return;}
+      if(step===1){ step=2;loupe.hidden=true;return; }
+      target=read();
+      if(!target) return;
+      best=new Float32Array(cols*rows);best.fill(Infinity);
+      fitSurface(atlas,cols*80,rows*80);
+      atlas.x.clearRect(0,0,atlas.c.width,atlas.c.height);
+      step=1;
+      toast(PHOTO.on()?'Drag to collect colours from the picture':'Aim at colours to fill the gaps');
+    }
+    function collect(){
+      var sw=srcW(),sh=srcH(),scale=Math.min(sw/stage.width,sh/stage.height);
+      var w=stage.width*scale,h=stage.height*scale, side=Math.max(1,Math.min(w,h)*v.scale/340);
+      var x=(sw-w)/2+w*(srcMirror()?1-px:px), y=(sh-h)/2+h*py;
+      var g=chip.x;
+      g.save();
+      if(srcMirror()){g.translate(80,0);g.scale(-1,1);}
+      g.drawImage(srcEl(),clamp(x-side/2,0,sw-side),clamp(y-side/2,0,sh-side),side,side,0,0,80,80);
+      g.restore();
+      mean.x.imageSmoothingQuality='high';mean.x.drawImage(chip.c,0,0,1,1);
+      var d=mean.x.getImageData(0,0,1,1).data, n=0;
+      for(var i=0;i<best.length;i++){
+        var r=d[0]-target[i*4],green=d[1]-target[i*4+1],b=d[2]-target[i*4+2];
+        var score=r*r*.32+green*green*.49+b*b*.19;
+        if(score<=v.range*v.range && score<best[i]){
+          best[i]=score;
+          atlas.x.drawImage(chip.c,(i%cols)*80,Math.floor(i/cols)*80);
+        }
+        if(isFinite(best[i])) n++;
+      }
+      var next=Math.floor(n*100/best.length);
+      if(next!==percent){percent=next; syncSeries();}
+      loupe.getContext('2d').drawImage(chip.c,0,0);
+      loupe.style.borderColor='rgb('+d[0]+','+d[1]+','+d[2]+')';
+      loupe.style.left=(px*100)+'%';loupe.style.top=(py*100)+'%';
+      loupe.hidden=false;
+    }
+    function render(){
+      var data=target || read();
+      if(!data) return;
+      if(step===1 && CAMS[cur].id==='hunt' && !developing && !chainSrc) collect();
+      var w=stage.width,h=stage.height,dx=w/cols,dy=h/rows;
+      var pad=Math.min(dx,dy)*v.gap/200;
+      ctx.save();ctx.setTransform(1,0,0,1,0,0);
+      ctx.fillStyle=v.stock==='black'?'#121116':'#f4eddb';ctx.fillRect(0,0,w,h);
+      for(var j=0,i=0;j<rows;j++) for(var col=0;col<cols;col++,i++){
+        var x=col*dx+pad,y=j*dy+pad, a=dx-2*pad,b=dy-2*pad;
+        if(step && isFinite(best[i])){
+          ctx.drawImage(atlas.c,col*80,j*80,80,80,x,y,a,b);
+          continue;
+        }
+        var red=data[i*4],green=data[i*4+1],blue=data[i*4+2];
+        ctx.fillStyle='rgb('+red+','+green+','+blue+')';
+        if(!step){
+          ctx.fillRect(x,y,a,b);
+          ctx.fillStyle='rgba(255,255,255,.22)'; ctx.fillRect(x,y,a,b*.08);
+          ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(x,y+b*.9,a,b*.1);
+        }else{
+          ctx.beginPath();ctx.arc(x+a/2,y+b/2,Math.min(a,b)*.26,0,Math.PI*2);ctx.fill();
+        }
+      }
+      ctx.restore();
+    }
+    var series={count:function(){return step;},clear:clear,advance:advance,
+      undo:function(){ if(step===2)step=1;else clear(); },
+      label:function(){return step===0?'Set target':step===1?percent+'% · Lock':'Start over';}};
+    reg({id:'hunt',name:'Hunt',line:'Collect colours from the world',
+      note:'Set a target photo. The dots are missing tiles. Aim the little lens at colours in the room, or drag it around a photo. A close match fills the tile with a real piece of that scene. A better match replaces it. Lock the mosaic or save at any time. Increase Tolerance if a colour is hard to find.',
+      v:v,series:series,init:function(){},frame:render,
+      touch:function(x,y){if(!step)changeSeries('advance');px=x;py=y;},
+      ctrl:[{t:'sld',k:'range',label:'Tolerance',min:4,max:115},
+        {t:'sld',k:'scale',label:'Sample size',min:6,max:100},
+        {t:'sld',k:'gap',label:'Grout',min:0,max:28},
+        {t:'seg',k:'stock',label:'Ground',opts:[['black','Coal'],['cream','Ivory']]}]});
+  })();
+
   /* ---------------- STACK — any camera, through any other ----------------
      Two prototypes proved the idea: run one camera, then hand its finished
      picture to a second camera as though it were the lens. They were fixed
@@ -9430,7 +9771,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
       {t:'pick',k:'second',label:'Then', rebuild:true,relayout:true,opts:[]},
       {t:'seg', k:'edit',  label:'Controls for',relayout:true,opts:[['first','First'],['second','Then']]}
     ];
-    function eligible(c,second){ return c.id!=='stack' && !(second && c.gl); }
+    function eligible(c,second){ return c.id!=='hunt' && c.id!=='stack' && !(second && c.gl); }
     function listFor(second){
       var o=[], i;
       for(i=0;i<CAMS.length;i++) if(eligible(CAMS[i],second)) o.push([CAMS[i].id,CAMS[i].name]);
@@ -9485,7 +9826,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
       var c=CAMS.splice(k,1)[0]; CAMS.splice(to,0,c);
     }
     var order=[
-      'gamut','melt','rush','mercury','rip','gravity','trichrome','rosette','duplex','booth',
+      'gamut','heist','ping','scrawl','hunt','gravity','melt','rush','mercury','rip','trichrome','rosette','duplex','booth',
       'infinite','onebit','bluehell','ridge','ascii','shatter','prism','halo',
       'interference','litho','ribbon','ink','facet','fold','joiner','mosaic','goober',
       'vhs','potato','lifeform','rain'
@@ -9697,6 +10038,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
     if(!ready || !srcReady() || !CAMS[cur].series || developing) return;
     if(held) byId('bHold').click();
     CAMS[cur].series[action]();
+    if(CAMS[cur].id==='heist' && CAMS[cur].series.count()) toast('Pixels banked. Aim at a new scene or import a photo.');
     syncSeries();
     refreshPreview();
   }
@@ -9807,6 +10149,14 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
   var samples=["gamut", "infinite", "ridge", "shatter", "halo", "onebit", "ascii", "prism", "bluehell", "interference", "litho", "ribbon", "ink", "facet", "fold", "joiner", "mosaic", "goober", "vhs", "potato", "lifeform", "rain", "veil", "fresco", "colony", "afterimage", "glass", "bokeh", "bitrot", "thread", "tide", "passes", "portal", "stain", "impasto", "wash", "stitch", "pareidolia", "loaf", "turf", "stack"];
   function example(c){
     var i=samples.indexOf(c.id), el=document.createElement('div');
+    var unique=experiments.indexOf(c.id);
+    if(unique>=0){
+      el.className='preview';
+      el.style.backgroundImage="url('assets/oddities.webp')";
+      el.style.backgroundSize='400% 100%';
+      el.style.backgroundPosition=unique*100/3+'% 0';
+      return el;
+    }
     var fresh=gestureCameras.indexOf(c.id);
     if(fresh>=0){
       el.className='preview';
@@ -9842,6 +10192,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
   // canonical order for saved settings, deep links and the sample sprites.
   var allIndices=CAMS.map(function(c,i){return i;}), rackIndices=allIndices;
   var packs=[
+    ['Oddities','#78d7ff','heist ping scrawl hunt'],
     ['Chroma','#ff8851','gamut prism trichrome bokeh'],
     ['Press','#ece4ce','onebit duplex litho ink ascii'],
     ['Physics','#c4aaff','gravity melt mercury rush rosette'],
@@ -10473,7 +10824,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
     var query=search.value.trim().toLowerCase(), count=0;
     Array.from(launchGrid.children).forEach(function(tile){
       var c=CAMS[tile.dataset.index];
-      var match=filter==='all' || (filter==='fresh'?gestureCameras.indexOf(c.id)>=0:
+      var match=filter==='all' || (filter==='fresh'?experiments.indexOf(c.id)>=0:
         filter==='pinned'?STORE.pinned(c.id):!!c[filter]);
       tile.hidden=!match || !(c.name+' '+c.line+' '+c.note).toLowerCase().includes(query);
       if(!tile.hidden) count++;
@@ -10708,6 +11059,18 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
   compare.onkeydown=function(e){ if(e.key===' ' || e.key==='Enter'){ e.preventDefault(); showOriginal(); } };
   compare.onkeyup=endCompare;
   window.addEventListener('blur',endCompare);
+  // Only opt into hardware keys that actually arrive in this document.
+  // Leave volume control, text entry and normal keyboard navigation alone otherwise.
+  var buttonShutter=false;
+  byId('armKeys').onclick=function(){
+    buttonShutter=!buttonShutter;
+    this.setAttribute('aria-pressed',buttonShutter);
+    this.classList.toggle('on',buttonShutter);
+    this.textContent='Button shutter · '+(buttonShutter?'On':'Off');
+    byId('keyHint').textContent=buttonShutter?
+      'Close settings. Try a camera key or a remote sending Enter. Volume works only if your browser passes it through. If the volume changes, try Phone camera instead.':
+      'Phone camera opens your device camera where supported. Use its volume shutter, then return here to apply this look. Tap the white shutter to save.';
+  };
   document.addEventListener('keydown',function(e){
     if(byId('lab').open || e.altKey || e.ctrlKey || e.metaKey) return;
     if(e.key==='Escape'){
@@ -10717,6 +11080,14 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
       return;
     }
     if(!ready || document.body.matches('.sheet-open,.launch-open') || e.target.matches('input,select,textarea')) return;
+    if(buttonShutter && pageActive && !document.hidden && !e.defaultPrevented && !e.isComposing &&
+       !e.target.isContentEditable && !e.shiftKey && !recording && !gifOn && !gifBusy &&
+       (['Camera','CameraShutter','AudioVolumeUp','AudioVolumeDown','VolumeUp','VolumeDown'].indexOf(e.key)>=0 ||
+        (e.key==='Enter' && !e.target.closest('button,a')))){
+      e.preventDefault();
+      if(!e.repeat) byId('bShot').click();
+      return;
+    }
     if(e.key==='ArrowRight' || e.key==='ArrowLeft'){
       e.preventDefault(); activate(neighbour(e.key==='ArrowRight'?1:-1),true);
     }
@@ -10882,13 +11253,14 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
     if(waitingForLens && !recording) return 100;
     // These cameras are deterministic for still files. Changes to
     // controls, touch position, source or size invalidate lastEffectAt.
-    if(PHOTO.kind()==='image' && (additions.indexOf(id)>=0 || gestureCameras.indexOf(id)>=0) && lastEffectAt &&
+    if(PHOTO.kind()==='image' && (additions.indexOf(id)>=0 || gestureCameras.indexOf(id)>=0 || experiments.indexOf(id)>=0) && lastEffectAt &&
        !recording && !gifOn) return Infinity;
     if(sampleImage && !recording && !gifOn){
       // A still Gamut plate is deterministic. Render only when a control changes.
       if(id==='gamut' && CAMS[cur].v.boil==='still' && CAMS[cur].v.view==='camera' && lastEffectAt) return Infinity;
       return 50;
     }
+    if(experiments.indexOf(id)>=0) return SLOW_DEVICE?58:30;
     if(!SLOW_DEVICE) return 0;
     if(id==='facet') return LOW_MEMORY?105:75;
     if(id==='joiner') return LOW_MEMORY?90:65;
@@ -12229,7 +12601,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
   // Only rebuild effects that can be reconstructed from one exposure.
   // Motion history, paintings, held frames and recordings keep their actual
   // pixels, so a still never replaces a trail with a newly empty buffer.
-  var singleExposure=gestureCameras.concat(['onebit','vhs','ascii','mosaic','facet','bluehell','prism',
+  var singleExposure=experiments.concat(gestureCameras,['onebit','vhs','ascii','mosaic','facet','bluehell','prism',
     'litho','bokeh','passes'],additions);
   function developLens(){
     var c=CAMS[cur];
@@ -13045,7 +13417,8 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
       fillRanges();
     }
     document.body.classList.toggle('sheet-open',!!v2);
-    byId(v2?'bClose':'bSetup').focus({preventScroll:true});
+    if(!v2 && buttonShutter){ frame.tabIndex=-1;frame.focus({preventScroll:true}); }
+    else byId(v2?'bClose':'bSetup').focus({preventScroll:true});
     document.getElementById('bSetup').className=v2?'tab on':'tab';
     document.getElementById('bSetup').setAttribute('aria-expanded',v2?'true':'false');
   }
@@ -13265,7 +13638,10 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
     }
     loadLabPhoto=function(file,camera){
       PHOTO.load(file,function(){
-        if(camera){ cur=CAMS.indexOf(camera);showUndo(null); }
+        if(camera){
+          if(camera!==CAMS[cur] && CAMS[cur].series) CAMS[cur].series.clear();
+          cur=CAMS.indexOf(camera);showUndo(null);
+        }
         enter(false);
       },function(){ toast('Could not load this frame'); });
     };
@@ -13313,6 +13689,18 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
       // user gesture — this tap is the first one available for that
       try { motion.requestPermission(); } catch(e){}
     }
+    var phonePick=byId('phonePick');
+    byId('phoneShot').onclick=function(){
+      if(recording || gifOn || gifBusy || developing || waitingForLens || byId('bShot').classList.contains('busy')){
+        toast('Finish the capture first');return;
+      }
+      phonePick.setAttribute('capture',stream && facing==='user'?'user':'environment');
+      phonePick.click();
+    };
+    phonePick.onchange=function(){
+      var file=phonePick.files[0]; phonePick.value='';
+      if(file) load(file);
+    };
     bPhoto.addEventListener('click', function(){ ask(); openSheet(false); });
     if(bGate) bGate.addEventListener('click', ask);
     bLive.addEventListener('click', function(){ openSheet(false); byId('bStart').click(); });
