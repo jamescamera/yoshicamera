@@ -133,6 +133,35 @@ The curved arrow undoes the last exposure. The white shutter saves the
 composition at any point, including any parts that are still live. Start over,
 Reset or switching to another camera clears the exposures.
 
+## Darkroom
+
+Tap **Lab** to try 12 looks on the same frame. Choose one and tap **Use**,
+or tap **Stack two** and pick a pair in order. The result opens on the full
+frame for adjustment. **Save sheet** downloads a 1200 × 1760 PNG of the
+square proofs. The sheet is a preview. Use the white shutter for a still.
+
+After a shot, **Lab → Roll** shows recent standard PNG prints. Open one,
+tap **1:1** and pan to inspect detail. **Original** switches to the imported
+file or the lens file when available, including any embedded metadata.
+**Try 12 looks** uses the viewfinder crop of a lens shot. Held frames,
+time-based effects and some special captures can be print-only. HDR and
+file-damage exports, GIFs and recordings bypass the roll.
+
+This roll lasts until reload or tab closure. It holds up to 12 prints and
+drops older ones as their files use up the device budget. **Clear roll**
+removes these copies. Downloads stay on your device.
+
+## Quick controls and film packs
+
+Drag a knurled wheel to make a relative adjustment. Tap the name above the
+right wheel to cycle through controls. Double-tap a wheel to reset its value.
+The sliders in **Adjust** still provide the full controls.
+
+Open **All 50 → Film packs**. Pick Chroma, Press, Physics, Time, Chaos or
+Lucky to limit the strip, swipes and arrow keys to a smaller selection. Lucky
+draws five different cameras each time. Tap the pack name to change it or
+return to all 50.
+
 ## What else it does
 
 - **Camera links.** In **Adjust → Info**, choose **Copy camera link** to share a
@@ -188,8 +217,12 @@ Reset or switching to another camera clears the exposures.
   frame from the shutter tap. The preferred stream width is 1920 pixels,
   2560 without a still API or 1600 on low-memory phones. The browser and
   camera choose the actual stream. The export keeps the viewfinder crop.
-  Single-frame exports have processing budgets of 3.2 to 8.5 MP on phones
-  and up to 12 MP on desktop. Effects can have smaller internal limits.
+  Standard single-frame exports have processing budgets of 3.2 to 8.5 MP on phones
+  and up to 12 MP on desktop. **Adjust → Export → Studio quality** raises
+  those limits to 8 or 12 MP on supported phones and 16.6 MP on desktop.
+  It reopens imported photos from the original file. This switch lasts for
+  the session and is disabled on low-memory devices. A smaller source, the
+  selected crop and individual effects can all limit the result.
   Cameras that depend on motion, and Hold, save the rendered moment.
 - **Extra white.** Exports a still as an Ultra HDR JPEG — an ordinary SDR
   image with a gain map appended, so HDR screens can drive the highlights
@@ -571,7 +604,8 @@ python3 -m http.server 8000
 Then visit `http://localhost:8000`.
 
 For the optional browser smoke test, install Python Playwright and its
-Chromium browser, then run `python3 tests/studio.py` from the project root.
+Chromium browser, then run `python3 tests/studio.py` and
+`python3 tests/darkroom.py` from the project root.
 Set `CHROMIUM_BIN` to use an existing Chromium executable. The tests use a
 synthetic video stream to check saved PNG dimensions on a small screen.
 
