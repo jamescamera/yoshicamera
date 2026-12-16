@@ -18,7 +18,7 @@ A project by [Yoshi Babaganoush](https://x.com/minted_i).
 
 ## The cameras
 
-Try all 48 cameras on the sample portrait before giving the browser camera
+Try all 49 cameras on the sample portrait before giving the browser camera
 access. Choose **Open camera** for a live view, or **Import** for a photo
 or video. **Adjust** opens the controls beneath or beside the picture.
 The viewfinder keeps its framing and brightness. Use **Look** for effect
@@ -29,6 +29,7 @@ white shutter to take a photo while adjusting. **Done** returns to the strip.
 | Camera | What it does |
 |---|---|
 | Gamut | Every colour, once |
+| [Stutter](https://yoshicamera.com/#stutter) | Repeat an eye or a smile |
 | [Heist](https://yoshicamera.com/#heist) | Rebuild a scene using the pixels of another |
 | [Ping](https://yoshicamera.com/#ping) | Watch a wave find its way around colour boundaries |
 | [Scrawl](https://yoshicamera.com/#scrawl) | Print a portrait from your own handwriting |
@@ -87,8 +88,8 @@ same file.
 
 - Tap a preview, flick through the strip or drag the ticks below it. A drag
   names each camera as you go and switches when you lift your finger.
-- Tap the camera name or **All 48** to search names and descriptions.
-  **New** shows the four latest cameras. **Touch** finds cameras you can manipulate directly. **Sound** finds
+- Tap the camera name or **All 49** to search names and descriptions.
+  **New** shows the five latest cameras. **Touch** finds cameras you can manipulate directly. **Sound** finds
   the ones that respond to the microphone. Tap the star to pin the current
   camera, then choose **Pinned** to find it again.
 - Swipe the picture to switch cameras. On cameras that use drags for their
@@ -101,16 +102,22 @@ same file.
 
 The strip shows a common subject so you can compare different algorithms.
 The source is a generated British Shorthair portrait in `assets/studio.webp`.
-The previews in `assets/cameras.webp`, `assets/collection.webp`, `assets/oddities.webp` and
-`assets/gestures.webp` are Yoshi Camera renders indexed by camera ID.
+The previews in `assets/cameras.webp`, `assets/collection.webp`, `assets/oddities.webp`,
+`assets/stutter.webp` and `assets/gestures.webp` are Yoshi Camera renders indexed by camera ID.
 The full picker can also show your last frame from each camera.
 
 ---
 
 ## Oddities
 
-Choose **All 48 → Film packs → Oddities**. Try these four experiments.
+Choose **All 49 → Film packs → Oddities**. Try these five experiments.
 
+- **Stutter** cuts a single frame into a collage. Try a close portrait.
+  It looks for two dark details and a bright gap between them. Tap or drag
+  to pick the detail yourself. Use **Cut size** to change the scale,
+  **Repeats** to change the length of the run and **Slip** to stagger the
+  strips. Choose **Rows** or **Columns** for a single direction. **Reset**
+  restores automatic placement and the original layout.
 - **Heist** lets you steal a sunset and spend its pixels on a portrait.
   Tap **Steal pixels**, then point at a new scene or import a second photo.
   Drag sideways to circulate the colours. At full Mix each pixel of the
@@ -144,7 +151,7 @@ The setting resets on reload. Space also works with the viewfinder focused.
 
 ## Four cameras to steer by touch
 
-Choose **All 48 → Touch**. In **Melt**, drag across a bright edge to pull
+Choose **All 49 → Touch**. In **Melt**, drag across a bright edge to pull
 its colour down the picture. Change direction in **Adjust → Look**.
 In **Rush**, put the sharp centre over an eye or a light. In **Mercury**,
 drag the light across the scene and try Oil, Gold and Silver.
@@ -190,10 +197,10 @@ Drag a knurled wheel to make a relative adjustment. Tap the name above the
 right wheel to cycle through controls. Double-tap a wheel to reset its value.
 The sliders in **Adjust** still provide the full controls.
 
-Open **All 48 → Film packs**. Pick Oddities, Chroma, Press, Physics, Time, Chaos or
+Open **All 49 → Film packs**. Pick Oddities, Chroma, Press, Physics, Time, Chaos or
 Lucky to limit the strip, swipes and arrow keys to a smaller selection. Lucky
 draws five different cameras each time. Tap the pack name to change it or
-return to all 48.
+return to all 49.
 
 ## What else it does
 
@@ -525,10 +532,10 @@ handed to a second camera as though it were the lens. Both are chosen from
 **Adjust**, and a switch shows either camera's controls — its own
 settings, shared with that camera on its own rather than copied. Dice rolls
 the pair as well as the settings, which is the quickest way through the
-2,070 combinations. A WebGL camera can go first but not second,
+2,162 combinations. A WebGL camera can go first but not second,
 because the second stage draws on the ordinary canvas the shutter saves.
 
-The other 47 cameras each implement their own transform the same way —
+The other 48 cameras each implement their own transform the same way —
 hand-written canvas/WebGL code reading the raw frame — rather than sharing
 one filter pipeline with different parameters.
 
@@ -560,7 +567,7 @@ clip reports correctly everywhere it's opened.
 **Is there depth estimation or segmentation in here?**
 
 No. No depth pass, no segmentation, no face detection, no model of any kind,
-in any of the 48 cameras. Stain looks like segmentation and isn't: your finger
+in any of the 49 cameras. Stain looks like segmentation and isn't: your finger
 does the choosing, and the camera only works out what "like that" means —
 the same colour, the same brightness, whatever is moving, or simply here. A
 tap is a perfectly good selection when the person tapping can see the picture,
@@ -596,7 +603,7 @@ Dither changes which pixel receives each colour. The palette stays intact.
 
 ## Running it yourself
 
-The app runs directly from `index.html` and the four images under `assets/`.
+The app runs directly from `index.html` and the images under `assets/`.
 There is no build step. Keep `sw.js`, `manifest.webmanifest` and the three
 icon files alongside it for installation and offline use.
 

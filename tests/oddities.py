@@ -1,4 +1,4 @@
-"""Browser tests for the four experimental cameras and shutter inputs."""
+"""Browser tests for the five experimental cameras and shutter inputs."""
 import base64
 import os
 from pathlib import Path
@@ -19,10 +19,10 @@ def check(browser, base):
     assert page.evaluate("fetch('assets/oddities.webp').then(x => x.ok)")
     page.locator("#railGrid").tap()
     page.locator("[data-filter=fresh]").tap()
-    assert page.locator(".tile:visible b").all_inner_texts() == ["Heist", "Ping", "Scrawl", "Hunt"]
+    assert page.locator(".tile:visible b").all_inner_texts() == ["Stutter", "Heist", "Ping", "Scrawl", "Hunt"]
     page.locator("#packsToggle").tap()
     page.locator("#packGrid strong", has_text="Oddities").tap()
-    expect(page.locator("#rack button")).to_have_count(4)
+    expect(page.locator("#rack button")).to_have_count(5)
 
     # An opaque donor with a unique colour at every position. Change the
     # subject through the native-camera file input after banking this image.
@@ -95,6 +95,36 @@ def check(browser, base):
     expect(page.locator("#huntLens")).to_be_visible()
     page.locator("#next").tap()
     expect(page.locator("#huntLens")).to_be_hidden()
+    expect(page.locator("#hName")).to_have_text("Stutter")
+    page.set_input_files("#fPick", {"name":"coordinates.png", "mimeType":"image/png",
+                                    "buffer":base64.b64decode(payload)})
+    expect(page.locator("#toast")).to_contain_text("coordinates")
+    initial = download(page, "#bShot")
+    stage = page.locator("#stage").bounding_box()
+    page.touchscreen.tap(stage["x"] + stage["width"]*.4, stage["y"] + stage["height"]*.55)
+    expect(page.locator("#hSub")).to_contain_text("Reset for auto")
+    cut = download(page, "#bShot")
+    assert size(cut) == (192, 192) and cut != initial
+    # Each input pixel encodes its coordinates. The selected pixel should
+    # now recur at multiple heights and the untouched corner should survive.
+    assert page.evaluate("""async data => {
+        const image = new Image();
+        image.src = "data:image/png;base64," + data;
+        await image.decode();
+        const g = document.createElement("canvas").getContext("2d");
+        g.canvas.width = g.canvas.height = 192;
+        g.drawImage(image,0,0);
+        const p=g.getImageData(0,0,192,192).data;
+        let copies=0;
+        for(let y=0;y<192;y++){
+            const i=(y*192+77)*4;
+            if(Math.abs(p[i]-77)<=2 && Math.abs(p[i+1]-106)<=1) copies++;
+        }
+        return copies>=10 && p[0]===0 && p[1]===0 && p[2]===100;
+    }""", base64.b64encode(cut).decode())
+    page.locator("#qReset").tap()
+    assert download(page, "#bShot") == initial
+    page.locator("#next").tap()
     expect(page.locator("#hName")).to_have_text("Heist")
     expect(page.locator("#advance")).to_have_text("Steal pixels")
 
