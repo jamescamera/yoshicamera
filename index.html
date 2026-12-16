@@ -5,15 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0C0D10">
 <title>YOSHI CAMERA — one shutter, every camera</title>
-<meta name="description" content="Fifty-four cameras that refuse to behave, on one shutter. Runs entirely in your browser — your camera feed never leaves your device.">
+<meta name="description" content="Forty-nine cameras that refuse to behave, on one shutter. Runs entirely in your browser — your camera feed never leaves your device.">
 
 <meta property="og:type" content="website">
-<meta property="og:title" content="Yoshi Camera — fifty-four cameras, one shutter">
-<meta property="og:description" content="Fifty-four cameras that refuse to behave, on one shutter. Your camera feed never leaves your device.">
+<meta property="og:title" content="Yoshi Camera — forty-nine cameras, one shutter">
+<meta property="og:description" content="Forty-nine cameras that refuse to behave, on one shutter. Your camera feed never leaves your device.">
 <meta property="og:image" content="share.png">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Yoshi Camera — fifty-four cameras, one shutter">
-<meta name="twitter:description" content="Fifty-four cameras that refuse to behave, on one shutter.">
+<meta name="twitter:title" content="Yoshi Camera — forty-nine cameras, one shutter">
+<meta name="twitter:description" content="Forty-nine cameras that refuse to behave, on one shutter.">
 <meta name="twitter:image" content="share.png">
 <meta name="twitter:creator" content="@minted_i">
 
@@ -723,7 +723,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
     <button id="packsToggle">Film packs</button>
     <button id="launchX" data-icon="close" aria-label="Close cameras"></button>
   </div>
-  <div id="packGrid" hidden><button id="ejectPack">Use all 54 cameras</button></div>
+  <div id="packGrid" hidden><button id="ejectPack">Use all 49 cameras</button></div>
   <input type="search" id="search" placeholder="Search cameras or effects" aria-label="Search cameras or effects" autocomplete="off">
   <div id="filters">
     <button data-filter="all" aria-pressed="true">All</button>
@@ -1952,7 +1952,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
   (function(){
     var ramp=[], atlas=null, GW=0, GH=0, cols=0, rows=0, gi=null, headY=null, spd=null;
     var src=null, body=null, head=null, pixels=null, lev=makeLeveller(), builtFor=-1;
-    var v={ col:'green', pol:'pos', size:11, fall:40, trail:24, leg:90, bloom:24 };
+    var v={ col:'green', pol:'pos', size:8, fall:40, trail:48, leg:90, bloom:90 };
 
     function buildRamp(cell){
       GW=Math.max(4,Math.round(cell)); GH=Math.max(4,Math.round(cell*1.34));
@@ -2014,7 +2014,8 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
       init:build, size:build,
       frame:function(){
         if(!ramp.length || !grabInto(src,cols,rows)) return;
-        pixels=src.x.getImageData(0,0,cols,rows).data;
+        var cells=src.x.getImageData(0,0,cols,rows);
+        pixels=cells.data;
         lev.read(pixels,cols*rows);
         if(!held){
           // with Sound on, the room's loudness pours more rain
@@ -2042,7 +2043,9 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
             lit=(dist>=0&&dist<trail)?(1-dist/trail):0;
             if(v.pol==='neg') lum=1-lum;     // ink on paper rather than light in the dark
             lum=Math.pow(lum,0.72);          // lift the mid-tones
-            a=lum*(0.66+lit*0.34);
+            a=lum*(1.03+lit*0.65);
+            // Diffuse phosphor glow at one sample per glyph. Keep shadows dark.
+            pixels[o+3]=Math.min(255,lum*lum*(105+lit*135));
             if(a<0.02) continue;
             if(a>1)a=1;
             idx=leg>0?Math.round(lum*last*leg+(gi[i]/255*last)*(1-leg)):(gi[i]%ramp.length);
@@ -2065,8 +2068,20 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
         head.x.globalCompositeOperation='source-over';
         ctx.globalCompositeOperation='source-over';
         ctx.fillStyle='#05070A'; ctx.fillRect(0,0,SW,SH);
-        ctx.drawImage(body.c,0,0);
         var bl=v.bloom/100;
+        if(bl>0){
+          src.x.putImageData(cells,0,0);
+          if(v.col!=='true'){
+            src.x.globalCompositeOperation='source-in';
+            src.x.fillStyle=body.x.fillStyle;
+            src.x.fillRect(0,0,cols,rows);
+            src.x.globalCompositeOperation='source-over';
+          }
+          ctx.globalAlpha=bl;
+          ctx.drawImage(src.c,0,0,SW,SH);
+          ctx.globalAlpha=1;
+        }
+        ctx.drawImage(body.c,0,0);
         if(bl>0){ ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=bl*0.5; ctx.drawImage(body.c,0,0); ctx.globalAlpha=1; }
         ctx.globalCompositeOperation='lighter';
         ctx.drawImage(head.c,0,0);
@@ -2813,7 +2828,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
   (function(){
     var src=mk(), SW2=SLOW_DEVICE?360:480, SH2=480, hist=[], n=0;
     var centreX=.5, centreY=.48, targetX=.5, targetY=.48;
-    var v={ mode:'orbit', dye:'clean', rings:29, memory:52, twist:0, aberration:0, pulse:30, drift:0 };
+    var v={ mode:'orbit', dye:'clean', rings:29, memory:52, twist:38, aberration:0, pulse:30, drift:0 };
     function build(){
       SW2=SLOW_DEVICE?(LOW_MEMORY?320:360):480;
       SH2=Math.max(80,Math.round(SW2*(H/Math.max(W,1))));
@@ -3168,7 +3183,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
   /* ---------------- SHATTER — a time-displacement camera ---------------- */
   (function(){
     var src=mk(),SW2=520,SH2=520,hist=[],n=0;
-    var v={ mode:'panes', shards:24, memory:100, offset:0, drift:0, seam:0 };
+    var v={ mode:'panes', shards:13, memory:100, offset:42, drift:0, seam:20 };
     function build(){SW2=Math.max(320,Math.min(640,Math.round(W*0.9)));SH2=Math.max(200,Math.round(SW2*(H/Math.max(W,1))));src.c.width=SW2;src.c.height=SH2;hist=[];n=0;}
     function capture(){if(!grabInto(src,SW2,SH2))return false;if((n++%2)===0){var q=mk(SW2,SH2);q.x.drawImage(src.c,0,0);hist.unshift(q);if(hist.length>Math.min(42,histCap()))hist.pop();}return true;}
     reg({
@@ -3930,221 +3945,6 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
     });
   })();
 
-  /* ---------------- POTATO — the cheap old-phone sensor ---------------- */
-  (function(){
-    var src=mk(), out=mk(), img=null, last=null, noise=null, RW=144,RH=192,frameN=0,skipN=0;
-    var v={ phone:'flip', osd:'file', codec:'real', pixels:144, jpeg:68, sensor:62, sharp:76, smear:30, lag:42 };
-    var raw=null, pR=null, pG=null, pB=null, pL=null, pY=null, pCb=null, pCr=null, cW=0, cH=0;
-
-    /* ---- a real Bayer sensor: one colour per photosite, guessed back ---- */
-    function mosaic(s){
-      var x,y,i,o;
-      for(y=0;y<RH;y++) for(x=0;x<RW;x++){
-        i=y*RW+x; o=i*4;
-        /* RGGB */
-        raw[i] = (y&1)===0 ? ((x&1)===0 ? s[o] : s[o+1])
-                           : ((x&1)===0 ? s[o+1] : s[o+2]);
-      }
-    }
-    function demosaic(){
-      var x,y,i,yu,yd,xl,xr,N,S,Wv,E,NW,NE,SW,SE,v0,ey,ex;
-      for(y=0;y<RH;y++){
-        yu=y>0?y-1:0; yd=y<RH-1?y+1:RH-1; ey=((y&1)===0);
-        for(x=0;x<RW;x++){
-          xl=x>0?x-1:0; xr=x<RW-1?x+1:RW-1; ex=((x&1)===0);
-          i=y*RW+x;
-          N=raw[yu*RW+x]; S=raw[yd*RW+x]; Wv=raw[y*RW+xl]; E=raw[y*RW+xr];
-          NW=raw[yu*RW+xl]; NE=raw[yu*RW+xr]; SW=raw[yd*RW+xl]; SE=raw[yd*RW+xr];
-          v0=raw[i];
-          if(ey&&ex){ pR[i]=v0; pG[i]=(N+S+Wv+E)*.25; pB[i]=(NW+NE+SW+SE)*.25; }
-          else if(!ey&&!ex){ pB[i]=v0; pG[i]=(N+S+Wv+E)*.25; pR[i]=(NW+NE+SW+SE)*.25; }
-          else if(ey&&!ex){ pG[i]=v0; pR[i]=(Wv+E)*.5; pB[i]=(N+S)*.5; }
-          else { pG[i]=v0; pR[i]=(N+S)*.5; pB[i]=(Wv+E)*.5; }
-        }
-      }
-    }
-
-    /* ---- a real JPEG: 8x8 DCT, quantised, brought back ---- */
-    var COS=null;
-    function cosTable(){
-      if(COS) return COS;
-      COS=new Float32Array(64);
-      for(var u=0;u<8;u++) for(var x=0;x<8;x++)
-        COS[u*8+x]=Math.cos((2*x+1)*u*Math.PI/16)*(u===0?Math.SQRT1_2:1)*0.5;
-      return COS;
-    }
-    var QY_BASE=[16,11,10,16,24,40,51,61, 12,12,14,19,26,58,60,55, 14,13,16,24,40,57,69,56,
-                 14,17,22,29,51,87,80,62, 18,22,37,56,68,109,103,77, 24,35,55,64,81,104,113,92,
-                 49,64,78,87,103,121,120,101, 72,92,95,98,112,100,103,99];
-    var QC_BASE=[17,18,24,47,99,99,99,99, 18,21,26,66,99,99,99,99, 24,26,56,99,99,99,99,99,
-                 47,66,99,99,99,99,99,99, 99,99,99,99,99,99,99,99, 99,99,99,99,99,99,99,99,
-                 99,99,99,99,99,99,99,99, 99,99,99,99,99,99,99,99];
-    var qY=new Float32Array(64), qC=new Float32Array(64), qMade=-1;
-    function quantFor(quality){
-      if(qMade===quality) return;
-      var sc = quality<50 ? 5000/Math.max(1,quality) : 200-2*quality, i, t;
-      for(i=0;i<64;i++){
-        t=Math.floor((QY_BASE[i]*sc+50)/100); qY[i]=t<1?1:(t>255?255:t);
-        t=Math.floor((QC_BASE[i]*sc+50)/100); qC[i]=t<1?1:(t>255?255:t);
-      }
-      qMade=quality;
-    }
-    var blk=new Float32Array(64), tmp=new Float32Array(64);
-    function codePlane(p,w,h,q){
-      var C=cosTable(), bx,by,x,y,u,vv,sx,sy,sum;
-      for(by=0;by<h;by+=8) for(bx=0;bx<w;bx+=8){
-        for(y=0;y<8;y++){ sy=by+y; if(sy>=h) sy=h-1;
-          for(x=0;x<8;x++){ sx=bx+x; if(sx>=w) sx=w-1; blk[y*8+x]=p[sy*w+sx]-128; } }
-        for(y=0;y<8;y++) for(u=0;u<8;u++){ sum=0; for(x=0;x<8;x++) sum+=blk[y*8+x]*C[u*8+x]; tmp[y*8+u]=sum; }
-        for(u=0;u<8;u++) for(vv=0;vv<8;vv++){ sum=0; for(y=0;y<8;y++) sum+=tmp[y*8+u]*C[vv*8+y];
-          blk[vv*8+u]=Math.round(sum/q[vv*8+u])*q[vv*8+u]; }
-        for(u=0;u<8;u++) for(y=0;y<8;y++){ sum=0; for(vv=0;vv<8;vv++) sum+=blk[vv*8+u]*C[vv*8+y]; tmp[y*8+u]=sum; }
-        for(y=0;y<8;y++){ sy=by+y; if(sy>=h) continue;
-          for(x=0;x<8;x++){ sx=bx+x; if(sx>=w) continue;
-            sum=0; for(u=0;u<8;u++) sum+=tmp[y*8+u]*C[u*8+x];
-            p[sy*w+sx]=sum+128; } }
-      }
-    }
-    function build(){
-      RW=Math.max(56,Math.min(360,v.pixels|0));RH=Math.max(48,Math.round(RW*(H/Math.max(W,1))));
-      src.c.width=RW;src.c.height=RH;out.c.width=RW;out.c.height=RH;img=out.x.createImageData(RW,RH);last=null;
-      noise=new Uint8Array(128*128);var i,s=991;for(i=0;i<noise.length;i++){s=(s*1103515245+12345)>>>0;noise[i]=(s>>>23)&255;}frameN=0;skipN=0;
-      var n=RW*RH;
-      raw=new Float32Array(n); pR=new Float32Array(n); pG=new Float32Array(n); pB=new Float32Array(n);
-      pL=new Float32Array(n); pY=new Float32Array(n);
-      cW=Math.ceil(RW/2); cH=Math.ceil(RH/2);
-      pCb=new Float32Array(cW*cH); pCr=new Float32Array(cW*cH);
-      qMade=-1;
-    }
-    function nv(x,y,k){return noise[(((y+k)&127)<<7)|((x+k*11)&127)]-128;}
-    function label(SW,SH){
-      if(v.osd==='off')return;var f=Math.max(12,Math.round(SW/38)),pad=Math.max(10,Math.round(SW*.025));
-      ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.font='700 '+f+'px Arial,sans-serif';ctx.textBaseline='bottom';ctx.shadowColor='rgba(0,0,0,.9)';ctx.shadowBlur=2;ctx.fillStyle='rgba(255,255,255,.92)';
-      if(v.osd==='file')ctx.fillText('IMG_'+('0000'+(42+Math.floor(frameN/10))).slice(-4)+'.JPG',pad,SH-pad);
-      else if(v.osd==='date'){var d=new Date();ctx.fillText(('0'+d.getDate()).slice(-2)+'/'+('0'+(d.getMonth()+1)).slice(-2)+'/2007  '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2),pad,SH-pad);}
-      else{ctx.fillText(v.phone==='webcam'?'USB CAMERA 1':'CAMERA',pad,SH-pad);ctx.fillText('VGA',SW-pad-ctx.measureText('VGA').width,SH-pad);}
-      ctx.restore();
-    }
-    reg({
-      id:'potato',name:'Potato',line:'A camera from a worse phone',
-      note:'The whole cheap pipeline, done properly rather than imitated: a real Bayer sensor that only sees one colour per photosite and has to guess the other two, unstable auto-exposure, dropped frames, the halo of fake sharpening, and a real 8x8 JPEG with its colour thrown away four to one — so the zips, ringing and blocks are the actual artefacts, not a drawing of them.',
-      v:v,
-      ctrl:[
-        {t:'seg',k:'phone',label:'Handset',opts:[['flip','Flip 2005'],['smart','Smart 2009'],['webcam','Webcam'],['toy','Toy']]},
-        {t:'seg',k:'osd',label:'Overlay',opts:[['file','Filename'],['date','Date'],['ui','Camera UI'],['off','Off']]},
-        {t:'seg',k:'codec',label:'Saved as',opts:[['real','Real JPEG'],['cheap','Rough']]},
-        {t:'sld',k:'pixels',label:'Sensor width',min:56,max:360,step:8,rebuild:true},
-        {t:'sld',k:'jpeg',label:'Compression damage',min:0,max:100},
-        {t:'sld',k:'sensor',label:'Sensor noise',min:0,max:100},
-        {t:'sld',k:'sharp',label:'Fake sharpness',min:0,max:100},
-        {t:'sld',k:'smear',label:'Greasy lens',min:0,max:100},
-        {t:'sld',k:'lag',label:'Frame lag',min:0,max:100}
-      ],
-      init:build,size:build,
-      frame:function(){
-        frameN++;var holdEvery=1+Math.floor((v.lag/100)*5);
-        if((frameN%holdEvery)!==0 && last){
-          var SW0=stage.width,SH0=stage.height;ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#050506';ctx.fillRect(0,0,SW0,SH0);ctx.imageSmoothingEnabled=false;ctx.drawImage(out.c,0,0,SW0,SH0);ctx.restore();label(SW0,SH0);hSub.textContent=RW+'×'+RH+' sensor · '+Math.round(30/holdEvery)+' fps';return;
-        }
-        if(!grabInto(src,RW,RH))return;
-        var s=src.x.getImageData(0,0,RW,RH).data,d=img.data,phone=v.phone;
-        var comp=v.jpeg/100,nz=v.sensor/100,sh=v.sharp/100,t=now()*.001;
-        var sat=phone==='flip'?.72:(phone==='smart'?.9:(phone==='webcam'?.58:1.35));
-        var gain=phone==='webcam'?1.12:(phone==='toy'?1.22:1.0);
-        var y,x,i,o,l,r,g,b,avg,edge,rowGain,nn,n=RW*RH,yu,yd,xl,xr;
-
-        /* 1. the sensor only ever sees one colour per photosite */
-        mosaic(s);
-        demosaic();
-
-        /* 2. everything the cheap pipeline does to it */
-        for(i=0;i<n;i++) pL[i]=.2126*pR[i]+.7152*pG[i]+.0722*pB[i];
-        for(y=0;y<RH;y++){
-          yu=y>0?y-1:0; yd=y<RH-1?y+1:RH-1;
-          rowGain=1+Math.sin(t*1.7+y*.028)*(.02+v.lag/100*.07);
-          for(x=0;x<RW;x++){
-            xl=x>0?x-1:0; xr=x<RW-1?x+1:RW-1;
-            i=y*RW+x;
-            l=pL[i];
-            avg=(pL[y*RW+xl]+pL[y*RW+xr]+pL[yu*RW+x]+pL[yd*RW+x])*.25;
-            edge=(l-avg)*sh*2.1;                    /* the halo of fake sharpening */
-            r=pR[i]+edge; g=pG[i]+edge*.72; b=pB[i]+edge;
-            l=.2126*r+.7152*g+.0722*b;
-            r=l+(r-l)*sat; g=l+(g-l)*sat; b=l+(b-l)*sat;
-            nn=nv(x,y,frameN&127)*nz*(phone==='webcam'?.58:.36);
-            r=(r*gain+nn*1.18)*rowGain; g=(g*gain+nn*.88)*rowGain; b=(b*gain+nn*1.35)*rowGain;
-            if(phone==='flip'){r+=7;b+=11;g-=3;}else if(phone==='webcam'){b+=8;g+=3;}else if(phone==='toy'){r+=13;b+=8;}
-            pR[i]=r; pG[i]=g; pB[i]=b;
-          }
-        }
-
-        /* 3. saved as a JPEG by something that could not afford a good one */
-        if(v.codec==='real' && comp>0){
-          quantFor(Math.max(2,Math.round(100-comp*97)));
-          var cw=cW, chh=cH, ci, i00, i01, i10, i11, x2, y2;
-          for(i=0;i<n;i++) pY[i]=.2126*pR[i]+.7152*pG[i]+.0722*pB[i];
-          for(y=0;y<chh;y++) for(x=0;x<cw;x++){
-            x2=x*2; y2=y*2;
-            i00=y2*RW+x2;
-            i01=y2*RW+Math.min(RW-1,x2+1);
-            i10=Math.min(RH-1,y2+1)*RW+x2;
-            i11=Math.min(RH-1,y2+1)*RW+Math.min(RW-1,x2+1);
-            ci=y*cw+x;
-            pCb[ci]=128+((pB[i00]-pY[i00])+(pB[i01]-pY[i01])+(pB[i10]-pY[i10])+(pB[i11]-pY[i11]))*.25;
-            pCr[ci]=128+((pR[i00]-pY[i00])+(pR[i01]-pY[i01])+(pR[i10]-pY[i10])+(pR[i11]-pY[i11]))*.25;
-          }
-          codePlane(pY,RW,RH,qY);
-          codePlane(pCb,cw,chh,qC);
-          codePlane(pCr,cw,chh,qC);
-          for(y=0;y<RH;y++) for(x=0;x<RW;x++){
-            i=y*RW+x; ci=((y>>1)*cw)+(x>>1); o=i*4;
-            l=pY[i];
-            r=l+(pCr[ci]-128); b=l+(pCb[ci]-128);
-            g=l-0.2972*(pCr[ci]-128)-0.1010*(pCb[ci]-128);
-            d[o]=clamp(r,0,255)|0; d[o+1]=clamp(g,0,255)|0; d[o+2]=clamp(b,0,255)|0; d[o+3]=255;
-          }
-        } else {
-          var q=2+Math.round(comp*(phone==='flip'?31:22)), block;
-          for(y=0;y<RH;y++) for(x=0;x<RW;x++){
-            i=y*RW+x; o=i*4;
-            block=(nv((x>>3),(y>>3),17)/128)*comp*11;
-            d[o]=clamp(Math.round((pR[i]+block)/q)*q,0,255);
-            d[o+1]=clamp(Math.round((pG[i]+block)/q)*q,0,255);
-            d[o+2]=clamp(Math.round((pB[i]+block)/q)*q,0,255);
-            d[o+3]=255;
-          }
-        }
-        out.x.putImageData(img,0,0);last=img;
-        var SW=stage.width,SH=stage.height;
-        ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#050506';ctx.fillRect(0,0,SW,SH);ctx.imageSmoothingEnabled=false;
-        var roll=Math.sin(t*2.2)*v.lag/100*SW*.004;
-        var bands=phone==='smart'?10:7, bh=SH/bands;
-        for(var k=0;k<bands;k++){
-          var ox=Math.sin(t*3.1+k*.83)*roll*(k/bands);
-          ctx.drawImage(out.c,0,k*RH/bands,RW,RH/bands,ox,k*bh,SW,bh+1);
-        }
-        if(v.smear>0){
-          var sm=v.smear/100;ctx.globalCompositeOperation='screen';ctx.globalAlpha=.06+sm*.18;ctx.filter='blur('+Math.round(2+sm*14)+'px)';ctx.drawImage(out.c,SW*-.01,SH*-.01,SW*1.02,SH*1.02);ctx.filter='none';
-          var gx=ctx.createRadialGradient(SW*.28,SH*.22,0,SW*.28,SH*.22,Math.max(SW,SH)*.42);gx.addColorStop(0,'rgba(255,245,220,'+(.08+sm*.18)+')');gx.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=gx;ctx.fillRect(0,0,SW,SH);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
-        }
-        var vign=ctx.createRadialGradient(SW*.5,SH*.48,Math.min(SW,SH)*.22,SW*.5,SH*.5,Math.max(SW,SH)*.7);vign.addColorStop(.45,'rgba(0,0,0,0)');vign.addColorStop(1,'rgba(0,0,0,'+(.18+v.smear/100*.22)+')');ctx.fillStyle=vign;ctx.fillRect(0,0,SW,SH);
-        var hot=Math.floor(nz*18);for(var z=0;z<hot;z++){var hx=hash2(z*29,3)*SW,hy=hash2(z*31,7)*SH;ctx.fillStyle=z%3===0?'rgba(255,40,80,.72)':'rgba(255,255,255,.45)';ctx.fillRect(hx,hy,Math.max(1,SW/900),Math.max(1,SH/900));}
-        ctx.restore();label(SW,SH);hSub.textContent=RW+'×'+RH+' bayer sensor · '+Math.round(30/holdEvery)+' fps · '+(v.codec==='real'?('quality '+Math.max(2,Math.round(100-(v.jpeg/100)*97))):'rough');
-      }
-    });
-  })();
-
-
-
-
-
-
-
-
-
-
-
-
   /* ---------------- ASCII DELUXE — a high-detail glyph camera ---------------- */
   (function(){
     var src=mk(), paint=mk(), trailA=mk(), trailB=mk(), atlas=mk(), lastDraw=0, atlasKey='', tile=0;
@@ -4237,51 +4037,6 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
       }
     });
   })();
-
-
-  /* ---------------- LIFEFORM — a cellular automata camera ---------------- */
-  (function(){
-    var src=mk(), boardW=0, boardH=0, N=0, stateA=null, stateB=null, ageA=null, ageB=null, seedLum=null, prevLum=null, colR=null, colG=null, colB=null, nxtR=null, nxtG=null, nxtB=null;
-    var focusX=.5, focusY=.5, targetX=.5, targetY=.5, lastDraw=0, accum=0;
-    var v={ rule:'seeds', seed:'motion', palette:'neon', cell:6, density:42, mutate:50, decay:100, speed:56, glow:0 };
-    function alloc(){ var cell=clamp(v.cell|0,4,18); boardW=Math.max(24,Math.ceil(stage.width/cell)); boardH=Math.max(24,Math.ceil(stage.height/cell)); N=boardW*boardH; stateA=new Uint8Array(N); stateB=new Uint8Array(N); ageA=new Float32Array(N); ageB=new Float32Array(N); seedLum=new Float32Array(N); prevLum=new Float32Array(N); colR=new Float32Array(N); colG=new Float32Array(N); colB=new Float32Array(N); nxtR=new Float32Array(N); nxtG=new Float32Array(N); nxtB=new Float32Array(N); }
-    function swapBoards(){ var t=stateA; stateA=stateB; stateB=t; t=ageA; ageA=ageB; ageB=t; t=colR; colR=nxtR; nxtR=t; t=colG; colG=nxtG; nxtG=t; t=colB; colB=nxtB; nxtB=t; }
-    function build(){ alloc(); }
-    function seedSignal(lum,edge,motion,sat){ if(v.seed==='bright') return lum; if(v.seed==='edges') return edge; if(v.seed==='colour') return sat*.7+edge*.3; return motion*.75+edge*.25; }
-    function born(rule,n){ if(rule==='highlife') return n===3 || n===6; if(rule==='seeds') return n===2; if(rule==='daynight') return n===3 || n===6 || n===7 || n===8; return n===3; }
-    function survive(rule,n){ if(rule==='highlife') return n===2 || n===3; if(rule==='seeds') return false; if(rule==='daynight') return n===3 || n===4 || n===6 || n===7 || n===8; return n===2 || n===3; }
-    function colourise(r,g,b){ if(v.palette==='petri') return [Math.min(255,r*.25+g*.95), Math.min(255,g*1.1+b*.15+40), Math.min(255,b*.18+g*.2)]; if(v.palette==='amber') return [Math.min(255,r*.95+g*.75+50), Math.min(255,g*.55+r*.15+20), Math.min(255,b*.1)]; if(v.palette==='ice') return [Math.min(255,b*.65+g*.2), Math.min(255,g*.85+b*.25+40), Math.min(255,b*1.1+r*.08+60)]; return [Math.min(255,r*.9+40), Math.min(255,g*.95+20), Math.min(255,b*1.05+60)]; }
-    reg({
-      id:'lifeform',name:'Lifeform',line:'A cellular automata camera',
-      note:'The camera seeds a living grid. Movement, edges or colour inject new cells, then the board evolves under different automata rules. Keep still and colonies stabilise; move and they bloom or collapse. Drag to inject a pulse of life into the board.',
-      v:v,
-      ctrl:[ {t:'seg',k:'rule',label:'Rule',opts:[['life','Life'],['highlife','HighLife'],['seeds','Seeds'],['daynight','Day&Night']]}, {t:'seg',k:'seed',label:'Seed from',opts:[['motion','Motion'],['edges','Edges'],['bright','Brightness'],['colour','Colour']]}, {t:'seg',k:'palette',label:'Palette',opts:[['neon','Neon'],['petri','Petri'],['amber','Amber'],['ice','Ice']]}, {t:'sld',k:'cell',label:'Cell size',min:4,max:18,rebuild:true}, {t:'sld',k:'density',label:'Density',min:0,max:100}, {t:'sld',k:'mutate',label:'Mutation',min:0,max:100}, {t:'sld',k:'decay',label:'Decay',min:0,max:100}, {t:'sld',k:'speed',label:'Speed',min:0,max:100}, {t:'sld',k:'glow',label:'Glow',min:0,max:100} ],
-      init:build,size:build,
-      touch:function(x,y){ targetX=x; targetY=y; },
-      frame:function(){
-        var SW=stage.width, SH=stage.height, stamp=now(); if(!developing && SLOW_DEVICE && stamp-lastDraw<55) return; lastDraw=stamp; var cell=clamp(v.cell|0,4,18); if(boardW!==Math.max(24,Math.ceil(SW/cell)) || boardH!==Math.max(24,Math.ceil(SH/cell)) || !stateA) build(); if(!grabInto(src,boardW,boardH)) return;
-        var data=src.x.getImageData(0,0,boardW,boardH).data, bg=v.palette==='petri'?'#081108':v.palette==='amber'?'#130C05':v.palette==='ice'?'#061018':'#06080D', glow=v.glow/100, density=v.density/100, mutate=v.mutate/100, decay=v.decay/100; var frameStep=1 + Math.round((100-v.speed)/24); accum=(accum+1)%frameStep; focusX += (targetX-focusX)*.12; focusY += (targetY-focusY)*.12;
-        var i,j,idx,p,r,g,b,lum,left,right,up,down,edge,sat,motion,sig,col;
-        for(j=0;j<boardH;j++) for(i=0;i<boardW;i++){
-          idx=j*boardW+i; p=idx*4; r=data[p]; g=data[p+1]; b=data[p+2]; lum=(.2126*r+.7152*g+.0722*b)/255; left=i>0?(0.2126*data[p-4]+0.7152*data[p-3]+0.0722*data[p-2])/255:lum; right=i<boardW-1?(0.2126*data[p+4]+0.7152*data[p+5]+0.0722*data[p+6])/255:lum; up=j>0?(0.2126*data[p-boardW*4]+0.7152*data[p-boardW*4+1]+0.0722*data[p-boardW*4+2])/255:lum; down=j<boardH-1?(0.2126*data[p+boardW*4]+0.7152*data[p+boardW*4+1]+0.0722*data[p+boardW*4+2])/255:lum; edge=clamp((Math.abs(right-left)+Math.abs(down-up))*2.0,0,1.2); sat=(Math.max(r,Math.max(g,b))-Math.min(r,Math.min(g,b)))/255; motion=Math.abs(lum-prevLum[idx]); prevLum[idx]=lum; seedLum[idx]=lum; sig=seedSignal(lum,edge,motion,sat); if(sig > (0.54-density*.34) && (sig>.85 || hash2(i+stamp*.001,j+stamp*.001) < density*.22 + sig*.35)){ stateA[idx]=1; ageA[idx]=1; col=colourise(r,g,b); colR[idx]=col[0]; colG[idx]=col[1]; colB[idx]=col[2]; }
-        }
-        var tx=Math.floor(focusX*boardW), ty=Math.floor(focusY*boardH), rad=Math.max(2,Math.round(2+mutate*5));
-        for(j=-rad;j<=rad;j++) for(i=-rad;i<=rad;i++){ var xx=tx+i, yy=ty+j; if(xx<1||yy<1||xx>=boardW-1||yy>=boardH-1||i*i+j*j>rad*rad) continue; idx=yy*boardW+xx; if(hash2(xx+stamp*.01,yy-stamp*.01)>.35){ stateA[idx]=1; ageA[idx]=1; } }
-        if(accum===0){
-          for(j=1;j<boardH-1;j++) for(i=1;i<boardW-1;i++){
-            idx=j*boardW+i; var n=stateA[idx-boardW-1]+stateA[idx-boardW]+stateA[idx-boardW+1]+stateA[idx-1]+stateA[idx+1]+stateA[idx+boardW-1]+stateA[idx+boardW]+stateA[idx+boardW+1]; var alive=stateA[idx], next=alive?survive(v.rule,n):born(v.rule,n); if(hash2(i*17+stamp*.001,j*29-stamp*.001)<mutate*.006) next=1-next; stateB[idx]=next?1:0;
-            if(next){ var rs=0,gs=0,bs=0,c=0,ii,jj,id2; for(jj=-1;jj<=1;jj++) for(ii=-1;ii<=1;ii++) if(ii||jj){ id2=idx+jj*boardW+ii; if(stateA[id2]){ rs+=colR[id2]; gs+=colG[id2]; bs+=colB[id2]; c++; } } if(c){ nxtR[idx]=rs/c; nxtG[idx]=gs/c; nxtB[idx]=bs/c; } else { nxtR[idx]=colR[idx]; nxtG[idx]=colG[idx]; nxtB[idx]=colB[idx]; } ageB[idx]=Math.min(1, alive ? ageA[idx]+.06 : .35 + seedLum[idx]*.65); } else { nxtR[idx]=colR[idx]; nxtG[idx]=colG[idx]; nxtB[idx]=colB[idx]; ageB[idx]=Math.max(0, ageA[idx]-(.02+decay*.03)); }
-          }
-          swapBoards();
-        }
-        ctx.setTransform(1,0,0,1,0,0); ctx.globalCompositeOperation='source-over'; ctx.globalAlpha=1; ctx.fillStyle=bg; ctx.fillRect(0,0,SW,SH); var cw=SW/boardW, ch=SH/boardH;
-        for(j=0;j<boardH;j++) for(i=0;i<boardW;i++){ idx=j*boardW+i; var a=ageA[idx]; if(a<=0.01) continue; var rr=Math.max(0,Math.min(255,colR[idx]|0)), gg=Math.max(0,Math.min(255,colG[idx]|0)), bb=Math.max(0,Math.min(255,colB[idx]|0)); ctx.globalAlpha=Math.min(1, stateA[idx] ? (.24+a*.92) : a*.22); ctx.fillStyle='rgb('+rr+','+gg+','+bb+')'; ctx.fillRect(i*cw,j*ch,Math.ceil(cw)+.2,Math.ceil(ch)+.2); }
-        if(glow>0.01 && 'filter' in ctx && !SLOW_DEVICE){ ctx.save(); ctx.globalCompositeOperation='screen'; ctx.globalAlpha=.06+glow*.24; ctx.filter='blur('+Math.round(2+glow*14)+'px)'; ctx.drawImage(stage,0,0); ctx.restore(); }
-        ctx.globalAlpha=.08; ctx.strokeStyle='rgba(255,255,255,.08)'; for(i=1;i<boardW;i++){ ctx.beginPath(); ctx.moveTo(i*cw,0); ctx.lineTo(i*cw,SH); ctx.stroke(); } for(j=1;j<boardH;j++){ ctx.beginPath(); ctx.moveTo(0,j*ch); ctx.lineTo(SW,j*ch); ctx.stroke(); } ctx.globalAlpha=1; var aliveCount=0; for(i=0;i<N;i++) aliveCount+=stateA[i]?1:0; hSub.textContent=commas(aliveCount)+' live cells · '+v.rule+' · '+v.seed+(SLOW_DEVICE?' · mobile safe':'');
-      }
-    });
-  })();
-  /* Curated launch order */
 
 
   /* --- new hybrids: Veil, Fresco, Vaporwave --- */
@@ -4506,142 +4261,6 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
     });
   })();
 
-
-  /* ---------------- COLONY — a friend-and-enemy camera ----------------
-     Every dot secretly keeps a friend and an enemy among the others. Each
-     step it drifts a little toward the middle of the frame, takes a large
-     step toward its friend, and a small step away from its enemy — then,
-     now and again, one dot picks a new friend and enemy at random. No
-     dot knows the picture exists; the shapes are just what that much
-     loyalty and spite look like once a few hundred of them are loose in
-     the same small room. */
-  (function(){
-    var src=mk(), paint=mk(), px=null, py=null, friend=null, enemy=null, N=0, pickAcc=0, lastDraw=0;
-    var v={ ground:'paper', population:55, pull:35, loyalty:60, spite:35, fickle:40, trail:55 };
-
-    function targetN(){
-      // Live samples a dot's fill from the picture under it, so it only
-      // reads as the scene rather than a colour smear once there are enough
-      // dots to actually cover it — a swarm-sized population isn't enough.
-      var live=(v.ground==='live');
-      var base=live?(LOW_MEMORY?260:(SLOW_DEVICE?500:900)):(LOW_MEMORY?90:(SLOW_DEVICE?150:260));
-      var extra=live?(LOW_MEMORY?540:(SLOW_DEVICE?1300:2600)):(LOW_MEMORY?90:(SLOW_DEVICE?160:340));
-      return Math.max(24, Math.round(base+extra*(v.population/100)));
-    }
-    function rePick(i){
-      var f=(Math.random()*N)|0; while(f===i) f=(Math.random()*N)|0;
-      var e=(Math.random()*N)|0; while(e===i||e===f) e=(Math.random()*N)|0;
-      friend[i]=f; enemy[i]=e;
-    }
-    /* one tick of the sim: drift to centre, step to friend, step from enemy,
-       with a soft push back inward past 72% of the way to an edge so a
-       subgroup can't march the whole way out and sit pinned on the frame */
-    function step(SW,SH,pullK,loyaltyK,spiteK){
-      var cx=SW/2, cy=SH/2, halfW=SW/2, halfH=SH/2, wallStart=0.72, i;
-      pickAcc+=rate;
-      while(pickAcc>=1){ pickAcc--; rePick((Math.random()*N)|0); }
-      for(i=0;i<N;i++){
-        var f=friend[i], e=enemy[i];
-        var nx=px[i], ny=py[i];
-        nx+=(cx-nx)*pullK; ny+=(cy-ny)*pullK;
-        nx+=(px[f]-nx)*loyaltyK; ny+=(py[f]-ny)*loyaltyK;
-        nx+=(nx-px[e])*spiteK; ny+=(ny-py[e])*spiteK;
-        var ux=(nx-cx)/halfW, uy=(ny-cy)/halfH, aux=Math.abs(ux), auy=Math.abs(uy);
-        if(aux>wallStart){ var ov=(aux-wallStart)/(1-wallStart); nx-=(ux<0?-1:1)*ov*ov*halfW*0.09; }
-        if(auy>wallStart){ var ov2=(auy-wallStart)/(1-wallStart); ny-=(uy<0?-1:1)*ov2*ov2*halfH*0.09; }
-        if(nx<0)nx=0; else if(nx>SW)nx=SW;
-        if(ny<0)ny=0; else if(ny>SH)ny=SH;
-        px[i]=nx; py[i]=ny;
-      }
-    }
-    var rate=0.4;
-    function build(){
-      paint.c.width=stage.width; paint.c.height=stage.height;
-      N=targetN();
-      px=new Float32Array(N); py=new Float32Array(N);
-      friend=new Int32Array(N); enemy=new Int32Array(N);
-      var SW=stage.width, SH=stage.height, cx=SW/2, cy=SH/2, i;
-      for(i=0;i<N;i++){ px[i]=cx+rand(-1,1)*SW*0.4; py[i]=cy+rand(-1,1)*SH*0.4; }
-      for(i=0;i<N;i++) rePick(i);
-      pickAcc=0;
-      rate=0.02+(v.fickle/100)*0.6;
-      var pullK=(v.pull/100)*0.012+0.003, loyaltyK=(v.loyalty/100)*0.075+0.008, spiteK=(v.spite/100)*0.03+0.003;
-      // a fresh grid otherwise starts as the seed scatter it was born with —
-      // recognisably unfinished for the first second or two on a live feed.
-      // Run the sim forward in silence before the first pixel is ever shown,
-      // so it opens already looking like itself.
-      for(i=0;i<220;i++) step(SW,SH,pullK,loyaltyK,spiteK);
-      paint.x.setTransform(1,0,0,1,0,0);
-      paint.x.fillStyle=v.ground==='paper'?'#EDE7D8':'#0A0B0D';
-      paint.x.fillRect(0,0,paint.c.width,paint.c.height);
-    }
-    reg({
-      id:'colony', name:'Colony', line:'A friend-and-enemy camera',
-      note:'Every dot has one friend it is drawn to and one enemy it edges away from — nothing else. Loyalty and Spite set how hard, Fickle sets how often a dot swaps allegiances, and Pull is the whole room’s quiet drift back toward the middle. Paper keeps it as ink on a page; Live lets the picture colour each dot where it stands.',
-      v:v,
-      ctrl:[
-        {t:'seg',k:'ground',label:'Ground',opts:[['paper','Paper'],['dark','Dark'],['live','Live']],rebuild:true},
-        {t:'sld',k:'population',label:'Population',min:20,max:100,rebuild:true},
-        {t:'sld',k:'pull',label:'Pull',min:0,max:100},
-        {t:'sld',k:'loyalty',label:'Loyalty',min:0,max:100},
-        {t:'sld',k:'spite',label:'Spite',min:0,max:100},
-        {t:'sld',k:'fickle',label:'Fickle',min:0,max:100},
-        {t:'sld',k:'trail',label:'Trail',min:0,max:100}
-      ],
-      init:build, size:build,
-      frame:function(){
-        var stamp=now();
-        if(!developing && SLOW_DEVICE && stamp-lastDraw<(LOW_MEMORY?46:32)) return;
-        lastDraw=stamp;
-        if(paint.c.width!==stage.width || paint.c.height!==stage.height) build();
-        var SW=stage.width, SH=stage.height, live=(v.ground==='live');
-        if(live) grabInto(src,Math.max(2,Math.round(SW/6)),Math.max(2,Math.round(SH/6)));
-
-        rate=0.02+(v.fickle/100)*0.6;
-        var pullK=(v.pull/100)*0.012+0.003, loyaltyK=(v.loyalty/100)*0.075+0.008, spiteK=(v.spite/100)*0.03+0.003;
-        step(SW,SH,pullK,loyaltyK,spiteK);
-        var i;
-
-        var unit=Math.sqrt(SW*SH/N), rad=clamp(unit*0.16,1.3,9);
-        var fade=0.05+(1-v.trail/100)*0.35;
-        var ground=v.ground==='paper'?'#EDE7D8':(v.ground==='dark'?'#0A0B0D':'#0A0B0D');
-        var ink=v.ground==='paper'?'rgba(28,25,20,.85)':'rgba(232,228,218,.85)';
-        var pxctx=paint.x;
-        pxctx.setTransform(1,0,0,1,0,0);
-        pxctx.globalCompositeOperation='source-over';
-        pxctx.globalAlpha=fade;
-        pxctx.fillStyle=ground;
-        pxctx.fillRect(0,0,SW,SH);
-        pxctx.globalAlpha=1;
-        var sd=live?src.x.getImageData(0,0,src.c.width,src.c.height).data:null, sw2=live?src.c.width:0, sh2=live?src.c.height:0;
-        for(i=0;i<N;i++){
-          if(live){
-            var sx=Math.min(sw2-1,Math.max(0,(px[i]/SW*sw2)|0));
-            var sy=Math.min(sh2-1,Math.max(0,(py[i]/SH*sh2)|0));
-            var o=(sy*sw2+sx)*4;
-            pxctx.fillStyle='rgba('+sd[o]+','+sd[o+1]+','+sd[o+2]+',.92)';
-          } else pxctx.fillStyle=ink;
-          pxctx.beginPath();
-          pxctx.arc(px[i],py[i],rad,0,Math.PI*2);
-          pxctx.fill();
-        }
-
-        ctx.setTransform(1,0,0,1,0,0);
-        ctx.globalCompositeOperation='source-over';
-        ctx.globalAlpha=1;
-        ctx.fillStyle=ground;
-        ctx.fillRect(0,0,SW,SH);
-        ctx.drawImage(paint.c,0,0);
-        // paint.c is opaque everywhere (its own fade wash never leaves a gap),
-        // so drawing the live hint before it — as this used to — meant the
-        // hint was immediately painted over and never actually visible. It
-        // has to go on top, and needs real opacity or it still reads as
-        // nothing but scattered dots on black.
-        if(live){ ctx.globalAlpha=.45; ctx.drawImage(src.c,0,0,SW,SH); ctx.globalAlpha=1; }
-        hSub.textContent=N+' dots · '+v.ground;
-      }
-    });
-  })();
 
   /* ---------------- AFTERIMAGE — accumulated exposure ---------------- */
   (function(){
@@ -5040,125 +4659,6 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
   })();
 
 
-  /* ---------------- BOKEH — a bokeh-and-sparkle camera ----------------
-     Every pixel bright enough gets bloomed into a soft disc of its own
-     colour, with a thin sparkle cross on the sharpest highlights — string
-     lights and streetlamps turn into the out-of-focus orbs a fast lens
-     draws them as, against a softened, warmed picture behind them. */
-  (function(){
-    var src=mk(), RW=140, RH=180;
-    var v={ shape:'circle', threshold:55, size:45, sparkle:30, soft:0, density:45, warmth:40 };
-    function build(){
-      RW=SLOW_DEVICE?(LOW_MEMORY?96:120):160;
-      RH=Math.max(40,Math.round(RW*(H/Math.max(W,1))));
-      src.c.width=RW; src.c.height=RH;
-    }
-    reg({
-      id:'bokeh', name:'Bokeh', line:'A bokeh-and-sparkle camera',
-      note:'Threshold sets how bright a pixel has to be before it blooms into a disc of light; everything below it just stays part of the soft picture behind. Sparkle adds a thin cross of flare to the very brightest points, the way a fast lens draws a streetlamp.',
-      v:v,
-      ctrl:[
-        {t:'seg',k:'shape',label:'Shape',opts:[['circle','Circle'],['hex','Hexagon']]},
-        {t:'sld',k:'threshold',label:'Threshold',min:0,max:100},
-        {t:'sld',k:'size',label:'Bokeh size',min:0,max:100},
-        {t:'sld',k:'sparkle',label:'Sparkle',min:0,max:100},
-        {t:'sld',k:'soft',label:'Softness',min:0,max:100},
-        {t:'sld',k:'density',label:'Density',min:0,max:100},
-        {t:'sld',k:'warmth',label:'Warmth',min:0,max:100}
-      ],
-      init:build, size:build,
-      frame:function(){
-        if(!grabInto(src,RW,RH)) return;
-        var SW=stage.width, SH=stage.height;
-        ctx.setTransform(1,0,0,1,0,0);
-        ctx.globalCompositeOperation='source-over'; ctx.globalAlpha=1;
-        ctx.fillStyle='#05060A'; ctx.fillRect(0,0,SW,SH);
-
-        // the soft, slightly warmed picture everything else sits on top of
-        var blurPx=1+(v.soft/100)*Math.min(SW,SH)*0.035;
-        ctx.filter=('filter' in ctx)?('blur('+blurPx.toFixed(1)+'px) saturate(1.05) brightness(0.92)'):'none';
-        drawRaw(1);
-        ctx.filter='none';
-        if(v.warmth>0){
-          ctx.globalCompositeOperation='soft-light';
-          ctx.globalAlpha=(v.warmth/100)*0.35;
-          ctx.fillStyle='rgba(255,170,90,1)';
-          ctx.fillRect(0,0,SW,SH);
-          ctx.globalCompositeOperation='source-over'; ctx.globalAlpha=1;
-        }
-
-        // find the highlights worth blooming
-        var sd=src.x.getImageData(0,0,RW,RH).data;
-        var thresh=150+(v.threshold/100)*95;
-        var stride=Math.max(1,Math.round(1+(100-v.density)/100*5));
-        var maxPts=SLOW_DEVICE?70:160, maxCandidates=maxPts*4;
-        var pts=[], x,y,o,r,g,b,lum;
-        scan:
-        for(y=0;y<RH;y+=stride){
-          for(x=0;x<RW;x+=stride){
-            o=(y*RW+x)*4;
-            r=sd[o]; g=sd[o+1]; b=sd[o+2];
-            lum=.2126*r+.7152*g+.0722*b;
-            if(lum>=thresh){
-              pts.push({x:x/RW,y:y/RH,lum:lum,r:r,g:g,b:b});
-              if(pts.length>=maxCandidates) break scan;
-            }
-          }
-        }
-        // always sorted brightest-first, so both the point cap and the
-        // sparkle cap below take the strongest highlights, not whichever
-        // pixels happened to be scanned first
-        pts.sort(function(a,b2){ return b2.lum-a.lum; });
-        if(pts.length>maxPts) pts.length=maxPts;
-
-        // bloom each one into a soft, warmed disc
-        ctx.setTransform(1,0,0,1,0,0);
-        ctx.globalCompositeOperation='screen';
-        var sizeBase=Math.min(SW,SH)*(0.02+(v.size/100)*0.09), warm=v.warmth/100;
-        /* a bright window or lamp fills many adjacent sample points at once —
-           giving every one of them its own full flare let their lines stack
-           up (screen blend) into a blown-out white blob. Sparkle now only
-           lights the handful of overall-brightest points, however many
-           points end up blooming into discs. */
-        var sparkleCount=v.sparkle>0?Math.round(1+(v.sparkle/100)*9):0;
-        var i,p,px,py,excess,rad,rr,gg,bb,grad,k,ang,hx,hy;
-        for(i=0;i<pts.length;i++){
-          p=pts[i]; px=p.x*SW; py=p.y*SH;
-          excess=clamp((p.lum-thresh)/(255-thresh),0,1);
-          rad=sizeBase*(0.5+excess*1.3);
-          rr=Math.min(255,p.r+warm*40); gg=Math.min(255,p.g+warm*18); bb=Math.max(0,p.b-warm*30);
-          grad=ctx.createRadialGradient(px,py,0,px,py,rad);
-          grad.addColorStop(0,'rgba('+rr+','+gg+','+bb+','+(0.55+excess*0.35).toFixed(2)+')');
-          grad.addColorStop(0.5,'rgba('+rr+','+gg+','+bb+','+(0.22*excess).toFixed(2)+')');
-          grad.addColorStop(1,'rgba('+rr+','+gg+','+bb+',0)');
-          ctx.fillStyle=grad;
-          ctx.beginPath();
-          if(v.shape==='hex'){
-            for(k=0;k<6;k++){
-              ang=k*Math.PI/3-Math.PI/6;
-              hx=px+Math.cos(ang)*rad; hy=py+Math.sin(ang)*rad;
-              if(k===0) ctx.moveTo(hx,hy); else ctx.lineTo(hx,hy);
-            }
-            ctx.closePath();
-          } else ctx.arc(px,py,rad,0,Math.PI*2);
-          ctx.fill();
-
-          if(i<sparkleCount && excess>0.6){
-            var flareLen=rad*(0.9+(v.sparkle/100)*1.3);
-            var sAlpha=(excess-0.6)/0.4*0.5;
-            ctx.strokeStyle='rgba(255,255,255,'+sAlpha.toFixed(2)+')';
-            ctx.lineWidth=Math.max(0.5,rad*0.05);
-            ctx.beginPath(); ctx.moveTo(px-flareLen,py); ctx.lineTo(px+flareLen,py);
-            ctx.moveTo(px,py-flareLen); ctx.lineTo(px,py+flareLen);
-            ctx.stroke();
-          }
-        }
-        ctx.globalCompositeOperation='source-over';
-        hSub.textContent=pts.length+' bokeh points · '+(v.shape==='hex'?'hexagon':'circle');
-      }
-    });
-  })();
-
   /* ---------------- BITROT — a corrupted-file camera ----------------
      A JPEG never stores a block's brightness outright. It stores the
      difference from the block before it, walking the picture in scan
@@ -5263,186 +4763,6 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
         ctx.imageSmoothingEnabled=false;
         ctx.drawImage(out.c,0,0,stage.width,stage.height);
         hSub.textContent=BW+'×'+BH+' blocks · '+blk+'px · '+v.mode;
-      }
-    });
-  })();
-
-  /* ---------------- THREAD — one line, never lifted ----------------
-     The whole picture is drawn with a single unbroken stroke. There is no
-     shading and no second pass: tone is only ever how close the line comes
-     to itself, so the thread crowds where the picture is dark and opens out
-     where it is light, and a black region is simply where the line has run
-     out of room to avoid itself.
-
-     Two things make that possible live.
-
-     Where to go: the line has to visit dark places more often, so points are
-     drawn from a fixed Halton set — progressive, so any prefix of it is
-     still evenly spread — and each one carries a fixed threshold it must
-     beat to be included. Keeping the candidates and their thresholds still
-     between frames is what stops the drawing boiling: as the picture
-     changes, points fade in and out of the thread instead of the whole set
-     being scattered anew every frame.
-
-     What order to go in: sorted by their position along a Hilbert curve,
-     which is continuous and space-filling, so consecutive points are always
-     near neighbours and the line never has to leap across the frame. That
-     ordering depends only on where the candidates are, not on the picture,
-     so it is computed once at build and never again — the per-frame work is
-     just deciding who is in.
-
-     Gamut walks a Hilbert curve through colour to give every pixel its own
-     shade; this walks one through space to give every shade one pen. */
-  (function(){
-    var src=mk(), RW=150, RH=200, lum=null, want=null;
-    var cx=null, cy=null, ct=null, cr=null, NC=0, builtFor='';
-    var v={ ink:'pen', points:62000, weight:22, bite:46, contour:62, snap:70, flow:60 };
-
-    var SNX=[-1,0,1,-1,1,-1,0,1], SNY=[-1,-1,-1,0,0,1,1,1];   // the eight neighbours
-    function halton(i,b){ var f=1,r=0; while(i>0){ f/=b; r+=f*(i%b); i=Math.floor(i/b); } return r; }
-    /* position along a Hilbert curve of the given order — the classic
-       xy->d walk, halving the square and rotating into the right quadrant */
-    function hilbertD(order,x,y){
-      var rx,ry,d=0,s,t;
-      for(s=(1<<order)>>1; s>0; s>>=1){
-        rx=(x&s)>0?1:0; ry=(y&s)>0?1:0;
-        d+=s*s*((3*rx)^ry);
-        if(ry===0){
-          if(rx===1){ x=s-1-x; y=s-1-y; }
-          t=x; x=y; y=t;
-        }
-      }
-      return d;
-    }
-    function build(){
-      RW=SLOW_DEVICE?(LOW_MEMORY?110:130):Math.max(120,Math.min(200,Math.round((W||360)*0.42)));
-      RH=Math.max(40,Math.round(RW*((H||640)/Math.max(W||360,1))));
-      src.c.width=RW; src.c.height=RH;
-      lum=new Float32Array(RW*RH);
-      want=new Float32Array(RW*RH);
-      /* the thread has to be long enough that neighbouring stitches nearly
-         touch in the dark, or the line reads as scribble rather than as the
-         picture — and a sparse set also leaves the Hilbert walk making long
-         spikes between quadrants, because consecutive points are only near
-         each other when there are enough of them */
-      var cand=SLOW_DEVICE?(LOW_MEMORY?26000:48000):120000;
-      if(builtFor===cand+'') return;         // the candidate field never changes
-      builtFor=cand+'';
-      NC=cand;
-      var ORD=10, N2=1<<ORD;
-      var hx=new Float64Array(NC), hy=new Float64Array(NC), hd=new Float64Array(NC), idx=new Array(NC), i;
-      for(i=0;i<NC;i++){
-        hx[i]=halton(i+1,2); hy[i]=halton(i+1,3);
-        hd[i]=hilbertD(ORD, Math.min(N2-1,(hx[i]*N2)|0), Math.min(N2-1,(hy[i]*N2)|0));
-        idx[i]=i;
-      }
-      idx.sort(function(a,b){ return hd[a]-hd[b]; });    // once, at build
-      cx=new Float32Array(NC); cy=new Float32Array(NC);
-      ct=new Float32Array(NC); cr=new Int32Array(NC);
-      for(i=0;i<NC;i++){
-        var k=idx[i];
-        cx[i]=hx[k]; cy[i]=hy[k];
-        ct[i]=hash2(k+1,k*7+3);      // this candidate's fixed threshold
-        cr[i]=k;                     // and its place in the progressive sequence
-      }
-    }
-    function palette(){
-      if(v.ink==='chalk') return ['#14161A','238,236,230'];
-      if(v.ink==='biro')  return ['#F4F2EA','28,48,140'];
-      if(v.ink==='red')   return ['#F5F0E8','170,32,28'];
-      return ['#F2EEE4','24,22,20'];
-    }
-    reg({
-      id:'thread', name:'Thread', line:'One line, never lifted',
-      note:'A single unbroken stroke draws the whole frame. Nothing is shaded — the only way the picture can be dark is for the line to crowd against itself, so tone is entirely a matter of how much room the thread has. Points are chosen by darkness and then walked in Hilbert order, which is what keeps one line able to reach all of them without ever jumping.',
-      v:v,
-      ctrl:[
-        {t:'seg',k:'ink',label:'Ink',opts:[['pen','Pen'],['chalk','Chalk'],['biro','Biro'],['red','Red']]},
-        {t:'sld',k:'points',label:'Thread length',min:2000,max:120000,step:1000},
-        {t:'sld',k:'weight',label:'Line weight',min:1,max:100},
-        {t:'sld',k:'bite',label:'Bite',min:0,max:100},
-        {t:'sld',k:'contour',label:'Contour',min:0,max:100},
-        {t:'sld',k:'snap',label:'Seek',min:0,max:100},
-        {t:'sld',k:'flow',label:'Flow',min:0,max:100}
-      ],
-      init:build, size:build,
-      frame:function(){
-        if(!cx) build();
-        if(!grabInto(src,RW,RH)) return;
-        var d=src.x.getImageData(0,0,RW,RH).data, n=RW*RH, i, o;
-        /* the separation between light and dark has to be steep. A shallow
-           curve leaves the background almost as densely stitched as the
-           subject, and the whole frame reads as one texture rather than as
-           a picture — the tone only appears once light areas drop to almost
-           no stitches and the line crosses them in long runs instead. */
-        var g=0.8+(v.bite/100)*2.2;                      // darkness gamma
-        for(i=0;i<n;i++){ o=i*4; lum[i]=Math.pow(1-(0.2126*d[o]+0.7152*d[o+1]+0.0722*d[o+2])/255, g); }
-
-        /* Tone alone turns out to be a weak way to carry a scene: it gives
-           density but no structure, and the eye reads a picture off its
-           contours. So what the thread is really chasing is darkness plus
-           the local gradient — an edge is somewhere the line should want to
-           be even when the tone either side of it is mild. */
-        var con=(v.contour/100)*2.4, x2, y2, gx, gy, e;
-        for(y2=0;y2<RH;y2++) for(x2=0;x2<RW;x2++){
-          i=y2*RW+x2;
-          if(x2===0||y2===0||x2===RW-1||y2===RH-1){ want[i]=lum[i]; continue; }
-          gx=lum[i+1]-lum[i-1]; gy=lum[i+RW]-lum[i-RW];
-          e=Math.sqrt(gx*gx+gy*gy);
-          want[i]=Math.min(1.6, lum[i]+e*con);
-        }
-
-        var SW=stage.width, SH=stage.height, pal=palette();
-        ctx.setTransform(1,0,0,1,0,0);
-        ctx.globalCompositeOperation='source-over'; ctx.globalAlpha=1;
-        ctx.fillStyle=pal[0]; ctx.fillRect(0,0,SW,SH);
-
-        var lim=Math.max(200, Math.min(NC, v.points|0));
-        var smooth=v.flow/100, first=true, drawn=0;
-        var lx=0, ly=0, px, py, sx, sy, mx, my, bi, bw, k, nx2, ny2, oo;
-        /* Every stitch used to sit exactly where the Halton set had put it,
-           which is the reason the drawing never traced anything: the points
-           were chosen without reference to the picture, so the line could
-           only ever vary in how many of them it visited, never in where it
-           went. Each stitch now looks around its own neighbourhood and moves
-           to the best spot it can find — onto the edge, if there is one near.
-           The search stays inside roughly one candidate spacing, so stitches
-           never overtake each other and the Hilbert order computed at build
-           is still the right order to walk them in. */
-        var reach=Math.max(1, Math.round((v.snap/100)*3));
-        ctx.beginPath();                                  // one path
-        for(i=0;i<NC;i++){
-          if(cr[i]>=lim) continue;                        // outside the chosen prefix
-          sx=cx[i]*RW; sy=cy[i]*RH;
-          nx2=Math.min(RW-1,sx|0); ny2=Math.min(RH-1,sy|0);
-          bi=ny2*RW+nx2; bw=want[bi];
-          if(v.snap>0){
-            for(k=0;k<8;k++){
-              x2=nx2+SNX[k]*reach; y2=ny2+SNY[k]*reach;
-              if(x2<0||y2<0||x2>=RW||y2>=RH) continue;
-              oo=y2*RW+x2;
-              if(want[oo]>bw){ bw=want[oo]; bi=oo; }
-            }
-            nx2=bi%RW; ny2=(bi/RW)|0;
-          }
-          if(bw<=ct[i]) continue;                         // too light here for a stitch
-          px=(nx2+0.5)/RW*SW; py=(ny2+0.5)/RH*SH;
-          if(first){ ctx.moveTo(px,py); first=false; }    // ...and one moveTo, ever
-          else if(smooth>0){
-            /* corners rounded by curving to the midpoint of each step with
-               the previous stitch as the control point — pulling that control
-               back toward the midpoint straightens it again, so Flow runs
-               from a hard polyline to a properly cursive thread */
-            mx=(lx+px)*0.5; my=(ly+py)*0.5;
-            ctx.quadraticCurveTo(mx+(lx-mx)*smooth, my+(ly-my)*smooth, mx, my);
-          } else ctx.lineTo(px,py);
-          lx=px; ly=py; drawn++;
-        }
-        ctx.strokeStyle='rgba('+pal[1]+',0.92)';
-        ctx.lineWidth=Math.max(0.4, (v.weight/100)*Math.min(SW,SH)*0.004);
-        ctx.lineJoin='round'; ctx.lineCap='round';
-        ctx.stroke();                                     // one stroke
-        hSub.textContent=commas(drawn)+' stitches · one unbroken line';
       }
     });
   })();
@@ -6448,7 +5768,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
 
     /* the shutter: the selection stays as seen, the sort is redone at size */
     function develop(){
-      var btn=document.getElementById('bShot');
+      var btn=document.getElementById('bShot'), mix=CAMS[cur].mix;
       btn.className='busy';
       instantPrint.start();
       setTimeout(function(){ fullFrame(function(){
@@ -6468,12 +5788,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
           if(!grabInto(work,bw,bh)) throw new Error('no frame');
           var big=maskTo(lm.m,bw,bh);
           var m=applyStain(work,bw,bh,big,true);
-          if(quickMix<100){
-            work.x.save();
-            work.x.globalAlpha=1-quickMix/100;
-            grabInto(work,bw,bh);
-            work.x.restore();
-          }
+          if(mix<100) drawCrop(work.x,srcEl(),srcW(),srcH(),bw,bh,1-mix/100,true);
           shellSaveCanvas(work.c, fileName('stain','png'),
             m ? (commas(m)+' colours · stained') : 'Nothing picked — saved as it was');
         } catch(e){
@@ -7881,281 +7196,6 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
     });
   })();
 
-  /* ---------------- PAREIDOLIA — whatever was nearly there ----------------
-     From the replications archive Josie Kins put together: "pattern
-     recognition enhancement", the effect where the visual system starts
-     finding faces and figures in things that only nearly contain them.
-
-     Everyone assumes that needs a model. It does not, and the community's
-     own description says why: what is being enhanced is not recognition,
-     it is SYMMETRY. The visual system finds a near-mirror and reinforces
-     it, and a reinforced vertical mirror with two dark patches in it is a
-     face whether or not anything intended one.
-
-     So this camera looks for upright mirror lines. For every position it
-     asks how well the picture either side of that line agrees with itself,
-     measured against how much variation is there at all — otherwise a
-     blank wall scores perfectly and means nothing. The strongest lines in
-     each row are kept, and the picture around them is folded towards its
-     own reflection.
-
-     Nothing is added. Nothing is recognised. The frame is only made more
-     like the thing it was already nearly being, and the faces that come
-     out of that were, in a real sense, already in the room. Turn Suggestion
-     up and it will complete symmetries that were barely there; turn
-     Selectivity up and it will only touch a mirror that was almost perfect
-     to begin with.
-
-     Level axes find the other everyday symmetry: reflections in water, in
-     glass, in a table. */
-  (function(){
-    var small=mk(), out=mk(), img=null, gw=2, gh=2, N=0;
-    var lum=null, S=null, Sb=null, tmp=null, colS=null, axes=null, axN=0;
-    var v={ look:'upright', reach:62, suggest:62, fill:55, select:44, spread:38, marks:'none', grain:220 };
-
-    /* How far either side of a line to look. This has to be on the scale of
-       the thing whose symmetry is being judged: at a tenth of that it reads
-       two patches of the same cheek, finds them identical, and learns
-       nothing — the first version reached eleven pixels for eyes sitting
-       twenty-seven apart, and ninety-eight per cent of the field came back
-       exactly zero. */
-    function reachPx(){ return Math.max(3,Math.round(3+(v.reach/100)*0.15*gw)); }
-    function build(){
-      gw=Math.max(120,Math.min(420,Math.round(v.grain)));
-      gh=Math.max(100,Math.round(gw*(H/Math.max(1,W))));
-      N=gw*gh;
-      if(small.c.width!==gw||small.c.height!==gh){ small.c.width=gw; small.c.height=gh; }
-      if(out.c.width!==gw||out.c.height!==gh){ out.c.width=gw; out.c.height=gh; }
-      img=out.x.createImageData(gw,gh);
-      lum=new Float32Array(N); S=new Float32Array(N); Sb=new Float32Array(N); tmp=new Float32Array(N);
-      colS=new Float32Array(Math.max(gw,gh));
-      axes=new Int32Array(64*3);
-    }
-
-    /* How well does the picture agree with itself across this line, given
-       how much there is to disagree about? The denominator is the whole
-       trick: without it a blank wall is perfectly symmetric and drowns
-       everything that is symmetric AND interesting. */
-    function symmetry(horiz){
-      var R=reachPx();
-      var ds=[Math.max(1,R*0.22)|0, Math.max(2,R*0.45)|0, Math.max(3,R*0.72)|0, R];
-      var es=[-(R*0.6)|0, -(R*0.25)|0, 0, (R*0.25)|0, (R*0.6)|0];
-      var x,y,i,k,e,d,a,b,c0,diff,ener,n,ia,ib,ic;
-      for(y=0;y<gh;y++) for(x=0;x<gw;x++){
-        i=y*gw+x;
-        diff=0; ener=0; n=0;
-        c0=lum[i];
-        for(k=0;k<4;k++){
-          d=ds[k];
-          for(e=0;e<5;e++){
-            if(horiz){
-              a=clamp(y-d,0,gh-1); b=clamp(y+d,0,gh-1);
-              ia=clamp(x+es[e],0,gw-1);
-              ib=a*gw+ia; ic=b*gw+ia;
-            } else {
-              a=clamp(x-d,0,gw-1); b=clamp(x+d,0,gw-1);
-              ia=clamp(y+es[e],0,gh-1);
-              ib=ia*gw+a; ic=ia*gw+b;
-            }
-            diff+=Math.abs(lum[ib]-lum[ic]);
-            ener+=Math.abs(lum[ib]-c0)+Math.abs(lum[ic]-c0);
-            n++;
-          }
-        }
-        diff/=n; ener/=(n*2);
-        /* Two things have to be true for a mirror to be worth anything: the
-           sides must agree, and there must be something there to agree
-           about. A flat patch agrees with itself perfectly and says nothing.
-           Scoring agreement and then throwing away anything below an
-           energy cutoff turned out to be a cliff — it discarded strong
-           mirrors that happened to sit in quiet parts of the picture — so
-           energy weights the score instead of gating it. */
-        S[i]= clamp(1-diff/(ener*1.15+3),0,1) * clamp(ener/9,0,1);
-      }
-    }
-
-    /* Smear the score ALONG the axis being looked for, so a mirror line is
-       a line rather than a scatter of lucky pixels. Note which way that is:
-       an UPRIGHT mirror gathers its evidence down the rows, not across
-       them. Blurring across it — which is what this did first — spreads
-       each row's luck sideways into its neighbours, finds almost no lines,
-       and folds a single row of pixels where a face should have been. */
-    function smear(alongY){
-      /* Along the line, and on the scale of the object: a face proves its
-         mirror at the nose and mouth and NOT at the eyes, which is exactly
-         where the interesting asymmetry is. If the line cannot carry its
-         support up thirty rows to the eyes it can never complete one. The
-         first version smeared five rows and completed nothing. */
-      var r=Math.max(3,Math.round(3+(v.spread/100)*0.22*(alongY?gh:gw))), x,y,k,sum,inv=1/(r*2+1);
-      if(!alongY){
-        for(y=0;y<gh;y++){
-          sum=0;
-          for(k=-r;k<=r;k++) sum+=S[y*gw+clamp(k,0,gw-1)];
-          for(x=0;x<gw;x++){
-            Sb[y*gw+x]=sum*inv;
-            sum+=S[y*gw+clamp(x+r+1,0,gw-1)]-S[y*gw+clamp(x-r,0,gw-1)];
-          }
-        }
-      } else {
-        for(x=0;x<gw;x++){
-          sum=0;
-          for(k=-r;k<=r;k++) sum+=S[clamp(k,0,gh-1)*gw+x];
-          for(y=0;y<gh;y++){
-            Sb[y*gw+x]=sum*inv;
-            sum+=S[clamp(y+r+1,0,gh-1)*gw+x]-S[clamp(y-r,0,gh-1)*gw+x];
-          }
-        }
-      }
-    }
-
-    /* THE STRONGEST MIRROR LINES IN THE FRAME.
-
-       Found as lines, not as points. The first version tested every row on
-       its own and kept the local maxima, which meant a perfectly good
-       vertical mirror was folded on the scattered handful of rows where its
-       score happened to peak and left alone on the rest — four hundred
-       pixels touched out of eighty-six thousand, and a face whose missing
-       eye sat on one of the rows it skipped.
-
-       So the support is summed ALONG each candidate line first, the best
-       few lines in the frame are taken, and each is then applied down its
-       whole run, weighted row by row by how well the mirror holds there. */
-    function findLines(vertical){
-      var outer=vertical?gw:gh, inner=vertical?gh:gw, c,p,i,sum,mx=0;
-      for(c=0;c<outer;c++){
-        sum=0;
-        for(p=0;p<inner;p++){
-          i=vertical ? (p*gw+c) : (c*gw+p);
-          sum+=Sb[i];
-        }
-        colS[c]=sum/inner;
-        if(colS[c]>mx) mx=colS[c];
-      }
-      /* relative to the best line here, because the absolute figure depends
-         on how long the line is and what the picture happens to be */
-      var thr=Math.max(0.02, mx*(0.42+(v.select/100)*0.5));
-      var gap=Math.max(3,Math.round(reachPx()*0.8));
-      axN=0;
-      var last=-1e9;
-      for(c=1;c<outer-1;c++){
-        if(colS[c]<thr) continue;
-        if(colS[c]<colS[c-1] || colS[c]<colS[c+1]) continue;
-        if(c-last<gap) continue;
-        last=c;
-        if(axN<64){ axes[axN*3]=c; axes[axN*3+1]=Math.round(clamp(colS[c]/(mx||1),0,1)*1000); axN++; }
-      }
-      return mx;
-    }
-
-    /* and fold the picture towards its own reflection about each line, all
-       the way down it, by however well the mirror holds at each step */
-    function foldLines(d0, vertical, peak){
-      var R=reachPx(), amt=(v.suggest/100), fill=(v.fill/100)*0.85;
-      var a,c,s0,p,i,d,w,rowW,i1,i2,m,ch,q,inner=vertical?gh:gw;
-      for(a=0;a<axN;a++){
-        c=axes[a*3]; s0=axes[a*3+1]/1000;
-        for(p=0;p<inner;p++){
-          i=vertical ? (p*gw+c) : (c*gw+p);
-          rowW=Sb[i]/(peak||1);
-          if(rowW<0.3) continue;                 // the mirror does not hold here
-          if(rowW>1) rowW=1;
-          for(d=1;d<=R;d++){
-            q=d/R;
-            /* flat across the reach, easing off only at the very edge: a
-               face's centre line is boring and its eyes are at the edge */
-            w=amt*s0*rowW*(q<0.82 ? 1 : 1-(q-0.82)/0.18);
-            if(w<=0.004) continue;
-            if(vertical){
-              if(c-d<0||c+d>=gw) break;
-              i1=(p*gw+c-d)*4; i2=(p*gw+c+d)*4;
-            } else {
-              if(c-d<0||c+d>=gh) break;
-              i1=((c-d)*gw+p)*4; i2=((c+d)*gw+p)*4;
-            }
-            /* Not quite the average of the two sides. A plain mean erases
-               the eye that is there as fast as it draws the one that is
-               not, and what comes out is a smudge with a mirror line down
-               it. Faces are made of features DARKER than what surrounds
-               them — eyes, nostrils, a mouth — so the blend leans towards
-               the darker side, and the folding adds features instead of
-               cancelling them. Fill is how far it leans. */
-            for(ch=0;ch<3;ch++){
-              var va=d0[i1+ch], vb=d0[i2+ch];
-              m=(va+vb)*0.5;
-              m=m+((va<vb?va:vb)-m)*fill;
-              d0[i1+ch]=va+(m-va)*w;
-              d0[i2+ch]=vb+(m-vb)*w;
-            }
-          }
-        }
-      }
-    }
-
-    reg({
-      id:'pareidolia', name:'Pareidolia', line:'Whatever was nearly there',
-      note:'From the psychedelic replications archive, where this is catalogued as pattern recognition enhancement: the effect of starting to find faces and figures in things that only nearly contain them. Everybody assumes that needs a model; it does not, because what is being enhanced is not recognition but symmetry. This looks for upright mirror lines — for every position, how well the picture on either side agrees with itself, measured against how much variation is there at all, because otherwise a blank wall scores perfectly and means nothing. The strongest lines are kept and the picture around them is folded towards its own reflection. Nothing is added and nothing is recognised: the frame is only made more like the thing it was already nearly being. Suggestion is how hard it pushes, Selectivity is how nearly perfect a mirror has to be before it is touched at all. Level axes find the other everyday symmetry — reflections in water, in glass, on a table. Marks show where it found its lines; it can tell you there is a mirror there, it has no idea it is a face.',
-      v:v,
-      ctrl:[
-        {t:'seg',k:'look',label:'Mirrors',opts:[['upright','Upright'],['level','Level'],['both','Both']]},
-        {t:'seg',k:'marks',label:'Marks',opts:[['none','Off'],['faint','Show the lines']]},
-        {t:'sld',k:'reach',label:'Reach',min:0,max:100},
-        {t:'sld',k:'suggest',label:'Suggestion',min:0,max:100},
-        {t:'sld',k:'fill',label:'Fill',min:0,max:100},
-        {t:'sld',k:'select',label:'Selectivity',min:0,max:100},
-        {t:'sld',k:'spread',label:'Line length',min:0,max:100},
-        {t:'sld',k:'grain',label:'Grain',min:120,max:420,step:20,rebuild:true}
-      ],
-      init:build, size:build,
-      frame:function(){
-        if(small.c.width!==gw||small.c.height!==gh) build();
-        if(!grabInto(small,gw,gh)) return;
-        var s=small.x.getImageData(0,0,gw,gh).data, d=img.data, i, o;
-        for(i=0;i<N;i++){ o=i*4; lum[i]=0.2126*s[o]+0.7152*s[o+1]+0.0722*s[o+2]; }
-        d.set(s);
-
-        var found=0, best=0, a, pk;
-        if(v.look==='upright'||v.look==='both'){
-          symmetry(false); smear(true);          // upright: evidence gathered down the rows
-          pk=findLines(true); foldLines(d,true,pk);
-          found+=axN;
-          for(a=0;a<axN;a++) if(axes[a*3+1]>best) best=axes[a*3+1];
-          if(v.marks!=='none') mark(d,true);
-        }
-        if(v.look==='level'||v.look==='both'){
-          symmetry(true); smear(false);          // level: evidence across the columns
-          pk=findLines(false); foldLines(d,false,pk);
-          found+=axN;
-          for(a=0;a<axN;a++) if(axes[a*3+1]>best) best=axes[a*3+1];
-          if(v.marks!=='none') mark(d,false);
-        }
-
-        out.x.putImageData(img,0,0);
-        ctx.setTransform(1,0,0,1,0,0);
-        ctx.globalAlpha=1; ctx.globalCompositeOperation='source-over';
-        ctx.imageSmoothingEnabled=true;
-        ctx.drawImage(out.c,0,0,stage.width,stage.height);
-        hSub.textContent = found ? (found+' mirror line'+(found===1?'':'s')+
-                                    ' · strongest '+Math.round(best/10)+'% agreement')
-                                 : 'nothing symmetrical enough';
-      }
-    });
-
-    /* a mark on the line itself, drawn into the picture so it survives the
-       shutter — it says where the symmetry is, and claims nothing else */
-    function mark(d0,vertical){
-      var a,c,p,i,ch,q,inner=vertical?gh:gw;
-      for(a=0;a<axN;a++){
-        c=axes[a*3];
-        for(p=0;p<inner;p++){
-          i=(vertical ? (p*gw+c) : (c*gw+p));
-          if(Sb[i]<0.12) continue;
-          i*=4;
-          for(ch=0;ch<3;ch++){ q=d0[i+ch]; d0[i+ch]=q+((ch===1?255:40)-q)*0.3; }
-        }
-      }
-    }
-  })();
-
   /* ---------------- LOAF — the last few seconds, as a solid ----------------
      A film is a stack of pictures and nobody ever looks at the stack. Keep
      the last few seconds instead of throwing them away and what you have is
@@ -9430,9 +8470,180 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
     });
   })();
 
-  // Four experiments. Keep the negative for Heist, the pen strokes and the
+  /* STUTTER — repeat cuttings from a single exposure. Work in units of
+     the distance between two details so the cuts survive a larger print. */
+  (function(){
+    var v={size:100, copies:5, slip:32, layout:'collage'};
+    var point=null, guide=null, lastScan=0, probe=mk(), sums=new Int32Array(0);
+    // Look for two dark marks with brighter surroundings and a light bridge.
+    // A tiny summed-area table keeps this independent of sensor resolution.
+    function locate(image,w,h){
+      var scale=Math.min(128/Math.min(w,h),240/Math.max(w,h));
+      var W=Math.max(1,Math.round(w*scale)), H=Math.max(1,Math.round(h*scale)), stride=W+1;
+      fitSurface(probe,W,H);
+      probe.x.drawImage(image,0,0,W,H);
+      var p=probe.x.getImageData(0,0,W,H).data;
+      if(sums.length!==stride*(H+1)) sums=new Int32Array(stride*(H+1));
+      for(var y=0,k=0;y<H;y++){
+        var row=0;
+        for(var x=0;x<W;x++,k+=4){
+          row+=(p[k]+2*p[k+1]+p[k+2])>>2;
+          sums[(y+1)*stride+x+1]=sums[y*stride+x+1]+row;
+        }
+      }
+      function mean(x,y,a,b){
+        var l=Math.max(0,x-a),r=Math.min(W,x+a+1);
+        var t=Math.max(0,y-b),u=Math.min(H,y+b+1);
+        return (sums[u*stride+r]-sums[t*stride+r]-sums[u*stride+l]+sums[t*stride+l])/((r-l)*(u-t));
+      }
+      var side=Math.min(W,H), best=12, pick=[.5,.43,.3];
+      for(var d=Math.max(16,Math.round(side*.16));d<=side*.45;d+=3){
+        var a=Math.round(d*.08), b=Math.round(d*.055), r=Math.round(d*.19);
+        for(y=Math.ceil(.21*H);y<H*.59;y+=2){
+          for(x=Math.ceil(.29*W-d*.5);x<.71*W-d*.5;x+=2){
+            var mid=x+(d>>1), dark=mean(x,y,a,b), other=mean(x+d,y,a,b);
+            var left=mean(x,y+r,r,a)-dark, right=mean(x+d,y+r,r,a)-other;
+            var bridge=mean(mid,y,a,r)-(dark+other)*.5;
+            var lid=(mean(x,y-r,a,b)+mean(x+d,y-r,a,b)-dark-other)*.5;
+            var l1=mean(x-r,y,b,b), l2=mean(x+r,y,b,b), r1=mean(x+d-r,y,b,b), r2=mean(x+d+r,y,b,b);
+            var sides=(l1+l2+r1+r2)*.25-(dark+other)*.5;
+            var rim=Math.min(l1,l2,r1,r2)-(dark+other)*.5;
+            var score=.60*Math.min(left,right)+.07*(left+right)+.38*bridge+.28*Math.min(lid,15)+.45*sides+.4*rim;
+            score-=Math.max(0,Math.abs(lid-22)-40)*.38;
+            score-=Math.abs(dark-other)*.12+Math.abs(mid/W-.5)*135+Math.abs(y/H-.41)*148+Math.abs(d/side-.29)*88;
+            if(score>best){ best=score; pick=[(mid+.5)/W,(y+.5)/H,d/side]; }
+          }
+        }
+      }
+      // Look for a neighbouring horizontal seam to repeat in the wide strips.
+      var cx=Math.round(pick[0]*W), cy=Math.round(pick[1]*H), span=side*pick[2];
+      var width=Math.round(span*.24), dy=Math.max(2,Math.round(span*.12));
+      var energy=4, mouth=9;
+      for(var j=7;j<=12;j+=.5){
+        var line=cy+Math.round(span*j/9);
+        if(line+dy+1>=H) break;
+        var light=mean(cx,line,width,0);
+        var above=mean(cx,line-dy,width,1), below=mean(cx,line+dy,width,1);
+        var change=Math.abs(light-(above+below)*.5)-Math.abs(j-9)*2;
+        if(change>energy){energy=change;mouth=j;}
+      }
+      pick.push(mouth);
+      return pick;
+    }
+
+    function frame(){
+      var w=stage.width,h=stage.height,side=Math.min(w,h);
+      if(!srcReady() || !side) return;
+      // Cut only from the untouched source, including when used in Stack.
+      var src=gestureSrc;
+      fitSurface(src,w,h);
+      if(!grabInto(src,w,h)) return;
+      var still=PHOTO.kind()==='image', time=now();
+      // Use the last viewfinder placement for a full-resolution exposure.
+      if(!point && (!guide || (!developing && (still || time-lastScan>180)))){
+        var target;
+        try { target=locate(src.c,w,h); }
+        catch(e){
+          if(e.name!=='SecurityError') throw e;
+          target=[.5,.43,.30,10];
+        }
+        if(!guide || still) guide=target;
+        else {
+          // Hold the print steady through small changes in the live scene.
+          for(var i=0;i<4;i++) if(Math.abs(target[i]-guide[i])>.028) guide[i]+=(target[i]-guide[i])*.28;
+        }
+        lastScan=time;
+      }
+      var pair=guide||[.5,.43,.30,10], d=side*pair[2]*v.size/100;
+      var reverse=point && point[0]>.5;
+      var ox=point?(reverse?1-point[0]:point[0])*w:pair[0]*w-side*pair[2]*.5;
+      var oy=(point?point[1]:pair[1])*h;
+      var unit=d/9, n=v.copies, slip=v.slip/100, sheets=0, mouth=point?10:pair[3];
+      ctx.save();
+      ctx.setTransform(1,0,0,1,0,0);
+      ctx.globalAlpha=1; ctx.globalCompositeOperation='source-over';
+      ctx.drawImage(src.c,0,0);
+      // A run takes the same rectangle repeatedly, or advances its source
+      // by part of a strip for the accordion folds. No scaling or resampling.
+      function run(x,y,wide,tall,count,vertical,sx,sy,step,drift){
+        var across=v.layout==='rows'||(v.layout==='collage'&&!vertical);
+        var len=vertical?tall:wide, full=len*count;
+        var bw=vertical?wide:full,bh=vertical?full:tall;
+        var dx=across?bw/count:0, dy=across?0:bh/count;
+        for(var j=0;j<count;j++){
+          var x1=Math.round(ox+(x+j*dx)*unit);
+          var x2=Math.round(ox+(x+(across?(j+1)*dx:bw))*unit);
+          var y1=Math.round(oy+(y+j*dy)*unit);
+          var y2=Math.round(oy+(y+(across?bh:(j+1)*dy))*unit);
+          var tw=x2-x1,th=y2-y1;
+          if(tw<1 || th<1 || x1>=w || y1>=h || x2<=0 || y2<=0 || tw>w || th>h) continue;
+          var advance=(j-(count-1)*.5)*step*unit;
+          var jog=drift*slip*unit*(j-(count-1)*.5);
+          var u=clamp(Math.round(ox+sx*unit-tw/2+(across?advance:jog)),0,w-tw);
+          var t=clamp(Math.round(oy+sy*unit-th/2+(across?jog:advance)),0,h-th);
+          ctx.drawImage(src.c,reverse?w-u-tw:u,t,tw,th,reverse?w-x2:x1,y1,tw,th);
+          sheets++;
+        }
+      }
+      // The outer cuts are narrow folds. Let the original show through
+      // between them, especially around the silhouette and shoulders.
+      var top=-2*n-1;
+      run(-7,top-3,1,5,8,false,-3,top+1,.42,.16);
+      run(1,top-2,5,1,4,true,3,top+2,.4,.2);
+      run(6,top-3,1,6,10,false,10,top+1,.36,-.1);
+      run(-7,top+2,1,8,6,false,-3,top+6,.36,.12);
+      run(2,top+2,3,2,3,true,4,-4,.65,.6);
+      run(5,top+3,6,1,3,true,7,-5,.3,.1);
+      run(11,top+3,1,7,5,false,13,-5,.65,.25);
+      run(-7,1,1,4,7,false,-2,3,.31,-.15);
+      run(-7,5,1,4,8,false,2,5,.22,.14);
+      run(-7,9,1,6,7,false,-3,11,.18,.33);
+      run(12,1,1,6,4,false,11,4,.7,.85);
+      run(10,10,1,6,4,false,10,11,.48,.28);
+      run(14,11,3,1,6,true,13,13,.11,.4);
+      // Eye line, bridge and nose.
+      run(-7,-2,1,3,6,false,0,0,.4,-.12);
+      run(2,-1,1,2,6,false,0,0,.06,.05);
+      run(8,-3,2,5,2,false,9,0,.78,0);
+      run(12,-3,1,4,4,false,9,0,.18,.08);
+      run(5,1,3,1,4,true,9,0,.19,0);
+      run(-1,2,3,3,2,false,4,4,1,.23);
+      run(1,5,5,2,2,true,4,5,.9,-.35);
+      run(8,4,1,4,4,false,8,6,.45,.55);
+      // Broad mouth cuttings and a run of narrow teeth.
+      run(7,7,1,4,9,false,5,mouth,.35,.15);
+      run(0,8,8,3,Math.max(2,Math.ceil(n/2)),true,4.5,mouth,.48,.23);
+      run(-2,6,1,3,3,false,1,9,.11,.35);
+      // The selected detail always has the last word.
+      if(v.layout==='rows') run(-1.5,-1.4,3,2.8,n+1,false,0,0,0,0);
+      else {
+        // Keep a tapped detail in the print even near the top edge.
+        var up=point?Math.min(n,Math.floor(oy/(unit*2.35))):n;
+        run(-1.8,-2.35*(up+.5),3.6,2.35,n+1,true,0,0,0,0);
+      }
+      ctx.restore();
+      // Release the full-size scratch canvas after developing a print.
+      if(developing && w*h>1800000) fitSurface(src,1,1);
+      hSub.textContent=point?sheets+' cuts · Reset for auto':'Drag to repeat a detail';
+    }
+    reg({
+      id:'stutter',name:'Stutter',line:'Repeat an eye or a smile',
+      note:'Try a close portrait. Stutter looks for a pair of dark details and cuts the photo around them. Tap an eye or drag across the picture to repeat that spot. Reset brings back automatic placement.',
+      v:v, ctrl:[
+        {t:'sld',k:'size',label:'Cut size',min:45,max:160},
+        {t:'sld',k:'copies',label:'Repeats',min:2,max:8},
+        {t:'sld',k:'slip',label:'Slip',min:0,max:100},
+        {t:'seg',k:'layout',label:'Layout',opts:[['collage','Collage'],['rows','Rows'],['columns','Columns']]}
+      ],
+      init:function(){},frame:frame,
+      touch:function(x,y){point=[x,y];},
+      resetPoint:function(){point=null;guide=null;}
+    });
+  })();
+
+  // Keep the negative for Heist, the pen strokes and the
   // collected swatches in memory only. Camera changes clear each series.
-  var experiments=['heist','ping','scrawl','hunt'];
+  var experiments=['heist','ping','scrawl','hunt','stutter'];
 
   // HEIST. Stable counting sorts on both sides. Each output address is
   // visited once, and every donor pixel leaves the bank exactly once.
@@ -9826,22 +9037,13 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
       var c=CAMS.splice(k,1)[0]; CAMS.splice(to,0,c);
     }
     var order=[
-      'gamut','heist','ping','scrawl','hunt','gravity','melt','rush','mercury','rip','trichrome','rosette','duplex','booth',
+      'gamut','stutter','heist','ping','scrawl','hunt','gravity','melt','rush','mercury','rip','trichrome','rosette','duplex','booth',
       'infinite','onebit','bluehell','ridge','ascii','shatter','prism','halo',
       'interference','litho','ribbon','ink','facet','fold','joiner','mosaic','goober',
-      'vhs','potato','lifeform','rain'
+      'vhs','rain'
     ];
     order.forEach(function(id,ix){ moveTo(id,ix); });
   })();
-
-  /* Switched off everywhere, on purpose — cameras that did not work well
-     enough to keep. Ten of them sat here for a long time with their code
-     still shipped (75 KB of the file nobody could reach); that code was
-     taken out and lives in the git history — Chroma, Newsprint, Lyrics,
-     Riptide, Psyche, Warhol, Liquid, Emoji, Current and Polygon, last
-     present in commit 1da9745. Put an id here to switch a camera off. */
-  var OFF=[];
-  CAMS = CAMS.filter(function(c){ return OFF.indexOf(c.id)<0; });
 
   var cur=0, camReady={};
 
@@ -9930,7 +9132,13 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
     }
     function restore(){
       CAMS.forEach(defaults);
-      var st=get(KEY); if(!st) return;
+      var st=get(KEY);
+      // Older releases shared one Mix. Keep it only on the last camera used.
+      CAMS.forEach(function(c){
+        var m=st && (st.mixes ? st.mixes[c.id] : st.cam===c.id ? st.mix : undefined);
+        c.mix=typeof m==='number' && isFinite(m) ? clamp(Math.round(m),0,100) : 100;
+      });
+      if(!st) return;
       if(st.v) CAMS.forEach(function(c){
         var o=st.v[c.id]; if(!o) return;
         (c.ctrl||[]).forEach(function(sp){ if(!sp.obj && sp.k in o && ok(sp,o[sp.k])) c.v[sp.k]=o[sp.k]; });
@@ -9943,9 +9151,10 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
     }
     function write(){
       saveT=null;
-      var st={ cam:CAMS[cur]?CAMS[cur].id:null, mix:quickMix, ear:EAR.enabled(), pins:PINS.slice(), v:{} };
+      var st={ cam:CAMS[cur]?CAMS[cur].id:null, mixes:{}, ear:EAR.enabled(), pins:PINS.slice(), v:{} };
       var seen=[];
       CAMS.forEach(function(c){
+        if(c.id!=='gamut' && c.mix!==100) st.mixes[c.id]=c.mix;
         if(seen.indexOf(c.v)>=0) return;     // a stack's settings are its second camera's, saved there
         seen.push(c.v);
         var d=defaults(c), o=null;
@@ -9956,12 +9165,6 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
     }
     function save(){ if(!saveT) saveT=setTimeout(write,400); }
     function flush(){ if(saveT){ clearTimeout(saveT); } write(); if(thumbT){ clearTimeout(thumbT); thumbT=null; writeThumbs(); } }
-    function mix(){
-      var st=get(KEY), m=(st && typeof st.mix==='number' && isFinite(st.mix)) ? clamp(Math.round(st.mix),0,100) : 100;
-      var qm=document.getElementById('qMix'), qv=document.getElementById('qMixV');
-      if(qm) qm.value=m; if(qv) qv.textContent=m;
-      return m;
-    }
     function reset(c){ var d=defaults(c); (c.ctrl||[]).forEach(function(sp){ if(!sp.obj && sp.k in d && d[sp.k]!==undefined) c.v[sp.k]=d[sp.k]; }); save(); }
     /* a launcher tile is 150x200; as a JPEG that is a few kilobytes, so all
        of them together are well inside what a browser lets a page keep */
@@ -9997,7 +9200,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
     function loadThumbs(into){
       var all=get(TKEY); if(!all || !remember) return;
       Object.keys(all).forEach(function(id){
-        if(typeof all[id]!=='string' || all[id].indexOf('data:image/jpeg')!==0) return;
+        if(!camById(id) || typeof all[id]!=='string' || all[id].indexOf('data:image/jpeg')!==0) return;
         var im=new Image();
         im.onload=function(){
           if(into[id]) return;               // a fresh frame from this visit wins
@@ -10011,7 +9214,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
     function pinned(id){ return PINS.indexOf(id)>=0; }
     function togglePin(id){ var k=PINS.indexOf(id); if(k>=0) PINS.splice(k,1); else PINS.push(id); save(); return k<0; }
     function pins(){ return PINS.slice(); }
-    return { remember:function(){ return remember; }, pinned:pinned, togglePin:togglePin, pins:pins, restore:restore, save:save, flush:flush, mix:mix, reset:reset, defaults:defaults, ok:ok, thumb:thumb, loadThumbs:loadThumbs };
+    return { remember:function(){ return remember; }, pinned:pinned, togglePin:togglePin, pins:pins, restore:restore, save:save, flush:flush, reset:reset, defaults:defaults, ok:ok, thumb:thumb, loadThumbs:loadThumbs };
   })();
   CAMS.forEach(function(c){ if(c.prep) c.prep(); });   // a camera whose controls are built from the rack
   STORE.restore();
@@ -10048,13 +9251,19 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
     lastEffectAt=0;
     if(ready && srcReady() && !held){
       CAMS[cur].frame();
-      if(!glActive()) drawRaw(1-quickMix/100);
+      if(!glActive()) drawRaw(1-CAMS[cur].mix/100);
     }
   }
 
   // A camera link identifies an instrument only. No settings or source data.
   function linkedCamera(){
     var slug=location.hash.slice(1).toLowerCase();
+    // Keep shared links to retired cameras useful.
+    var successors={colony:'turf',lifeform:'turf',pareidolia:'rosette',potato:'vhs',thread:'tide',bokeh:'prism'};
+    if(Object.prototype.hasOwnProperty.call(successors,slug)){
+      slug=successors[slug];
+      try{ history.replaceState(null,'','#'+slug); }catch(e){}
+    }
     return CAMS.findIndex(function(c){return c.id===slug;});
   }
   var linked=linkedCamera();
@@ -10122,7 +9331,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
       try {
         updateMotionSrc();
         c.frame();
-        if(!glActive()) drawRaw(1-quickMix/100);
+        if(!glActive()) drawRaw(1-CAMS[cur].mix/100);
         lastGoodFrame=now(); lastEffectAt=now();
       } catch(e){}
     }
@@ -10142,14 +9351,20 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
   }
 
   /* these read the difference between frames, so a still starves them */
-  var WANTS_MOTION={ shatter:1, halo:1, ribbon:1, afterimage:1, lifeform:1,
+  var WANTS_MOTION={ shatter:1, halo:1, ribbon:1, afterimage:1,
                      trace:1, glass:1, veil:1, interference:1, loaf:1 };
 
   // Positions in the bundled 7-column contact sheet stay stable when the rack is reordered.
-  var samples=["gamut", "infinite", "ridge", "shatter", "halo", "onebit", "ascii", "prism", "bluehell", "interference", "litho", "ribbon", "ink", "facet", "fold", "joiner", "mosaic", "goober", "vhs", "potato", "lifeform", "rain", "veil", "fresco", "colony", "afterimage", "glass", "bokeh", "bitrot", "thread", "tide", "passes", "portal", "stain", "impasto", "wash", "stitch", "pareidolia", "loaf", "turf", "stack"];
+  var samples=["gamut", "infinite", "ridge", "shatter", "halo", "onebit", "ascii", "prism", "bluehell", "interference", "litho", "ribbon", "ink", "facet", "fold", "joiner", "mosaic", "goober", "vhs", null, null, "rain", "veil", "fresco", null, "afterimage", "glass", null, "bitrot", null, "tide", "passes", "portal", "stain", "impasto", "wash", "stitch", null, "loaf", "turf", "stack"];
   function example(c){
     var i=samples.indexOf(c.id), el=document.createElement('div');
     var unique=experiments.indexOf(c.id);
+    if(c.id==='stutter'){
+      el.className='preview';
+      el.style.backgroundImage="url('assets/stutter.webp')";
+      el.style.backgroundSize='cover';
+      return el;
+    }
     if(unique>=0){
       el.className='preview';
       el.style.backgroundImage="url('assets/oddities.webp')";
@@ -10192,8 +9407,8 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
   // canonical order for saved settings, deep links and the sample sprites.
   var allIndices=CAMS.map(function(c,i){return i;}), rackIndices=allIndices;
   var packs=[
-    ['Oddities','#78d7ff','heist ping scrawl hunt'],
-    ['Chroma','#ff8851','gamut prism trichrome bokeh'],
+    ['Oddities','#78d7ff','heist ping scrawl hunt stutter'],
+    ['Chroma','#ff8851','gamut prism trichrome stain'],
     ['Press','#ece4ce','onebit duplex litho ink ascii'],
     ['Physics','#c4aaff','gravity melt mercury rush rosette'],
     ['Time','#84e9d3','ribbon afterimage halo tide'],
@@ -10641,7 +9856,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
       if(CAMS[cur].id==='gamut'){
         CAMS[cur].v.fid=100-amount;
         sheetInputs.fid.i.value=sheetInputs.fid.b.textContent=amount;
-      }else quickMix=amount;
+      }else CAMS[cur].mix=amount;
       qv.textContent=amount;
       STORE.save();
     });
@@ -10674,9 +9889,9 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
   document.addEventListener('input',function(){ fillRanges(); lastEffectAt=0; });
   document.addEventListener('click',function(){ lastEffectAt=0; });
 
-  // Gamut owns its blend. Other cameras keep the shared quick setting.
+  // Gamut stores an inverse blend in Fidelity. Others store Mix directly.
   function syncMix(c){
-    var amount=c.id==='gamut'?100-c.v.fid:quickMix;
+    var amount=c.id==='gamut'?100-c.v.fid:c.mix;
     byId('qMix').value=byId('qMixV').textContent=amount;
   }
   // Keep native range semantics for keyboard and assistive technology.
@@ -11308,7 +10523,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
                 activate(0,true);
               }
             }
-            if(!glActive()){ try { drawRaw(1-quickMix/100); } catch(e){} }
+            if(!glActive()){ try { drawRaw(1-CAMS[cur].mix/100); } catch(e){} }
           }
         } else {
           lastGoodFrame=stamp;
@@ -11381,7 +10596,6 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
   }
 
   /* the plain picture, laid back over the effect */
-  var quickMix=STORE.mix();
   function drawRaw(a){
     if(a<=0 || !srcReady() || CAMS[cur].id==='gamut') return;
     drawCrop(ctx,srcEl(),srcW(),srcH(),stage.width,stage.height,a,true);
@@ -12527,7 +11741,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
      saving, and at twelve megapixels a frame is not cheap — so the run-up
      shortens as the picture grows. */
   var WARMUP={ infinite:26, ribbon:90, shatter:24, halo:18, afterimage:40,
-               lifeform:60, veil:20, fresco:18, glass:14, rain:22, litho:10, ink:6, colony:70,
+               veil:20, fresco:18, glass:14, rain:22, litho:10, ink:6,
                loaf:96, turf:40 };
   function warmFrames(id){
     var want=WARMUP[id]||1;
@@ -12579,7 +11793,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
         k=warmFrames(c.id);
         updateMotionSrc();
         for(i=0;i<k;i++) c.frame();
-        if(!c.gl) drawRaw(1-quickMix/100);
+        if(!c.gl) drawRaw(1-CAMS[cur].mix/100);
         shotNow();
       } catch(e){
         toast('Not enough memory at full size — saving the preview instead');
@@ -12602,7 +11816,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
   // Motion history, paintings, held frames and recordings keep their actual
   // pixels, so a still never replaces a trail with a newly empty buffer.
   var singleExposure=experiments.concat(gestureCameras,['onebit','vhs','ascii','mosaic','facet','bluehell','prism',
-    'litho','bokeh','passes'],additions);
+    'litho','passes'],additions);
   function developLens(){
     var c=CAMS[cur];
     var staticStack=c.id==='stack' && [c.v.first,c.v.second].every(function(id){
@@ -12636,7 +11850,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
           if(staticStack) camReady={};
           c.init();
           c.frame();
-          drawRaw(1-quickMix/100);
+          drawRaw(1-CAMS[cur].mix/100);
         } finally {
           stage=preview; ctx=previewCtx; DPR=oldRatio;
           if(staticStack) camReady={};
@@ -13471,7 +12685,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
     showUndo(null);
     if(c.series){ c.series.clear(); syncSeries(); }
     if(c.resetPoint) c.resetPoint();
-    if(c.id!=='gamut') quickMix=100;
+    c.mix=100;
     byId('qMix').value=100;
     byId('qMixV').textContent=100;
     (c.ctrl||[]).forEach(function(sp){
@@ -13872,7 +13086,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
         chainSrc={el:input,w:W,h:H};
         if(c.id==='gamut') c.v.view='camera';
         c.init(); c.frame();
-        if(c.id!=='gamut' && quickMix<100) drawCrop(ctx,input,W,H,W,H,1-quickMix/100,true);
+        if(c.id!=='gamut' && c.mix<100) drawCrop(ctx,input,W,H,W,H,1-c.mix/100,true);
       } finally {
         if(c.id==='gamut') c.v.view=plate;
         stage=before[0]; ctx=before[1]; W=before[2]; H=before[3]; DPR=before[4]; chainSrc=before[5]; hSub.textContent=before[6];

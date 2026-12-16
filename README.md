@@ -18,7 +18,7 @@ A project by [Yoshi Babaganoush](https://x.com/minted_i).
 
 ## The cameras
 
-Try all 54 cameras on the sample portrait before giving the browser camera
+Try all 49 cameras on the sample portrait before giving the browser camera
 access. Choose **Open camera** for a live view, or **Import** for a photo
 or video. **Adjust** opens the controls beneath or beside the picture.
 The viewfinder keeps its framing and brightness. Use **Look** for effect
@@ -29,6 +29,7 @@ white shutter to take a photo while adjusting. **Done** returns to the strip.
 | Camera | What it does |
 |---|---|
 | Gamut | Every colour, once |
+| [Stutter](https://yoshicamera.com/#stutter) | Repeat an eye or a smile |
 | [Heist](https://yoshicamera.com/#heist) | Rebuild a scene using the pixels of another |
 | [Ping](https://yoshicamera.com/#ping) | Watch a wave find its way around colour boundaries |
 | [Scrawl](https://yoshicamera.com/#scrawl) | Print a portrait from your own handwriting |
@@ -60,17 +61,12 @@ white shutter to take a photo while adjusting. **Done** returns to the strip.
 | One Bit | Two colours, nothing else |
 | Ribbon | One line per moment |
 | VHS | A magnetic tape camcorder |
-| Potato | A camera from a worse phone |
 | ASCII Deluxe | A high-detail character camera |
-| Lifeform | A cellular automata camera |
 | Veil | An ink-band camera |
 | Fresco | A painterly glitch camera |
-| Colony | A friend-and-enemy camera |
 | Afterimage | An accumulated exposure camera |
 | Glass | A pane in front of the scene |
-| Bokeh | A bokeh-and-sparkle camera |
 | Bitrot | A corrupted-file camera |
-| Thread | One line, never lifted |
 | Tide | A flow-field camera |
 | Passes | The frame taken apart |
 | Portal | A window left standing in the room |
@@ -78,7 +74,6 @@ white shutter to take a photo while adjusting. **Done** returns to the strip.
 | Impasto | Paint with a thickness to it |
 | Wash | Pigment on wet paper |
 | Stitch | The present, punched out of the past |
-| Pareidolia | Whatever was nearly there |
 | Loaf | The last few seconds, as a solid |
 | Turf | The colours in the room, at war |
 | Stack | Any camera, through any other |
@@ -93,8 +88,8 @@ same file.
 
 - Tap a preview, flick through the strip or drag the ticks below it. A drag
   names each camera as you go and switches when you lift your finger.
-- Tap the camera name or **All 54** to search names and descriptions.
-  **New** shows the four latest cameras. **Touch** finds cameras you can manipulate directly. **Sound** finds
+- Tap the camera name or **All 49** to search names and descriptions.
+  **New** shows the five latest cameras. **Touch** finds cameras you can manipulate directly. **Sound** finds
   the ones that respond to the microphone. Tap the star to pin the current
   camera, then choose **Pinned** to find it again.
 - Swipe the picture to switch cameras. On cameras that use drags for their
@@ -107,16 +102,22 @@ same file.
 
 The strip shows a common subject so you can compare different algorithms.
 The source is a generated British Shorthair portrait in `assets/studio.webp`.
-The previews in `assets/cameras.webp`, `assets/collection.webp`, `assets/oddities.webp` and
-`assets/gestures.webp` are Yoshi Camera renders indexed by camera ID.
+The previews in `assets/cameras.webp`, `assets/collection.webp`, `assets/oddities.webp`,
+`assets/stutter.webp` and `assets/gestures.webp` are Yoshi Camera renders indexed by camera ID.
 The full picker can also show your last frame from each camera.
 
 ---
 
 ## Oddities
 
-Choose **All 54 → Film packs → Oddities**. Try these four experiments.
+Choose **All 49 → Film packs → Oddities**. Try these five experiments.
 
+- **Stutter** cuts a single frame into a collage. Try a close portrait.
+  It looks for two dark details and a bright gap between them. Tap or drag
+  to pick the detail yourself. Use **Cut size** to change the scale,
+  **Repeats** to change the length of the run and **Slip** to stagger the
+  strips. Choose **Rows** or **Columns** for a single direction. **Reset**
+  restores automatic placement and the original layout.
 - **Heist** lets you steal a sunset and spend its pixels on a portrait.
   Tap **Steal pixels**, then point at a new scene or import a second photo.
   Drag sideways to circulate the colours. At full Mix each pixel of the
@@ -150,7 +151,7 @@ The setting resets on reload. Space also works with the viewfinder focused.
 
 ## Four cameras to steer by touch
 
-Choose **All 54 → Touch**. In **Melt**, drag across a bright edge to pull
+Choose **All 49 → Touch**. In **Melt**, drag across a bright edge to pull
 its colour down the picture. Change direction in **Adjust → Look**.
 In **Rush**, put the sharp centre over an eye or a light. In **Mercury**,
 drag the light across the scene and try Oil, Gold and Silver.
@@ -196,10 +197,10 @@ Drag a knurled wheel to make a relative adjustment. Tap the name above the
 right wheel to cycle through controls. Double-tap a wheel to reset its value.
 The sliders in **Adjust** still provide the full controls.
 
-Open **All 54 → Film packs**. Pick Oddities, Chroma, Press, Physics, Time, Chaos or
+Open **All 49 → Film packs**. Pick Oddities, Chroma, Press, Physics, Time, Chaos or
 Lucky to limit the strip, swipes and arrow keys to a smaller selection. Lucky
 draws five different cameras each time. Tap the pack name to change it or
-return to all 54.
+return to all 49.
 
 ## What else it does
 
@@ -239,7 +240,7 @@ return to all 54.
   file further. The level is relative to the room — a slow floor follows
   its hum and a slowly falling peak its loudest moments — so a quiet room
   and a loud one both use the whole range. `Reacts to sound` in **Adjust → Source** turns it off without turning off the recorded sound.
-- **It remembers.** The last camera, the mix, every setting you moved and
+- **It remembers.** The last camera, each camera’s Mix, every setting you moved and
   the launcher's last frames come back next time — kept in the browser's
   own storage on the phone, and nowhere else. Only settings that differ
   from a camera's default are kept, so an improved default still reaches
@@ -308,7 +309,8 @@ faces of the RGB cube, in Hilbert order. Electric also includes colours
 with a large gap between their brightest and darkest channels. For very
 large imports the selection widens to fit every pixel.
 
-Gamut remembers its own **Mix**. Keep it at 100% for pure palette colours.
+Each camera remembers its own **Mix**. Lowering it on one camera leaves the
+others at full strength unless you change them too. For Gamut, keep it at 100% for pure palette colours.
 Lower it to bring the original photo back. The previous Fidelity setting
 is preserved as the inverse of Mix. **Smoothness** groups neighbouring
 colours before sorting while preserving high-contrast edges. The default
@@ -327,12 +329,6 @@ each is spent once — so a small stain gets coarser steps between neighbours,
 never fewer colours to pick from. The selection itself is decided at grid size
 and scaled up, which is what lets the shutter develop at full resolution
 without changing what you chose.
-
-Thread walks the same curve, but through space instead of colour. It scatters
-stitches by darkness and then visits them in Hilbert order, which is what lets
-a single unbroken line reach all of them without ever jumping across the
-frame — so the whole picture is one stroke, and its only way to be dark is for
-the line to crowd against itself.
 
 Portal is the one that reaches outside the frame. A rectangle is given a
 direction and a distance, and the gyroscope's orientation — a quaternion off
@@ -417,27 +413,6 @@ hundred discs against four thousand loose pixels never runs out of anything.
 The studio's skin mask and face box were deliberately left behind. They are
 heuristics rather than a model, but the claim above — that nothing in here does
 face detection — is worth more than the crop they would have given.
-
-Pareidolia comes from the psychedelic replications archive Josie Kins put
-together, where the effect is catalogued as *pattern recognition enhancement*:
-starting to find faces and figures in things that only nearly contain them.
-Everyone assumes that needs a model. It doesn't, because what is being enhanced
-is not recognition but **symmetry**. The camera scores every possible upright
-mirror line by how well the picture either side of it agrees — measured against
-how much variation is there at all, since a blank wall agrees with itself
-perfectly and means nothing — sums that support along each line, takes the
-strongest few in the frame, and folds the picture towards its own reflection
-about them.
-
-The fold leans towards the darker of the two sides, because a plain average
-erases the eye that is there as fast as it draws the one that isn't. Faces are
-made of features darker than their surroundings, so leaning that way adds
-features instead of cancelling them.
-
-Nothing is added and nothing is recognised. The frame is only made more like
-the thing it was already nearly being — which is why, on a test picture of a
-face with one eye painted out, the missing eye comes back and the cheek beside
-it does not move.
 
 Loaf stops throwing the last few seconds away and draws what they add up
 to: a solid with width, height and time as its third axis, standing in the
@@ -557,10 +532,10 @@ handed to a second camera as though it were the lens. Both are chosen from
 **Adjust**, and a switch shows either camera's controls — its own
 settings, shared with that camera on its own rather than copied. Dice rolls
 the pair as well as the settings, which is the quickest way through the
-2,352 combinations. A WebGL camera can go first but not second,
+2,162 combinations. A WebGL camera can go first but not second,
 because the second stage draws on the ordinary canvas the shutter saves.
 
-The other 49 cameras each implement their own transform the same way —
+The other 48 cameras each implement their own transform the same way —
 hand-written canvas/WebGL code reading the raw frame — rather than sharing
 one filter pipeline with different parameters.
 
@@ -592,7 +567,7 @@ clip reports correctly everywhere it's opened.
 **Is there depth estimation or segmentation in here?**
 
 No. No depth pass, no segmentation, no face detection, no model of any kind,
-in any of the 54 cameras. Stain looks like segmentation and isn't: your finger
+in any of the 49 cameras. Stain looks like segmentation and isn't: your finger
 does the choosing, and the camera only works out what "like that" means —
 the same colour, the same brightness, whatever is moving, or simply here. A
 tap is a perfectly good selection when the person tapping can see the picture,
@@ -628,7 +603,7 @@ Dither changes which pixel receives each colour. The palette stays intact.
 
 ## Running it yourself
 
-The app runs directly from `index.html` and the four images under `assets/`.
+The app runs directly from `index.html` and the images under `assets/`.
 There is no build step. Keep `sw.js`, `manifest.webmanifest` and the three
 icon files alongside it for installation and offline use.
 

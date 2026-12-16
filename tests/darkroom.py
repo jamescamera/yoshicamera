@@ -25,7 +25,7 @@ def test_lab(browser, url):
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.goto(url)
-    expect(page.locator("#rack button")).to_have_count(54)
+    expect(page.locator("#rack button")).to_have_count(49)
     page.locator("#railGrid").tap()
     page.locator("#packsToggle").tap()
     expect(page.locator("#packGrid strong")).to_have_count(7)
@@ -49,7 +49,7 @@ def test_lab(browser, url):
     assert int(wheel.input_value()) > initial
     page.locator("#railGrid").tap()
     page.locator("#ejectPack").tap()
-    expect(page.locator("#rack button")).to_have_count(54)
+    expect(page.locator("#rack button")).to_have_count(49)
     page.locator("#bLab").tap()
     expect(page.locator("#labGrid button:enabled")).to_have_count(12)
     assert size(download(page, "#labAction")) == (1200, 1760)

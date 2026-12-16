@@ -13,22 +13,91 @@ class Handler(SimpleHTTPRequestHandler):
         pass
 
 
+def check_collection(browser, url):
+    page = browser.new_page(viewport={"width": 390, "height": 844}, has_touch=True)
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.add_init_script("""if (!localStorage.getItem('yoshi.state.v1'))
+        localStorage.setItem('yoshi.state.v1', JSON.stringify({
+        cam:'onebit', mix:5, pins:['colony','gravity'],
+        v:{stack:{first:'potato', second:'thread'}}
+    }))""")
+    page.goto(url)
+    expect(page.locator("#hName")).to_have_text("One Bit")
+    expect(page.locator("#qMix")).to_have_value("5")
+    page.goto(url + "#gravity")
+    expect(page.locator("#qMix")).to_have_value("100")
+    page.locator("#qMix").press("Home")
+    page.goto(url + "#ping")
+    expect(page.locator("#qMix")).to_have_value("100")
+    page.reload()
+    page.goto(url + "#gravity")
+    expect(page.locator("#qMix")).to_have_value("0")
+    page.goto(url + "#onebit")
+    expect(page.locator("#qMix")).to_have_value("5")
+
+    retired = {"colony":"turf", "lifeform":"turf", "pareidolia":"rosette",
+               "potato":"vhs", "thread":"tide", "bokeh":"prism"}
+    for old, new in retired.items():
+        page.goto(url + "#" + old)
+        expect(page).to_have_url(url + "#" + new)
+        expect(page.locator("#hName")).to_have_text(new, ignore_case=True)
+    page.goto(url + "#stack")
+    selectors = page.locator("#ctrls select")
+    expect(selectors.nth(0)).to_have_value("ink")
+    expect(selectors.nth(1)).to_have_value("vhs")
+    assert retired.keys().isdisjoint(selectors.locator("option").evaluate_all("opts=>opts.map(o=>o.value)"))
+    names = page.locator("#rack button span").all_text_contents()
+    assert len(set(names)) == 49 and retired.keys().isdisjoint(n.lower() for n in names)
+    page.locator("#railGrid").tap()
+    expect(page.locator("#launchGrid .tile")).to_have_count(49)
+    expect(page.locator(".tile.pinned")).to_have_count(1)
+    expect(page.locator(".tile.pinned")).to_contain_text("Gravity")
+    page.locator("#packsToggle").tap()
+    for pack, count in [("Oddities",5), ("Chroma",4), ("Press",5), ("Physics",5),
+                        ("Time",4), ("Chaos",5), ("Lucky",5)]:
+        page.locator("#packGrid strong", has_text=pack).tap()
+        expect(page.locator("#rack button")).to_have_count(count)
+        if pack == "Chroma":
+            expect(page.locator("#rack button").last).to_have_text("Stain")
+        page.locator("#railGrid").tap()
+    page.locator("#ejectPack").tap()
+    expect(page.locator("#rack button")).to_have_count(49)
+    # Saving Stain at partial Mix used to overwrite the whole print with the original.
+    page.goto(url + "#stain")
+    page.set_input_files("#fPick", "assets/studio.webp")
+    expect(page.locator("#source")).to_have_text("Photo")
+    prints = []
+    for amount in [0, 50, 100]:
+        page.locator("#qMix").evaluate("""(el, n) => {
+            el.value = n;
+            el.dispatchEvent(new Event('input', {bubbles:true}));
+        }""", amount)
+        with page.expect_download(timeout=30000) as download:
+            page.locator("#bShot").tap()
+        prints.append(download.value.path().read_bytes())
+    assert len(set(prints)) == 3
+    assert not errors, errors
+    page.close()
+
+
 def check_studio(browser, url):
     context = browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True)
     page = context.new_page()
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.goto(url)
-    page.wait_for_function("document.querySelectorAll('#rack button').length===54")
+    page.wait_for_function("document.querySelectorAll('#rack button').length===49")
     assert page.evaluate("document.getElementById('vid').srcObject === null")
     page.evaluate("navigator.serviceWorker.ready.then(() => true)")
     context.set_offline(True)
     page.reload()
-    expect(page.locator("#rack button")).to_have_count(54)
+    expect(page.locator("#rack button")).to_have_count(49)
     assert page.evaluate("fetch('assets/cameras.webp').then(r=>r.ok)")
     assert page.evaluate("fetch('assets/collection.webp').then(r=>r.ok)")
     assert page.evaluate("fetch('assets/gestures.webp').then(r=>r.ok)")
     assert page.evaluate("fetch('assets/oddities.webp').then(r=>r.ok)")
+    assert page.evaluate("fetch('assets/stutter.webp').then(r=>r.ok)")
     for camera in ("Melt", "Rush", "Mercury", "Rip"):
         page.goto(url + "#" + camera.lower())
         expect(page.locator("#hName")).to_have_text(camera)
@@ -84,7 +153,7 @@ def check_studio(browser, url):
     expect(page.locator("#bShot")).to_be_enabled()
     page.locator("#railGrid").tap()
     page.locator("[data-filter=fresh]").tap()
-    expect(page.locator(".tile:visible")).to_have_count(4)
+    expect(page.locator(".tile:visible")).to_have_count(5)
     page.locator("[data-filter=all]").tap()
     page.fill("#search","VHS")
     expect(page.locator(".tile:visible")).to_have_count(1)
@@ -115,7 +184,7 @@ def check_studio(browser, url):
         page.locator("#bShot").tap()
     assert download.value.path().read_bytes().startswith(b"\x89PNG")
     page.reload()
-    expect(page.locator("#rack button")).to_have_count(54)
+    expect(page.locator("#rack button")).to_have_count(49)
     assert page.evaluate("localStorage.getItem('yoshi.thumbs.v1')===null")
     assert page.evaluate("JSON.parse(localStorage.getItem('yoshi.state.v1')).pins.includes('vhs')")
     assert not errors, errors
@@ -263,7 +332,7 @@ def check_live_pixels(browser, url):
     expect(page.locator("#source")).to_have_text("Live")
     assert page.evaluate("window.requestedWidth") >= 1600
     for camera in ("Gamut", "One Bit", "ASCII Deluxe", "Tide", "Melt", "Rush", "Mercury", "Rip",
-                   "Heist", "Ping", "Scrawl", "Hunt"):
+                   "Heist", "Ping", "Scrawl", "Hunt", "Stutter"):
         page.locator("#rack").get_by_text(camera, exact=True).tap()
         with page.expect_download() as download:
             page.locator("#bShot").tap()
@@ -358,6 +427,7 @@ if __name__ == "__main__":
     with ThreadingHTTPServer(("127.0.0.1",0), Handler) as server, sync_playwright() as pw:
         Thread(target=server.serve_forever, daemon=True).start()
         browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM_BIN"))
+        check_collection(browser, "http://127.0.0.1:%s/" % server.server_port)
         check_studio(browser, "http://127.0.0.1:%s/" % server.server_port)
         check_adjust(browser, "http://127.0.0.1:%s/" % server.server_port)
         check_live_pixels(browser, "http://127.0.0.1:%s/" % server.server_port)
