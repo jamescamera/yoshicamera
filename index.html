@@ -5,15 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0C0D10">
 <title>YOSHI CAMERA — one shutter, every camera</title>
-<meta name="description" content="Forty-eight cameras that refuse to behave, on one shutter. Runs entirely in your browser — your camera feed never leaves your device.">
+<meta name="description" content="Forty-nine cameras that refuse to behave, on one shutter. Runs entirely in your browser — your camera feed never leaves your device.">
 
 <meta property="og:type" content="website">
-<meta property="og:title" content="Yoshi Camera — forty-eight cameras, one shutter">
-<meta property="og:description" content="Forty-eight cameras that refuse to behave, on one shutter. Your camera feed never leaves your device.">
+<meta property="og:title" content="Yoshi Camera — forty-nine cameras, one shutter">
+<meta property="og:description" content="Forty-nine cameras that refuse to behave, on one shutter. Your camera feed never leaves your device.">
 <meta property="og:image" content="share.png">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Yoshi Camera — forty-eight cameras, one shutter">
-<meta name="twitter:description" content="Forty-eight cameras that refuse to behave, on one shutter.">
+<meta name="twitter:title" content="Yoshi Camera — forty-nine cameras, one shutter">
+<meta name="twitter:description" content="Forty-nine cameras that refuse to behave, on one shutter.">
 <meta name="twitter:image" content="share.png">
 <meta name="twitter:creator" content="@minted_i">
 
@@ -723,7 +723,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
     <button id="packsToggle">Film packs</button>
     <button id="launchX" data-icon="close" aria-label="Close cameras"></button>
   </div>
-  <div id="packGrid" hidden><button id="ejectPack">Use all 48 cameras</button></div>
+  <div id="packGrid" hidden><button id="ejectPack">Use all 49 cameras</button></div>
   <input type="search" id="search" placeholder="Search cameras or effects" aria-label="Search cameras or effects" autocomplete="off">
   <div id="filters">
     <button data-filter="all" aria-pressed="true">All</button>
@@ -8470,9 +8470,180 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
     });
   })();
 
-  // Four experiments. Keep the negative for Heist, the pen strokes and the
+  /* STUTTER — repeat cuttings from a single exposure. Work in units of
+     the distance between two details so the cuts survive a larger print. */
+  (function(){
+    var v={size:100, copies:5, slip:32, layout:'collage'};
+    var point=null, guide=null, lastScan=0, probe=mk(), sums=new Int32Array(0);
+    // Look for two dark marks with brighter surroundings and a light bridge.
+    // A tiny summed-area table keeps this independent of sensor resolution.
+    function locate(image,w,h){
+      var scale=Math.min(128/Math.min(w,h),240/Math.max(w,h));
+      var W=Math.max(1,Math.round(w*scale)), H=Math.max(1,Math.round(h*scale)), stride=W+1;
+      fitSurface(probe,W,H);
+      probe.x.drawImage(image,0,0,W,H);
+      var p=probe.x.getImageData(0,0,W,H).data;
+      if(sums.length!==stride*(H+1)) sums=new Int32Array(stride*(H+1));
+      for(var y=0,k=0;y<H;y++){
+        var row=0;
+        for(var x=0;x<W;x++,k+=4){
+          row+=(p[k]+2*p[k+1]+p[k+2])>>2;
+          sums[(y+1)*stride+x+1]=sums[y*stride+x+1]+row;
+        }
+      }
+      function mean(x,y,a,b){
+        var l=Math.max(0,x-a),r=Math.min(W,x+a+1);
+        var t=Math.max(0,y-b),u=Math.min(H,y+b+1);
+        return (sums[u*stride+r]-sums[t*stride+r]-sums[u*stride+l]+sums[t*stride+l])/((r-l)*(u-t));
+      }
+      var side=Math.min(W,H), best=12, pick=[.5,.43,.3];
+      for(var d=Math.max(16,Math.round(side*.16));d<=side*.45;d+=3){
+        var a=Math.round(d*.08), b=Math.round(d*.055), r=Math.round(d*.19);
+        for(y=Math.ceil(.21*H);y<H*.59;y+=2){
+          for(x=Math.ceil(.29*W-d*.5);x<.71*W-d*.5;x+=2){
+            var mid=x+(d>>1), dark=mean(x,y,a,b), other=mean(x+d,y,a,b);
+            var left=mean(x,y+r,r,a)-dark, right=mean(x+d,y+r,r,a)-other;
+            var bridge=mean(mid,y,a,r)-(dark+other)*.5;
+            var lid=(mean(x,y-r,a,b)+mean(x+d,y-r,a,b)-dark-other)*.5;
+            var l1=mean(x-r,y,b,b), l2=mean(x+r,y,b,b), r1=mean(x+d-r,y,b,b), r2=mean(x+d+r,y,b,b);
+            var sides=(l1+l2+r1+r2)*.25-(dark+other)*.5;
+            var rim=Math.min(l1,l2,r1,r2)-(dark+other)*.5;
+            var score=.60*Math.min(left,right)+.07*(left+right)+.38*bridge+.28*Math.min(lid,15)+.45*sides+.4*rim;
+            score-=Math.max(0,Math.abs(lid-22)-40)*.38;
+            score-=Math.abs(dark-other)*.12+Math.abs(mid/W-.5)*135+Math.abs(y/H-.41)*148+Math.abs(d/side-.29)*88;
+            if(score>best){ best=score; pick=[(mid+.5)/W,(y+.5)/H,d/side]; }
+          }
+        }
+      }
+      // Look for a neighbouring horizontal seam to repeat in the wide strips.
+      var cx=Math.round(pick[0]*W), cy=Math.round(pick[1]*H), span=side*pick[2];
+      var width=Math.round(span*.24), dy=Math.max(2,Math.round(span*.12));
+      var energy=4, mouth=9;
+      for(var j=7;j<=12;j+=.5){
+        var line=cy+Math.round(span*j/9);
+        if(line+dy+1>=H) break;
+        var light=mean(cx,line,width,0);
+        var above=mean(cx,line-dy,width,1), below=mean(cx,line+dy,width,1);
+        var change=Math.abs(light-(above+below)*.5)-Math.abs(j-9)*2;
+        if(change>energy){energy=change;mouth=j;}
+      }
+      pick.push(mouth);
+      return pick;
+    }
+
+    function frame(){
+      var w=stage.width,h=stage.height,side=Math.min(w,h);
+      if(!srcReady() || !side) return;
+      // Cut only from the untouched source, including when used in Stack.
+      var src=gestureSrc;
+      fitSurface(src,w,h);
+      if(!grabInto(src,w,h)) return;
+      var still=PHOTO.kind()==='image', time=now();
+      // Use the last viewfinder placement for a full-resolution exposure.
+      if(!point && (!guide || (!developing && (still || time-lastScan>180)))){
+        var target;
+        try { target=locate(src.c,w,h); }
+        catch(e){
+          if(e.name!=='SecurityError') throw e;
+          target=[.5,.43,.30,10];
+        }
+        if(!guide || still) guide=target;
+        else {
+          // Hold the print steady through small changes in the live scene.
+          for(var i=0;i<4;i++) if(Math.abs(target[i]-guide[i])>.028) guide[i]+=(target[i]-guide[i])*.28;
+        }
+        lastScan=time;
+      }
+      var pair=guide||[.5,.43,.30,10], d=side*pair[2]*v.size/100;
+      var reverse=point && point[0]>.5;
+      var ox=point?(reverse?1-point[0]:point[0])*w:pair[0]*w-side*pair[2]*.5;
+      var oy=(point?point[1]:pair[1])*h;
+      var unit=d/9, n=v.copies, slip=v.slip/100, sheets=0, mouth=point?10:pair[3];
+      ctx.save();
+      ctx.setTransform(1,0,0,1,0,0);
+      ctx.globalAlpha=1; ctx.globalCompositeOperation='source-over';
+      ctx.drawImage(src.c,0,0);
+      // A run takes the same rectangle repeatedly, or advances its source
+      // by part of a strip for the accordion folds. No scaling or resampling.
+      function run(x,y,wide,tall,count,vertical,sx,sy,step,drift){
+        var across=v.layout==='rows'||(v.layout==='collage'&&!vertical);
+        var len=vertical?tall:wide, full=len*count;
+        var bw=vertical?wide:full,bh=vertical?full:tall;
+        var dx=across?bw/count:0, dy=across?0:bh/count;
+        for(var j=0;j<count;j++){
+          var x1=Math.round(ox+(x+j*dx)*unit);
+          var x2=Math.round(ox+(x+(across?(j+1)*dx:bw))*unit);
+          var y1=Math.round(oy+(y+j*dy)*unit);
+          var y2=Math.round(oy+(y+(across?bh:(j+1)*dy))*unit);
+          var tw=x2-x1,th=y2-y1;
+          if(tw<1 || th<1 || x1>=w || y1>=h || x2<=0 || y2<=0 || tw>w || th>h) continue;
+          var advance=(j-(count-1)*.5)*step*unit;
+          var jog=drift*slip*unit*(j-(count-1)*.5);
+          var u=clamp(Math.round(ox+sx*unit-tw/2+(across?advance:jog)),0,w-tw);
+          var t=clamp(Math.round(oy+sy*unit-th/2+(across?jog:advance)),0,h-th);
+          ctx.drawImage(src.c,reverse?w-u-tw:u,t,tw,th,reverse?w-x2:x1,y1,tw,th);
+          sheets++;
+        }
+      }
+      // The outer cuts are narrow folds. Let the original show through
+      // between them, especially around the silhouette and shoulders.
+      var top=-2*n-1;
+      run(-7,top-3,1,5,8,false,-3,top+1,.42,.16);
+      run(1,top-2,5,1,4,true,3,top+2,.4,.2);
+      run(6,top-3,1,6,10,false,10,top+1,.36,-.1);
+      run(-7,top+2,1,8,6,false,-3,top+6,.36,.12);
+      run(2,top+2,3,2,3,true,4,-4,.65,.6);
+      run(5,top+3,6,1,3,true,7,-5,.3,.1);
+      run(11,top+3,1,7,5,false,13,-5,.65,.25);
+      run(-7,1,1,4,7,false,-2,3,.31,-.15);
+      run(-7,5,1,4,8,false,2,5,.22,.14);
+      run(-7,9,1,6,7,false,-3,11,.18,.33);
+      run(12,1,1,6,4,false,11,4,.7,.85);
+      run(10,10,1,6,4,false,10,11,.48,.28);
+      run(14,11,3,1,6,true,13,13,.11,.4);
+      // Eye line, bridge and nose.
+      run(-7,-2,1,3,6,false,0,0,.4,-.12);
+      run(2,-1,1,2,6,false,0,0,.06,.05);
+      run(8,-3,2,5,2,false,9,0,.78,0);
+      run(12,-3,1,4,4,false,9,0,.18,.08);
+      run(5,1,3,1,4,true,9,0,.19,0);
+      run(-1,2,3,3,2,false,4,4,1,.23);
+      run(1,5,5,2,2,true,4,5,.9,-.35);
+      run(8,4,1,4,4,false,8,6,.45,.55);
+      // Broad mouth cuttings and a run of narrow teeth.
+      run(7,7,1,4,9,false,5,mouth,.35,.15);
+      run(0,8,8,3,Math.max(2,Math.ceil(n/2)),true,4.5,mouth,.48,.23);
+      run(-2,6,1,3,3,false,1,9,.11,.35);
+      // The selected detail always has the last word.
+      if(v.layout==='rows') run(-1.5,-1.4,3,2.8,n+1,false,0,0,0,0);
+      else {
+        // Keep a tapped detail in the print even near the top edge.
+        var up=point?Math.min(n,Math.floor(oy/(unit*2.35))):n;
+        run(-1.8,-2.35*(up+.5),3.6,2.35,n+1,true,0,0,0,0);
+      }
+      ctx.restore();
+      // Release the full-size scratch canvas after developing a print.
+      if(developing && w*h>1800000) fitSurface(src,1,1);
+      hSub.textContent=point?sheets+' cuts · Reset for auto':'Drag to repeat a detail';
+    }
+    reg({
+      id:'stutter',name:'Stutter',line:'Repeat an eye or a smile',
+      note:'Try a close portrait. Stutter looks for a pair of dark details and cuts the photo around them. Tap an eye or drag across the picture to repeat that spot. Reset brings back automatic placement.',
+      v:v, ctrl:[
+        {t:'sld',k:'size',label:'Cut size',min:45,max:160},
+        {t:'sld',k:'copies',label:'Repeats',min:2,max:8},
+        {t:'sld',k:'slip',label:'Slip',min:0,max:100},
+        {t:'seg',k:'layout',label:'Layout',opts:[['collage','Collage'],['rows','Rows'],['columns','Columns']]}
+      ],
+      init:function(){},frame:frame,
+      touch:function(x,y){point=[x,y];},
+      resetPoint:function(){point=null;guide=null;}
+    });
+  })();
+
+  // Keep the negative for Heist, the pen strokes and the
   // collected swatches in memory only. Camera changes clear each series.
-  var experiments=['heist','ping','scrawl','hunt'];
+  var experiments=['heist','ping','scrawl','hunt','stutter'];
 
   // HEIST. Stable counting sorts on both sides. Each output address is
   // visited once, and every donor pixel leaves the bank exactly once.
@@ -8866,7 +9037,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
       var c=CAMS.splice(k,1)[0]; CAMS.splice(to,0,c);
     }
     var order=[
-      'gamut','heist','ping','scrawl','hunt','gravity','melt','rush','mercury','rip','trichrome','rosette','duplex','booth',
+      'gamut','stutter','heist','ping','scrawl','hunt','gravity','melt','rush','mercury','rip','trichrome','rosette','duplex','booth',
       'infinite','onebit','bluehell','ridge','ascii','shatter','prism','halo',
       'interference','litho','ribbon','ink','facet','fold','joiner','mosaic','goober',
       'vhs','rain'
@@ -9188,6 +9359,12 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
   function example(c){
     var i=samples.indexOf(c.id), el=document.createElement('div');
     var unique=experiments.indexOf(c.id);
+    if(c.id==='stutter'){
+      el.className='preview';
+      el.style.backgroundImage="url('assets/stutter.webp')";
+      el.style.backgroundSize='cover';
+      return el;
+    }
     if(unique>=0){
       el.className='preview';
       el.style.backgroundImage="url('assets/oddities.webp')";
@@ -9230,7 +9407,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
   // canonical order for saved settings, deep links and the sample sprites.
   var allIndices=CAMS.map(function(c,i){return i;}), rackIndices=allIndices;
   var packs=[
-    ['Oddities','#78d7ff','heist ping scrawl hunt'],
+    ['Oddities','#78d7ff','heist ping scrawl hunt stutter'],
     ['Chroma','#ff8851','gamut prism trichrome stain'],
     ['Press','#ece4ce','onebit duplex litho ink ascii'],
     ['Physics','#c4aaff','gravity melt mercury rush rosette'],
