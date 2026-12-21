@@ -99,6 +99,7 @@ same file.
 - Press and hold **Compare** to check the original without changing the mix
   or the recording. Expand the preview to hide the editing controls while
   keeping the shutter and video button available.
+- On a phone, pull the title bar of a panel down to put it away.
 - In search, press Enter to open the best match.
 - On Android, Back closes an open panel in browsers that support it.
 - On a keyboard use the left and right arrows to switch cameras, Space

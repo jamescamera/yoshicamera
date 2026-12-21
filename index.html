@@ -99,7 +99,7 @@ video{position:fixed;width:2px;height:2px;opacity:0;pointer-events:none;top:0;le
 .expanded #bRec,.expanded #bShot{pointer-events:auto;background-color:#101011a8;border-radius:50%}
 .expanded #bShot{width:64px;height:64px;background-color:white;box-shadow:0 0 0 3px #10101180}
 .expanded #bRec{position:absolute;left:calc(50% + 50px);width:48px;min-height:48px}
-.expanded #compare{bottom:calc(98px + env(safe-area-inset-bottom))}
+.expanded #compare{bottom:calc(var(--lift,98px) + env(safe-area-inset-bottom))}
 .expanded #hSub{display:none}
 #hud{display:flex;align-items:center;gap:8px}
 .stack{flex:1;min-width:0;cursor:pointer}
@@ -299,7 +299,7 @@ select.pick{width:100%;margin-top:6px}
   #frame #compare{font-size:0;gap:0;padding:0;width:38px}
   #frame #quickUndo{left:auto;right:58px;transform:none;padding:0 9px}
 }
-.expanded #series{bottom:calc(98px + env(safe-area-inset-bottom))}
+.expanded #series{bottom:calc(var(--lift,98px) + env(safe-area-inset-bottom))}
 @container(max-height:215px){
   #frame #series,#frame #compare{bottom:8px}
 }
@@ -435,6 +435,14 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
 @keyframes dockIn{from{transform:translateX(20px);opacity:0}}
 @keyframes labIn{from{transform:translateY(24px);opacity:0}}
 #search{outline-offset:-2px}
+@keyframes paneIn{from{opacity:0;transform:translateY(6px)}}
+#options>section,#packGrid,#launchGrid{animation:paneIn .18s ease-out}
+#toast{translate:0 -8px;transition:opacity .2s,translate .2s var(--glide)}
+#toast.on{translate:0 0}
+@media(max-width:800px) and (orientation:portrait), (max-width:599px){
+  #launchTop,#sheetTop{touch-action:none}
+  #launchTop:before,#sheetTop:before{content:'';position:absolute;top:5px;left:50%;width:36px;height:4px;margin-left:-18px;border-radius:4px;background:#5a5a60}
+}
 /* Two knurled rollers. The index is fixed and the grooves move with the value. */
 .qs{min-width:0}
 #quick .qs label{min-height:18px}
@@ -831,6 +839,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
   var W=0,H=0,DPR=1;
   var facing='user', stream=null, ready=false, held=false;
   var pageActive=!document.hidden, userStarted=false, starting=false;
+  var dragging=false;                  // a finger is steering the effect
   var rafHandle=0, lastLoopAt=0, lastEffectAt=0;
 
   var raf = window.requestAnimationFrame || window.webkitRequestAnimationFrame ||
@@ -8012,7 +8021,8 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
   // Limit per-frame readbacks and keep still exports larger than previews.
   function workSize(limit){
     var w=stage.width,h=stage.height;
-    var cap=(developing || (PHOTO.kind()==='image' && !chainSrc))?Math.max(limit,stillCap()):limit;
+    // Under a moving finger, match the live view. Full detail returns on release.
+    var cap=(developing || (PHOTO.kind()==='image' && !chainSrc && !dragging))?Math.max(limit,stillCap()):limit;
     var k=Math.min(1,Math.sqrt(cap/(w*h)));
     return [Math.max(1,Math.round(w*k)),Math.max(1,Math.round(h*k))];
   }
@@ -8279,6 +8289,68 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
             {t:'sld',k:'press',label:'Pressure',min:10,max:95}]});
   })();
 
+  /* Some of these cameras do the same sum for every pixel, which is what a
+     graphics card is for. The pass draws to its own canvas and is copied to
+     the stage, so Mix, Stack, recording and the shutter see no difference.
+     Every caller keeps its JavaScript version for when this returns null. */
+  var gpuPass=(function(){
+    var can=null, gl=null, tried=false, tex=null, built={};
+    var VS='#version 300 es\nin vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
+    function open(){
+      if(tried) return gl;
+      tried=true;
+      try {
+        can=document.createElement('canvas');
+        var g=can.getContext('webgl2',{alpha:false,antialias:false,depth:false,preserveDrawingBuffer:true});
+        if(!g) return null;
+        // A software rasteriser is slower than the loop it would replace.
+        var info=g.getExtension('WEBGL_debug_renderer_info');
+        if(/swiftshader|llvmpipe|software|basic render/i.test(info?g.getParameter(info.UNMASKED_RENDERER_WEBGL)+'':'')) return null;
+        can.addEventListener('webglcontextlost',function(){ gl=null; });
+        g.bindBuffer(g.ARRAY_BUFFER,g.createBuffer());
+        g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),g.STATIC_DRAW);
+        g.enableVertexAttribArray(0);
+        g.vertexAttribPointer(0,2,g.FLOAT,false,0,0);
+        tex=g.createTexture();
+        g.bindTexture(g.TEXTURE_2D,tex);
+        [g.TEXTURE_MIN_FILTER,g.TEXTURE_MAG_FILTER].forEach(function(k){ g.texParameteri(g.TEXTURE_2D,k,g.NEAREST); });
+        [g.TEXTURE_WRAP_S,g.TEXTURE_WRAP_T].forEach(function(k){ g.texParameteri(g.TEXTURE_2D,k,g.CLAMP_TO_EDGE); });
+        gl=g;
+      } catch(e){ gl=null; }
+      return gl;
+    }
+    function program(id,fs){
+      if(id in built) return built[id];
+      var q=gl.createProgram();
+      [[gl.VERTEX_SHADER,VS],[gl.FRAGMENT_SHADER,fs]].forEach(function(part){
+        var sh=gl.createShader(part[0]);
+        gl.shaderSource(sh,part[1]); gl.compileShader(sh); gl.attachShader(q,sh);
+      });
+      gl.bindAttribLocation(q,0,'p');
+      gl.linkProgram(q);
+      return built[id]=gl.getProgramParameter(q,gl.LINK_STATUS)?{q:q,at:{}}:null;
+    }
+    return function(id,fs,image,w,h,values){
+      if(!open()) return null;
+      try {
+        var max=gl.getParameter(gl.MAX_TEXTURE_SIZE), pr=program(id,fs);
+        if(!pr || w>max || h>max) return null;
+        if(can.width!==w || can.height!==h){ can.width=w; can.height=h; }
+        // A phone may quietly hand back a smaller buffer than it was asked for.
+        if(gl.drawingBufferWidth!==w || gl.drawingBufferHeight!==h) return null;
+        gl.viewport(0,0,w,h);
+        gl.useProgram(pr.q);
+        gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);
+        for(var k in values){
+          if(!(k in pr.at)) pr.at[k]=gl.getUniformLocation(pr.q,k);
+          gl.uniform1f(pr.at[k],values[k]);
+        }
+        gl.drawArrays(gl.TRIANGLES,0,3);
+        return gl.isContextLost() || gl.getError() ? null : can;
+      } catch(e){ return null; }
+    };
+  })();
+
   // Each camera reads the same unmodified frame. Share the temporary surfaces
   // so moving down the strip doesn't retain four full-size photo buffers.
   var gestureCameras=['melt','rush','mercury','rip'];
@@ -8291,6 +8363,10 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
       var size=workSize(LOW_MEMORY?135000:(SLOW_DEVICE?230000:480000));
       var w=size[0],h=size[1];
       if(!grabInto(gestureSrc,w,h)) return;
+      if(camera.gpu){
+        var drawn=camera.gpu(gestureSrc.c,w,h,point[0],point[1],camera.v);
+        if(drawn){ showWork({c:drawn}); return; }
+      }
       var input=gestureSrc.x.getImageData(0,0,w,h);
       fitSurface(gestureOut,w,h);
       if(!gesturePixels || gesturePixels.width!==w || gesturePixels.height!==h)
@@ -8361,7 +8437,31 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
     ctrl:[{t:'sld',k:'speed',label:'Speed',min:1,max:100},
           {t:'sld',k:'focus',label:'Sharp centre',min:0,max:80},
           {t:'sld',k:'split',label:'Colour split',min:0,max:100},
-          {t:'sld',k:'light',label:'Light trails',min:0,max:100}]
+          {t:'sld',k:'light',label:'Light trails',min:0,max:100}],
+    // The loop below, term for term, including its grain.
+    gpu:function(image,w,h,px,py,v){
+      var out=gpuPass('rush','#version 300 es\n'+
+        'precision highp float;precision highp int;uniform sampler2D src;out vec4 o;'+
+        'uniform float w,h,ox,oy,core,fade,taps,speed,split,gain;'+
+        'vec3 at(vec2 p){return texelFetch(src,ivec2(p+.5),0).rgb;}'+
+        'void main(){'+
+          'vec2 c=vec2(floor(gl_FragCoord.x),h-1.-floor(gl_FragCoord.y)),d=vec2(ox,oy)-c;'+
+          'vec3 s=at(c);float a=clamp((length(d)-core)/fade,0.,1.);a=a*a*(3.-2.*a);'+
+          'if(a==0.){o=vec4(s,1.);return;}'+
+          'float reach=speed*a,stride=reach/taps;'+
+          'uint n=uint(c.y)*uint(w)+uint(c.x);n*=0x45d9f3bu;n=(n^(n>>16))*0x45d9f3bu;'+
+          'float jitter=float(n>>24)/256.,sum=0.;vec3 t=vec3(0.);'+
+          'for(int j=0;j<int(taps);j++){'+
+            'vec3 q=at(c+d*(float(j)+jitter)*stride);float l=dot(q,vec3(1.,2.,1.))*.25;'+
+            'float k=.55+gain*l*l*5.;t+=q*k;sum+=k;}'+
+          'vec3 r=at(c+d*reach*split),b=at(c+d*reach*split*2.);'+
+          'float raw=1.-.79*a,trail=(1.-raw)*(1.+gain*.45)/sum;'+
+          'o=vec4(vec3(s.r,r.g,b.b)*raw+t*trail+vec3(s.r-b.r,0.,b.b-s.b)*split*1.6,1.);'+
+        '}',image,w,h,{w:w,h:h,ox:px*(w-1),oy:py*(h-1),core:Math.min(w,h)*v.focus*.0065,fade:Math.min(w,h)*.29,
+          taps:developing?32:18,speed:v.speed*.0068,split:v.split*.0024,gain:v.light*.01});
+      if(out) hSub.textContent='Drag the vanishing point';
+      return out;
+    }
   },.5,.41,function(src,out,w,h,px,py,v){
     var ox=px*(w-1),oy=py*(h-1),r=Math.min(w,h), core=r*v.focus*.0065;
     var taps=developing?32:(SLOW_DEVICE?12:18),speed=v.speed*.0068, split=v.split*.0024;
@@ -9428,12 +9528,14 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
     paintPips();
     fillRanges();
     STORE.save();
-    if(!quiet && !c.series) toast(c.name +
-      ((c.ears && EAR.on()) ? ' — listening' : '') +
-      (c.touch ? ' — drag the picture; flick in from the side to move on'
-               : ((PHOTO.on() && PHOTO.kind()==='image' && WANTS_MOTION[c.id]) ? ' — this one wants movement' : '')));
+    // The name is already on screen. Speak up only with something to add, once.
+    var tip=(c.ears && EAR.on())?'listening':
+      c.touch?'drag the picture; flick in from the side to move on':
+      (PHOTO.on() && PHOTO.kind()==='image' && WANTS_MOTION[c.id])?'this one wants movement':'';
+    if(!quiet && !c.series && tip && !tipped[c.id]){ tipped[c.id]=1; toast(c.name+' — '+tip); }
   }
 
+  var tipped={};
   /* these read the difference between frames, so a still starves them */
   var WANTS_MOTION={ shatter:1, halo:1, ribbon:1, afterimage:1,
                      trace:1, glass:1, veil:1, interference:1, loaf:1 };
@@ -10314,7 +10416,11 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
       peek.className='on'+(dx>0?' left':'')+(to?' armed':'');
       if(to && !was) haptic(4);
     }
+    function endDrag(){
+      if(dragging){ dragging=false; lastEffectAt=0; }
+    }
     function straighten(){
+      endDrag();
       if(!leaning) return;
       leaning=false; peek.className=peek.classList.contains('left')?'left':'';
       glideIn(0);
@@ -10337,7 +10443,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
       lean(t.clientX-x0,t.clientY-y0,stampOf(e)-t0);
       if(edge){ if(e.preventDefault && e.cancelable) e.preventDefault(); return; }
       if(c && c.touch){
-        dragCam=true;
+        dragCam=dragging=true;
         var q=onStage(t); c.touch(q[0], q[1], 'move'); lastEffectAt=0;
         if(e.preventDefault) e.preventDefault();
       }
@@ -10345,6 +10451,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
     function up(e){
       if(!tracking) return;
       tracking=false;
+      endDrag();
       var t=e.changedTouches?e.changedTouches[0]:e;
       var to=now()-lastSwitch<200 ? 0 : verdict(t.clientX-x0,t.clientY-y0,stampOf(e)-t0);
       /* Many of the instruments read a drag on the picture as their own
@@ -10375,8 +10482,11 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
     var ar=PHOTO.on()?PHOTO.w()/PHOTO.h():w/Math.max(1,h);
     frame.style.width=Math.max(2,Math.round(Math.min(w,h*ar)))+'px';
     frame.style.height=Math.max(2,Math.round(Math.min(h,w/ar)))+'px';
+    // Expanded, the buttons only need to clear the shutter if the picture reaches it.
+    frame.style.setProperty('--lift',Math.max(12,Math.round(98-(h-Math.min(h,w/ar))/2))+'px');
   }
   function expand(on){
+    var from=frame.getBoundingClientRect();
     if(on && sheet.classList.contains('on')) openSheet(false);
     expanded=on;
     backCloses('expand',on,function(){ expand(false); });
@@ -10387,6 +10497,11 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
     icon(byId('expand'),on?'close':'expand');
     byId('top').inert=on;
     resize();
+    var to=frame.getBoundingClientRect();
+    if(!calm.matches && frame.animate && from.width && to.width) frame.animate([
+      {transformOrigin:'0 0',transform:'translate('+(from.left-to.left)+'px,'+(from.top-to.top)+'px) scale('+from.width/to.width+','+from.height/to.height+')'},
+      {transformOrigin:'0 0',transform:'none'}
+    ],{duration:260,easing:'cubic-bezier(.22,.9,.3,1)'});
   }
   byId('expand').onclick=function(){ expand(!expanded); };
   // Comparison uses its own surface. It never changes Mix or leaks into a recording.
@@ -10634,6 +10749,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
     gate.hidden=true;
     syncSource();
     activate(cur,true);
+    if(!calm.matches && frame.animate) frame.animate([{opacity:.15},{opacity:1}],{duration:280,easing:'ease-out'});
     scheduleTick();
     readCaps();
   }
@@ -12762,6 +12878,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
     sheet.inert=!v2;
     backCloses('sheet',v2,function(){ openSheet(false); });
     sheet.className=v2?'on':'';
+    if(v2) sheet.style.animation='';
     if(v2){
       dockSheet();
       if(lastPanelCamera!==CAMS[cur].id){
@@ -12779,6 +12896,46 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
   document.getElementById('bSetup').setAttribute('aria-expanded','false');
   document.getElementById('bSetup').addEventListener('click', function(){ openSheet(!sheet.classList.contains('on')); });
   document.getElementById('bClose').addEventListener('click', function(){ openSheet(false); });
+
+  /* On a phone the panels sit on the bottom edge, so a pull on the title bar
+     should put them away. Anywhere else the bar is only a title. */
+  function pullAway(bar,panel,close){
+    var y0=0, dy=0, t0=0, on=false;
+    function docked(){ return panel.getBoundingClientRect().width>=innerWidth-2; }
+    bar.addEventListener('pointerdown',function(e){
+      if(!e.isPrimary || e.button || e.target.closest('button') || !docked()) return;
+      on=true; y0=e.clientY; dy=0; t0=e.timeStamp;
+      bar.setPointerCapture(e.pointerId);
+      panel.style.transition=panel.style.animation='none';
+    });
+    bar.addEventListener('pointermove',function(e){
+      if(!on) return;
+      dy=Math.max(0,e.clientY-y0);
+      panel.style.transform='translateY('+dy+'px)';
+    });
+    function end(e){
+      if(!on) return;
+      on=false;
+      var speed=dy/Math.max(1,e.timeStamp-t0), away=e.type==='pointerup' && (dy>110 || (dy>30 && speed>.5));
+      var start='translateY('+dy+'px)', rest=away?'translateY(105%)':'none';
+      function finish(){
+        panel.style.transition=panel.style.transform='';
+        // Handing the entrance back to an open panel would play it again.
+        if(away) panel.style.animation='';
+      }
+      function done(){
+        if(away) close();
+        finish();
+      }
+      if(calm.matches || !panel.animate || !dy){ done(); return; }
+      panel.style.transform=rest;
+      panel.animate([{transform:start},{transform:rest}],{duration:away?170:220,easing:away?'ease-in':'cubic-bezier(.22,.9,.3,1)'}).onfinish=done;
+    }
+    bar.addEventListener('pointerup',end);
+    bar.addEventListener('pointercancel',end);
+  }
+  pullAway(byId('launchTop'),launchEl,function(){ if(launchEl.classList.contains('on')) openLauncher(false); });
+  pullAway(byId('sheetTop'),sheet,function(){ if(sheet.classList.contains('on')) openSheet(false); });
 
   /* ---------- dice ----------
      Every camera describes its controls the same way, so one roll works for

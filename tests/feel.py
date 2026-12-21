@@ -76,6 +76,59 @@ def check(browser, base):
     page.close()
 
 
+def check_panels(browser, base):
+    page = browser.new_page(viewport={"width": 390, "height": 844}, has_touch=True)
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.goto(base + "#ink")
+    expect(page.locator("#bShot")).to_be_enabled()
+    for opener, bar, panel in [("#railGrid", "#launchTop", "#launch"), ("#bSetup", "#sheetTop", "#sheet")]:
+        on = "() => document.querySelector('%s').classList.contains('on')" % panel
+        page.locator(opener).tap()
+        page.wait_for_timeout(400)
+        box = page.locator(bar).bounding_box()
+        x, y = box["x"]+box["width"]*.45, box["y"]+8
+        # A slow, short pull springs back. A long one puts the panel away.
+        page.mouse.move(x, y)
+        page.mouse.down()
+        page.mouse.move(x, y+40, steps=4)
+        page.wait_for_timeout(200)
+        page.mouse.up()
+        page.wait_for_timeout(350)
+        assert page.evaluate(on)
+        assert abs(page.locator(bar).bounding_box()["y"]-box["y"]) < 1
+        page.mouse.move(x, y)
+        page.mouse.down()
+        page.mouse.move(x, y+180, steps=6)
+        page.mouse.up()
+        page.wait_for_function("() => !(" + on + ")()")
+        page.locator(opener).tap()
+        page.wait_for_timeout(400)
+        assert abs(page.locator(bar).bounding_box()["y"]-box["y"]) < 1
+        page.keyboard.press("Escape")
+        assert not page.evaluate(on)
+
+    # Steering a still may render a draft, but letting go restores the detail.
+    page.goto(base + "#rip")
+    expect(page.locator("#hName")).to_have_text("Rip")
+    pixels = "() => document.getElementById('stage').toDataURL()"
+    box = page.locator("#frame").bounding_box()
+    x, y = box["x"]+box["width"]*.6, box["y"]+box["height"]*.5
+    page.mouse.move(x-60, y-40)
+    page.mouse.down()
+    page.mouse.move(x, y, steps=5)
+    page.mouse.up()
+    page.wait_for_timeout(400)
+    dragged = page.evaluate(pixels)
+    page.mouse.move(x, y)
+    page.mouse.down()
+    page.mouse.up()
+    page.wait_for_timeout(400)
+    assert page.evaluate(pixels) == dragged
+    assert not errors, errors
+    page.close()
+
+
 def check_effects(browser, base):
     page = browser.new_page(viewport={"width": 390, "height": 844}, has_touch=True)
     errors = []
@@ -124,6 +177,7 @@ if __name__ == "__main__":
         browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM_BIN"))
         base = "http://127.0.0.1:%s/" % server.server_port
         check(browser, base)
+        check_panels(browser, base)
         check_effects(browser, base)
         browser.close()
         server.shutdown()
