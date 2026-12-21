@@ -48,7 +48,7 @@ def check(browser, base):
         const seen = document.getElementById('hName').textContent;
         document.getElementById('qDice').click();
         return [seen, document.getElementById('camName').textContent];
-    }""") == ["Ping", "Ping"]
+    }""") == ["Heist", "Heist"]
 
     # Resizing wipes the canvas. It must be painted again before it is shown.
     assert page.evaluate("""() => {
@@ -129,6 +129,68 @@ def check_panels(browser, base):
     page.close()
 
 
+def check_noon(browser, base):
+    page = browser.new_page(viewport={"width": 390, "height": 844}, has_touch=True)
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    halves = """() => {
+        const c = document.createElement('canvas');
+        c.width = 40; c.height = 40;
+        const x = c.getContext('2d');
+        x.imageSmoothingQuality = 'high';
+        x.drawImage(document.getElementById('stage'), 0, 0, 40, 40);
+        const mean = at => { const d = x.getImageData(at, 4, 12, 32).data; let s = 0;
+            for (let i=0; i<d.length; i+=4) s += d[i]+d[i+1]+d[i+2]; return s/(d.length*.75); };
+        return [mean(4), mean(24)];
+    }"""
+    make = """right => {
+        const c = document.createElement('canvas');
+        c.width = c.height = 480;
+        const x = c.getContext('2d');
+        x.fillStyle = '#eee'; x.fillRect(0, 0, 480, 480);
+        x.fillStyle = '#222'; x.fillRect(right?240:0, 0, 240, 480);
+        return c.toDataURL().split(',')[1];
+    }"""
+    def load(right):
+        page.set_input_files("#fPick", {"name": "half.png", "mimeType": "image/png",
+                                        "buffer": base64.b64decode(page.evaluate(make, right))})
+        expect(page.locator("#source")).to_have_text("Photo")
+        page.wait_for_timeout(300)
+    def sun(where):
+        box = page.locator("#frame").bounding_box()
+        page.touchscreen.tap(box["x"]+box["width"]*where, box["y"]+box["height"]*.4)
+        page.wait_for_timeout(250)
+        return page.evaluate(halves)
+
+    page.goto(base + "#noon")
+    expect(page.locator("#bShot")).to_be_enabled()
+    load(False)
+    left, right = page.evaluate(halves)
+    assert right > left+60, (left, right)
+    page.locator("#advance").tap()
+    expect(page.locator("#hSub")).to_contain_text("pm")
+    load(True)
+    page.wait_for_timeout(1200)
+    # One sheet: evening is the new photo, morning the kept one, noon neither.
+    left, right = sun(.88)
+    assert left > right+60, (left, right)
+    left, right = sun(.12)
+    assert right > left+60, (left, right)
+    with page.expect_download(timeout=30000) as download:
+        page.locator("#bShot").tap()
+    assert download.value.path().read_bytes().startswith(b"\x89PNG")
+    page.wait_for_timeout(300)
+    left, right = sun(.5)
+    assert abs(left-right) < 3 and left > 225, (left, right)
+    expect(page.locator("#hSub")).to_contain_text("12:00 pm")
+    # A day moves by itself, even over a still photo.
+    page.locator("#ctrls button", has_text="A day").evaluate("b => b.click()")
+    first = page.locator("#hSub").text_content()
+    page.wait_for_function("t => document.getElementById('hSub').textContent !== t", arg=first)
+    assert not errors, errors
+    page.close()
+
+
 def check_effects(browser, base):
     page = browser.new_page(viewport={"width": 390, "height": 844}, has_touch=True)
     errors = []
@@ -178,6 +240,7 @@ if __name__ == "__main__":
         base = "http://127.0.0.1:%s/" % server.server_port
         check(browser, base)
         check_panels(browser, base)
+        check_noon(browser, base)
         check_effects(browser, base)
         browser.close()
         server.shutdown()

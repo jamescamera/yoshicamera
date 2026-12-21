@@ -18,7 +18,7 @@ A project by [Yoshi Babaganoush](https://x.com/minted_i).
 
 ## The cameras
 
-Try all 49 cameras on the sample portrait before giving the browser camera
+Try all 50 cameras on the sample portrait before giving the browser camera
 access. Choose **Open camera** for a live view, or **Import** for a photo
 or video. **Adjust** opens the controls beneath or beside the picture.
 The viewfinder keeps its framing and brightness. Use **Look** for effect
@@ -29,6 +29,7 @@ white shutter to take a photo while adjusting. **Done** returns to the strip.
 | Camera | What it does |
 |---|---|
 | Gamut | Every colour, once |
+| [Noon](https://yoshicamera.com/#noon) | Two photos made only of shadow |
 | [Stutter](https://yoshicamera.com/#stutter) | Repeat an eye or a smile |
 | [Heist](https://yoshicamera.com/#heist) | Rebuild a scene using the pixels of another |
 | [Ping](https://yoshicamera.com/#ping) | Watch a wave find its way around colour boundaries |
@@ -88,7 +89,7 @@ same file.
 
 - Tap a preview, flick through the strip or drag the ticks below it. A drag
   names each camera as you go and switches when you lift your finger.
-- Tap the camera name or **All 49** to search names and descriptions.
+- Tap the camera name or **All 50** to search names and descriptions.
   **New** shows the five latest cameras. **Touch** finds cameras you can manipulate directly. **Sound** finds
   the ones that respond to the microphone. Tap the star to pin the current
   camera, then choose **Pinned** to find it again.
@@ -115,8 +116,13 @@ The full picker can also show your last frame from each camera.
 
 ## Oddities
 
-Choose **All 49 → Film packs → Oddities**. Try these five experiments.
+Choose **All 50 → Film packs → Oddities**. Try these six experiments.
 
+- **Noon** holds two photographs in one sheet of cut paper, with nothing
+  printed on it. Drag the sun: morning shadows form one picture, evening
+  shadows form the other and midday leaves the page blank. Tap **Keep
+  morning** and point somewhere else to fill the second half. In **Adjust →
+  Look**, **A day** moves the sun for you and **Clock** uses the real time.
 - **Stutter** cuts a single frame into a collage. Try a close portrait.
   It looks for two dark details and a bright gap between them. Tap or drag
   to pick the detail yourself. Use **Cut size** to change the scale,
@@ -156,7 +162,7 @@ The setting resets on reload. Space also works with the viewfinder focused.
 
 ## Four cameras to steer by touch
 
-Choose **All 49 → Touch**. In **Melt**, drag across a bright edge to pull
+Choose **All 50 → Touch**. In **Melt**, drag across a bright edge to pull
 its colour down the picture. Change direction in **Adjust → Look**.
 In **Rush**, put the sharp centre over an eye or a light. In **Mercury**,
 drag the light across the scene and try Oil, Gold and Silver.
@@ -202,10 +208,10 @@ Drag a knurled wheel to make a relative adjustment. Tap the name above the
 right wheel to cycle through controls. Double-tap a wheel to reset its value.
 The sliders in **Adjust** still provide the full controls.
 
-Open **All 49 → Film packs**. Pick Oddities, Chroma, Press, Physics, Time, Chaos or
+Open **All 50 → Film packs**. Pick Oddities, Chroma, Press, Physics, Time, Chaos or
 Lucky to limit the strip, swipes and arrow keys to a smaller selection. Lucky
 draws five different cameras each time. Tap the pack name to change it or
-return to all 49.
+return to all 50.
 
 ## What else it does
 
@@ -572,7 +578,7 @@ clip reports correctly everywhere it's opened.
 **Is there depth estimation or segmentation in here?**
 
 No. No depth pass, no segmentation, no face detection, no model of any kind,
-in any of the 49 cameras. Stain looks like segmentation and isn't: your finger
+in any of the 50 cameras. Stain looks like segmentation and isn't: your finger
 does the choosing, and the camera only works out what "like that" means —
 the same colour, the same brightness, whatever is moving, or simply here. A
 tap is a perfectly good selection when the person tapping can see the picture,

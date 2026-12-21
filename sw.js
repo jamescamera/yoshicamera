@@ -1,7 +1,7 @@
 /* Yoshi Camera offline shell. Only handle our own resources. */
-var CACHE = 'yoshi-v16';
+var CACHE = 'yoshi-v17';
 var CORE = ['./', './index.html', './manifest.webmanifest',
-            './assets/studio.webp', './assets/cameras.webp', './assets/collection.webp','./assets/gestures.webp','./assets/oddities.webp','./assets/stutter.webp',
+            './assets/studio.webp', './assets/cameras.webp', './assets/collection.webp','./assets/gestures.webp','./assets/oddities.webp','./assets/stutter.webp','./assets/noon.webp',
             './icon-192.png', './icon-512.png', './icon-maskable.png'];
 var urls = CORE.map(function(path){ return new URL(path,self.registration.scope).href; });
 

@@ -5,16 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0C0D10">
 <title>YOSHI CAMERA — one shutter, every camera</title>
-<meta name="description" content="Forty-nine cameras that refuse to behave, on one shutter. Runs entirely in your browser — your camera feed never leaves your device.">
+<meta name="description" content="Fifty cameras that refuse to behave, on one shutter. Runs entirely in your browser — your camera feed never leaves your device.">
 
 <meta property="og:type" content="website">
-<meta property="og:title" content="Yoshi Camera — forty-nine cameras, one shutter">
-<meta property="og:description" content="Forty-nine cameras that refuse to behave, on one shutter. Your camera feed never leaves your device.">
+<meta property="og:title" content="Yoshi Camera — fifty cameras, one shutter">
+<meta property="og:description" content="Fifty cameras that refuse to behave, on one shutter. Your camera feed never leaves your device.">
 <meta property="og:url" content="https://yoshicamera.com/">
 <meta property="og:image" content="https://yoshicamera.com/share.png">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Yoshi Camera — forty-nine cameras, one shutter">
-<meta name="twitter:description" content="Forty-nine cameras that refuse to behave, on one shutter.">
+<meta name="twitter:title" content="Yoshi Camera — fifty cameras, one shutter">
+<meta name="twitter:description" content="Fifty cameras that refuse to behave, on one shutter.">
 <meta name="twitter:image" content="https://yoshicamera.com/share.png">
 <meta name="twitter:creator" content="@minted_i">
 
@@ -101,6 +101,7 @@ video{position:fixed;width:2px;height:2px;opacity:0;pointer-events:none;top:0;le
 .expanded #bRec{position:absolute;left:calc(50% + 50px);width:48px;min-height:48px}
 .expanded #compare{bottom:calc(var(--lift,98px) + env(safe-area-inset-bottom))}
 .expanded #hSub{display:none}
+#frame.readout #hSub{bottom:66px;right:auto;padding:6px 10px;border-radius:20px;background:#0a0a0bb3;text-shadow:none}
 #hud{display:flex;align-items:center;gap:8px}
 .stack{flex:1;min-width:0;cursor:pointer}
 #current{font-size:clamp(32px,3.2vw,48px);font-weight:600;line-height:1.1;letter-spacing:-.06em;max-width:100%;text-align:left}
@@ -750,7 +751,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
     <button id="packsToggle">Film packs</button>
     <button id="launchX" data-icon="close" aria-label="Close cameras"></button>
   </div>
-  <div id="packGrid" hidden><button id="ejectPack">Use all 49 cameras</button></div>
+  <div id="packGrid" hidden><button id="ejectPack">Use all 50 cameras</button></div>
   <input type="search" id="search" placeholder="Search cameras or effects" aria-label="Search cameras or effects" autocomplete="off">
   <div id="filters">
     <button data-filter="all" aria-pressed="true">All</button>
@@ -8019,10 +8020,10 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
   var additions=['trichrome','rosette','gravity','duplex','booth'];
 
   // Limit per-frame readbacks and keep still exports larger than previews.
-  function workSize(limit){
+  function workSize(limit,draft){
     var w=stage.width,h=stage.height;
     // Under a moving finger, match the live view. Full detail returns on release.
-    var cap=(developing || (PHOTO.kind()==='image' && !chainSrc && !dragging))?Math.max(limit,stillCap()):limit;
+    var cap=(developing || (PHOTO.kind()==='image' && !chainSrc && !dragging && !draft))?Math.max(limit,stillCap()):limit;
     var k=Math.min(1,Math.sqrt(cap/(w*h)));
     return [Math.max(1,Math.round(w*k)),Math.max(1,Math.round(h*k))];
   }
@@ -8777,9 +8778,175 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
     });
   })();
 
+  /* NOON — two photographs in one sheet of paper, and nothing printed on it.
+     Rows of cut wedges alternate. Half have their cliff on the right and only
+     throw a shadow while the sun is on the left. The other half face the
+     other way. Each cliff is as tall as its photograph is dark there, so the
+     morning shadows add up to one picture and the evening shadows to another.
+     With the sun overhead no wedge has a shadow, and the page is blank.
+
+     The shadows fall at a slant of one down for two across. At full length
+     that carries each exactly over the gap left by the idle row, so darkness
+     is simply shadow length, from bare paper to unbroken shade. */
+  (function(){
+    var DAWN=-.8, sun=DAWN, swing=null;
+    var mid=mk(), grid=mk(), layer=mk(), pixels=null, grain=null, meters=[exposure(),exposure()];
+    var v={detail:120,reach:100,sun:'hand',paper:'white'};
+    // paper at dawn, noon and dusk, then the shade at dawn and dusk
+    var STOCK={
+      white:[[252,228,212],[251,249,243],[255,211,160],[56,54,112],[84,30,66]],
+      clay:[[226,150,124],[232,164,132],[236,136,84],[72,26,52],[78,16,20]],
+      moon:[[84,106,158],[112,134,184],[96,96,152],[8,14,38],[20,10,40]]
+    };
+    var shots=exposures(['Keep morning']);
+    function swingTo(to){ swing={from:sun,to:to,at:now()}; }
+    var series={count:shots.count,label:shots.label,read:shots.read,
+      clear:function(){ shots.clear(); swing=null; sun=DAWN; },
+      // Carry the sun across, so what is live is what you are looking at.
+      advance:function(){ shots.advance(); swingTo(shots.count()?-DAWN:DAWN); },
+      undo:function(){ shots.undo(); swingTo(DAWN); }};
+    function moveSun(){
+      var t;
+      if(swing){
+        t=calm.matches?1:clamp((now()-swing.at)/1100,0,1);
+        sun=lerp(swing.from,swing.to,t*t*(3-2*t));
+        if(t===1) swing=null;
+      }else if(v.sun==='day'){
+        t=(now()/12000)%2;                     // over and back, so a loop has no seam
+        sun=-Math.cos(t*Math.PI);
+      }else if(v.sun==='clock'){
+        var d=new Date(), h=d.getHours()+d.getMinutes()/60;
+        sun=clamp((h-12)/6,-1,1);
+      }
+    }
+    function darkness(which,cols,rows){
+      var w=cols*4, h=rows*4;
+      if(!(which===0 && shots.count()?shots.read(0,mid,w,h):grabInto(mid,w,h))) return null;
+      fitSurface(grid,cols,rows);
+      grid.x.imageSmoothingQuality='high';
+      grid.x.drawImage(mid.c,0,0,cols,rows);
+      var d=grid.x.getImageData(0,0,cols,rows).data, n=cols*rows, ex=meters[which](d,n);
+      var tone=new Float32Array(n), out=new Float32Array(n), i, x, y;
+      for(i=0;i<n;i++) tone[i]=clamp(((.36*d[i*4]+.5*d[i*4+1]+.14*d[i*4+2])/255-ex[0])*ex[1],0,1);
+      for(y=0,i=0;y<rows;y++) for(x=0;x<cols;x++,i++){
+        var l=x>1?i-2:i, r=x<cols-2?i+2:i, u=y>1?i-2*cols:i, b=y<rows-2?i+2*cols:i;
+        // Lift edges a little. A shadow two cells long softens them.
+        var t=tone[i]+(tone[i]-(tone[l]+tone[r]+tone[u]+tone[b])/4)*.9;
+        out[i]=Math.pow(clamp(1-t,0,1),1.15);
+      }
+      return out;
+    }
+    function css(c,a){ return 'rgba('+(c[0]|0)+','+(c[1]|0)+','+(c[2]|0)+','+(a===undefined?1:a)+')'; }
+    function mix3(a,b,t){ return [lerp(a[0],b[0],t),lerp(a[1],b[1],t),lerp(a[2],b[2],t)]; }
+    function clockText(){
+      var m=Math.round((12+6*sun)*12)*5, h=Math.floor(m/60);
+      return ((h+11)%12+1)+':'+('0'+m%60).slice(-2)+(h<12?' am':' pm');
+    }
+    /* Work backwards from each pixel. Up to three cliffs towards the sun could
+       reach it, and it is in shade if one stands on the row the light came
+       from and is tall enough. Partial cover adds up across touching shadows. */
+    function castShadows(dark,cols,rows,shade,morning,high,low,across){
+      var size=workSize(LOW_MEMORY?230000:(SLOW_DEVICE?330000:480000),!!swing || v.sun!=='hand'), w=size[0], h=size[1];
+      var c=w/across, p=c/2, dir=morning?1:-1, centre=(morning?0:p)+p/2;
+      var len=2*c*(v.reach/100)*Math.min(1,high/.8), hair=Math.max(.7,c*.12), lit=len>.05;
+      fitSurface(layer,w,h);
+      if(!pixels || pixels.width!==w || pixels.height!==h) pixels=layer.x.createImageData(w,h);
+      var o=pixels.data, col=new Int32Array(w), near=new Float32Array(w), x,y,k,n,i;
+      for(x=0;x<w;x++){
+        col[x]=Math.floor((x+.5)/c);
+        near[x]=x+.5-col[x]*c;
+        if(!morning) near[x]=c-near[x];
+      }
+      for(y=0,n=0;y<h;y++){
+        var fy=(y+.5)%c;
+        for(x=0;x<w;x++,n+=4){
+          var cover=0, deep=0, light=0, t=near[x];
+          if(lit){
+            for(k=0;k<3 && t<len;k++,t+=c){
+              var q=(y+.5-t/2-centre)/c, j=Math.round(q), span=p/2-Math.abs(q-j)*c+.5;
+              if(span<=0) continue;
+              i=clamp(j,0,rows-1)*cols+clamp(col[x]-dir*(k-1),0,cols-1);
+              var L=len*dark[i], a=L-t+.5;
+              if(a<=0) continue;
+              if(span>1) span=1;
+              cover+=span*(a<1?a:1);
+              a=L*.42-t+.5;
+              if(a>0) deep+=span*(a<1?a:1);
+            }
+            // The sun catches the edge of the next raised cut.
+            t=c-near[x];
+            if(t<hair && Math.abs((y+.5-centre)/c-Math.round((y+.5-centre)/c))<.25) light=.55*low;
+          }
+          if(cover>1) cover=1;
+          if(deep>1) deep=1;
+          var shut=1-(1-.86*cover)*(1-.4*deep);
+          // The bare cuts, all that is left of either picture at midday.
+          var fx=morning?near[x]:c-near[x];
+          if(fy<p?fx<hair:c-fx<hair) shut=Math.max(shut,.07);
+          light*=1-shut*.6;
+          var total=shut+light*(1-shut), m=total?light*(1-shut)/total:0;
+          o[n]=shade[0]+(255-shade[0])*m; o[n+1]=shade[1]+(248-shade[1])*m; o[n+2]=shade[2]+(230-shade[2])*m;
+          o[n+3]=255*total;
+        }
+      }
+      layer.x.putImageData(pixels,0,0);
+      ctx.imageSmoothingEnabled=true;
+      ctx.drawImage(layer.c,0,0,stage.width,stage.height);
+    }
+    function frameNoon(){
+      if(!developing) moveSun();
+      var SW=stage.width, SH=stage.height, c=Math.min(SW,SH)/v.detail, i;
+      var cols=Math.ceil(SW/c), rows=Math.ceil(SH/c), morning=sun<0, high=Math.abs(sun);
+      var dark=darkness(morning?0:1,cols,rows);
+      if(!dark) return;
+      var s=STOCK[v.paper]||STOCK.white, low=Math.min(1,high*1.15);
+      var paper=mix3(s[1],morning?s[0]:s[2],low*low), shade=morning?s[3]:s[4];
+      ctx.save();
+      ctx.setTransform(1,0,0,1,0,0);
+      ctx.fillStyle=css(paper); ctx.fillRect(0,0,SW,SH);
+      var glow=ctx.createLinearGradient(morning?0:SW,0,morning?SW:0,SH*.5);
+      glow.addColorStop(0,'rgba(255,255,255,'+.34*low+')');
+      glow.addColorStop(.5,'rgba(255,255,255,0)');
+      glow.addColorStop(1,css(shade,.2*low));
+      ctx.fillStyle=glow; ctx.fillRect(0,0,SW,SH);
+
+      castShadows(dark,cols,rows,shade,morning,high,low,SW/c);
+      if(!grain){
+        grain=mk(128,128);
+        var im=grain.x.createImageData(128,128);
+        for(i=0;i<16384;i++){ im.data[i*4]=im.data[i*4+1]=im.data[i*4+2]=hash2(i%128,i>>7)*255; im.data[i*4+3]=13; }
+        grain.x.putImageData(im,0,0);
+      }
+      ctx.scale(Math.max(1,SW/900),Math.max(1,SW/900));
+      ctx.fillStyle=ctx.createPattern(grain.c,'repeat'); ctx.fillRect(0,0,SW,SH);
+      ctx.restore();
+      hSub.textContent=clockText()+(high<.04?' · nothing to see':v.sun==='hand'?' · drag the sun':'');
+    }
+    reg({
+      id:'noon',name:'Noon',line:'Two photos made only of shadow',
+      note:'A sheet of paper cut into tiny wedges, with nothing printed on it. Drag the sun from morning to evening and the shadows turn into a photograph. At noon the page is blank. Tap Keep morning, then point somewhere else: the morning sun shows the first photograph and the evening sun shows the second. A day moves the sun for you, which makes a good video. Clock follows the real time, so it cannot see anything at midday.',
+      v:v,series:series,readout:true,
+      ctrl:[{t:'seg',k:'sun',label:'Sun',opts:[['hand','By hand'],['day','A day'],['clock','Clock']]},
+            {t:'seg',k:'paper',label:'Paper',opts:[['white','White'],['clay','Clay'],['moon','Moonlit']]},
+            {t:'sld',k:'detail',label:'Cuts',min:50,max:200},
+            {t:'sld',k:'reach',label:'Shadow length',min:30,max:130}],
+      init:function(){ meters=[exposure(),exposure()]; },
+      frame:frameNoon,
+      moving:function(){ return !!swing || v.sun!=='hand'; },
+      touch:function(x){
+        swing=null;
+        if(v.sun!=='hand'){ v.sun='hand'; if(CAMS[cur].id==='noon') buildControls(); STORE.save(); }
+        sun=clamp((x-.5)*2.2,-1,1);
+        if(Math.abs(sun)<.05) sun=0;           // let noon be easy to find
+      },
+      resetPoint:function(){ swing=null; sun=DAWN; }
+    });
+  })();
+
   // Keep the negative for Heist, the pen strokes and the
   // collected swatches in memory only. Camera changes clear each series.
-  var experiments=['heist','ping','scrawl','hunt','stutter'];
+  var experiments=['heist','ping','scrawl','hunt','stutter','noon'];
+  var latest=['noon','stutter','heist','ping','scrawl'];
 
   // HEIST. Stable counting sorts on both sides. Each output address is
   // visited once, and every donor pixel leaves the bank exactly once.
@@ -9173,7 +9340,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
       var c=CAMS.splice(k,1)[0]; CAMS.splice(to,0,c);
     }
     var order=[
-      'gamut','stutter','heist','ping','scrawl','hunt','gravity','melt','rush','mercury','rip','trichrome','rosette','duplex','booth',
+      'gamut','noon','stutter','heist','ping','scrawl','hunt','gravity','melt','rush','mercury','rip','trichrome','rosette','duplex','booth',
       'infinite','onebit','bluehell','ridge','ascii','shatter','prism','halo',
       'interference','litho','ribbon','ink','facet','fold','joiner','mosaic','goober',
       'vhs','rain'
@@ -9366,7 +9533,8 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
   function syncSeries(){
     var c=CAMS[cur], s=c.series;
     byId('series').hidden=!s;
-    byId('hSub').hidden=!!s;
+    byId('hSub').hidden=!!s && !c.readout;
+    frame.classList.toggle('readout',!!c.readout);
     if(!s) return;
     byId('advance').textContent=s.label();
     byId('advance').style.setProperty('--plate',c.id!=='trichrome'?'var(--lime)':
@@ -9545,9 +9713,9 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
   function example(c){
     var i=samples.indexOf(c.id), el=document.createElement('div');
     var unique=experiments.indexOf(c.id);
-    if(c.id==='stutter'){
+    if(c.id==='stutter' || c.id==='noon'){
       el.className='preview';
-      el.style.backgroundImage="url('assets/stutter.webp')";
+      el.style.backgroundImage="url('assets/"+c.id+".webp')";
       el.style.backgroundSize='cover';
       return el;
     }
@@ -9593,7 +9761,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
   // canonical order for saved settings, deep links and the sample sprites.
   var allIndices=CAMS.map(function(c,i){return i;}), rackIndices=allIndices;
   var packs=[
-    ['Oddities','#78d7ff','heist ping scrawl hunt stutter'],
+    ['Oddities','#78d7ff','heist ping scrawl hunt stutter noon'],
     ['Chroma','#ff8851','gamut prism trichrome stain'],
     ['Press','#ece4ce','onebit duplex litho ink ascii'],
     ['Physics','#c4aaff','gravity melt mercury rush rosette'],
@@ -10244,7 +10412,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
     var query=search.value.trim().toLowerCase(), count=0;
     Array.from(launchGrid.children).forEach(function(tile){
       var c=CAMS[tile.dataset.index];
-      var match=filter==='all' || (filter==='fresh'?experiments.indexOf(c.id)>=0:
+      var match=filter==='all' || (filter==='fresh'?latest.indexOf(c.id)>=0:
         filter==='pinned'?STORE.pinned(c.id):!!c[filter]);
       tile.hidden=!match || !(c.name+' '+c.line+' '+c.note).toLowerCase().includes(query);
       if(!tile.hidden) count++;
@@ -10720,6 +10888,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
   function effectDelay(id){
     // Leave time for the camera to deliver the still, even in expensive effects.
     if(waitingForLens && !recording) return 100;
+    if(CAMS[cur].moving && CAMS[cur].moving()) return SLOW_DEVICE?45:30;
     // These cameras are deterministic for still files. Changes to
     // controls, touch position, source or size invalidate lastEffectAt.
     if(PHOTO.kind()==='image' && (additions.indexOf(id)>=0 || gestureCameras.indexOf(id)>=0 || experiments.indexOf(id)>=0) && lastEffectAt &&
