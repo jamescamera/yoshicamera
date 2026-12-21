@@ -125,6 +125,9 @@ def check(browser, base):
     page.locator("#qReset").tap()
     assert download(page, "#bShot") == initial
     page.locator("#next").tap()
+    expect(page.locator("#hName")).to_have_text("Noon")
+    expect(page.locator("#advance")).to_have_text("Keep morning")
+    page.locator("#next").tap()
     expect(page.locator("#hName")).to_have_text("Heist")
     expect(page.locator("#advance")).to_have_text("Steal pixels")
 
