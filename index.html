@@ -10,13 +10,15 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="Yoshi Camera — forty-nine cameras, one shutter">
 <meta property="og:description" content="Forty-nine cameras that refuse to behave, on one shutter. Your camera feed never leaves your device.">
-<meta property="og:image" content="share.png">
+<meta property="og:url" content="https://yoshicamera.com/">
+<meta property="og:image" content="https://yoshicamera.com/share.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Yoshi Camera — forty-nine cameras, one shutter">
 <meta name="twitter:description" content="Forty-nine cameras that refuse to behave, on one shutter.">
-<meta name="twitter:image" content="share.png">
+<meta name="twitter:image" content="https://yoshicamera.com/share.png">
 <meta name="twitter:creator" content="@minted_i">
 
+<link rel="preload" as="image" href="assets/studio.webp">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -30,7 +32,7 @@
   color-scheme:dark;
   --bg:#101011; --panel:#1b1b1e; --rule:#333335; --muted:#a9a9ae;
   --lime:#dcfc64; --red:#ff5547; --edge:clamp(16px,4vw,70px);
-  --max:1240px; --mono:ui-monospace,"SFMono-Regular",Consolas,monospace;
+  --max:1240px; --glide:cubic-bezier(.22,.9,.3,1); --mono:ui-monospace,"SFMono-Regular",Consolas,monospace;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
@@ -151,8 +153,8 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:19px;heigh
 #bShot.busy{animation:pulse .5s infinite}
 #lscrim{position:fixed;inset:0;background:#0007;z-index:44;visibility:hidden;opacity:0;transition:opacity .2s}
 #lscrim.on{opacity:1;visibility:visible}
-#sheet,#launch{position:fixed;z-index:46;inset:16px max(16px,env(safe-area-inset-right)) 16px auto;width:clamp(380px,39vw,540px);max-width:100vw;overflow:auto;overscroll-behavior:contain;background:var(--panel);border-radius:23px;padding:0 22px 24px;transform:translateX(115%);transition:transform .23s ease,opacity .18s;visibility:hidden}
-#sheet.on,#launch.on{visibility:visible;transform:none}
+#sheet,#launch{position:fixed;z-index:46;inset:16px max(16px,env(safe-area-inset-right)) 16px auto;width:clamp(380px,39vw,540px);max-width:100vw;overflow:auto;overscroll-behavior:contain;background:var(--panel);border-radius:23px;padding:0 22px 24px;transform:translateX(115%);transition:transform .3s var(--glide),visibility 0s .3s;visibility:hidden}
+#sheet.on,#launch.on{visibility:visible;transform:none;transition-delay:0s}
 #sheetTop,#launchTop{position:sticky;top:0;z-index:2;background:var(--panel);padding:14px 0;display:flex;justify-content:space-between;align-items:center}
 h2,#camName{font-weight:bold;font-size:26px;letter-spacing:-1px}
 #bClose,#launchX{background:#2c2c30}
@@ -218,7 +220,8 @@ select.pick{width:100%;margin-top:6px}
   #panel{width:100%;max-width:570px;height:auto;gap:clamp(7px,1.35vh,16px);overflow:visible}
   #hud{gap:4px}
   #current{font-size:27px}
-  #subtitle{font-size:13px;margin-top:1px}
+  /* one line, so the picture keeps its size from camera to camera */
+  #subtitle{font-size:13px;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #rack{gap:8px}
   #rack button{flex-basis:16%;font-size:11px;gap:6px;max-width:72px}
   #rail{height:32px;margin-top:0}
@@ -417,6 +420,21 @@ body:has(#saveLamp:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(-
 #bShot.gif:after{background:var(--lime)}
 body:has(#proof:not([hidden])) #bShot{animation:none}
 body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--lime),0 0 5px #dcfc6480}
+/* The picture leans with a swipe, then the next camera glides in behind it. */
+.stage{translate:var(--pull,0px) 0}
+#frame.settle .stage{transition:translate .24s var(--glide)}
+#peek{position:absolute;z-index:6;top:50%;right:12px;transform:translateY(-50%);max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  padding:9px 14px;border-radius:30px;background:#0a0a0bd9;color:#fafaf7;font-size:14px;font-weight:600;pointer-events:none;opacity:0;transition:opacity .12s,background .12s,color .12s}
+#peek.left{right:auto;left:12px}
+#peek.on{opacity:1}
+#peek.armed{background:var(--lime);color:#111}
+#sheet.on{animation:dockUp .24s var(--glide)}
+#sheet.on.side{animation-name:dockIn}
+#lab[open]{animation:labIn .26s var(--glide)}
+@keyframes dockUp{from{transform:translateY(28px);opacity:0}}
+@keyframes dockIn{from{transform:translateX(20px);opacity:0}}
+@keyframes labIn{from{transform:translateY(24px);opacity:0}}
+#search{outline-offset:-2px}
 /* Two knurled rollers. The index is fixed and the grooves move with the value. */
 .qs{min-width:0}
 #quick .qs label{min-height:18px}
@@ -556,6 +574,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
       <div id="flash"></div>
       <div id="lens" aria-label="Lens controls"></div>
       <span id="source">Sample</span>
+      <span id="peek" aria-hidden="true"></span>
       <span id="recDot" role="status"><i></i><span id="recTime">0:00</span></span>
       <button id="quickUndo" data-icon="reset" title="Undo last dice roll" hidden>Undo</button>
       <button id="expand" data-icon="expand" title="Expand preview" aria-label="Expand preview" aria-pressed="false"></button>
@@ -8422,7 +8441,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
   (function(){
     var series=exposures(['Freeze print']), print=mk();
     gestureCamera({
-      id:'rip',name:'Rip',line:'Tear one moment open to reveal another',
+      id:'rip',name:'Rip',line:'Tear one shot open to find another',
       note:'Tap Freeze print to keep the outer picture. Move your subject or import another photo. Drag the torn opening to reveal the live picture underneath. The shutter saves the collage.',
       v:{width:29,angle:-11,zoom:128,stock:'mono',fibre:55},
       series:series,
@@ -9301,8 +9320,55 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
   }
   byId('undoRoll').onclick=byId('quickUndo').onclick=undoRoll;
 
+  /* Starting a heavy camera can hold the page for a good fraction of a second
+     on a phone. Name the new one and let that reach the screen first, then
+     build it. Further steps taken in the meantime move the target on. */
+  var nextCam=-1, nextQuiet=false, nextRaf=0;
+  function aimed(){ return nextCam>=0?nextCam:cur; }
+  function go(i,quiet){
+    if(i===aimed()) return;
+    if(!ready || recording || gifOn){ activate(i,quiet); return; }
+    nextCam=i; nextQuiet=quiet;
+    hName.textContent=CAMS[i].name;
+    paintRack(i); paintPips(i);
+    if(!nextRaf) nextRaf=raf(function(){ nextRaf=raf(arrive); });
+  }
+  function arrive(){
+    if(nextRaf){ caf(nextRaf); nextRaf=0; }
+    var i=nextCam;
+    if(i<0) return;
+    nextCam=-1;
+    if(i!==cur){ activate(i,nextQuiet); return; }
+    hName.textContent=CAMS[cur].name;
+    paintRack(); paintPips(); glideIn(0);
+  }
+  // Any other control must act on the camera named on screen.
+  ['pointerdown','click','keydown'].forEach(function(type){
+    document.addEventListener(type,function(e){
+      if(nextCam<0) return;
+      if(type==='keydown'?/^Arrow/.test(e.key):e.target.closest('#rack,#rail')) return;
+      arrive();
+    },true);
+  });
+
+  var calm=window.matchMedia('(prefers-reduced-motion:reduce)');
+  function pull(px){
+    frame.classList.remove('settle');
+    frame.style.setProperty('--pull',px+'px');
+  }
+  function glideIn(from){
+    if(calm.matches){ pull(0); return; }
+    if(from) pull(from);
+    void frame.offsetWidth;            // commit the starting position
+    frame.classList.add('settle');
+    frame.style.setProperty('--pull','0px');
+  }
+
   function activate(i,quiet){
     i=(i+CAMS.length)%CAMS.length;
+    nextCam=-1;
+    var n=rackIndices.length, step=rackIndices.indexOf(i)-rackIndices.indexOf(cur);
+    if(Math.abs(step)===n-1 && n>2) step=-step;     // round the end of the rack
     if(CAMS[cur] && i!==cur) grabThumb(CAMS[cur].id);   // keep what is being left
     if(i!==cur){
       instantPrint.clear();
@@ -9338,6 +9404,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
     // refresh the delivery canvas straight away, so a swipe mid-record
     // never leaves the clip frozen on the last frame of the old camera
     if(recording){ try { paintRec(); } catch(e){} }
+    if(step) glideIn(step>0?26:-26);
     buildControls();
     bindQuick();
     paintRack();
@@ -9393,8 +9460,8 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
     else el.style.backgroundPosition=((i%7)*100/6)+'% '+(Math.floor(i/7)*20)+'%';
     return el;
   }
-  function showPin(){
-    var on=STORE.pinned(CAMS[cur].id), b=byId('pin');
+  function showPin(at){
+    var on=STORE.pinned(CAMS[at===undefined?cur:at].id), b=byId('pin');
     b.setAttribute('aria-pressed',String(on));
     b.title=on?'Unpin camera':'Pin camera';
   }
@@ -9417,7 +9484,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
   ];
   function neighbour(delta){
     var n=rackIndices.length;
-    return rackIndices[(rackIndices.indexOf(cur)+delta+n)%n];
+    return rackIndices[(rackIndices.indexOf(aimed())+delta+n)%n];
   }
   function loadPack(pack){
     rackIndices=allIndices;
@@ -9448,7 +9515,8 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
     b.innerHTML='<span><small>YC / 0'+(i+1)+'</small><strong>'+pack[0]+'</strong><i></i></span><p></p>';
     b.lastChild.textContent=pack[2]?pack[2].split(' ').map(function(id){return camById(id).name;}).join(' · '):'Five random cameras every time';
     b.onclick=function(){
-      openLauncher(false); loadPack(pack); activate(rackIndices[0],true);
+      openLauncher(false); loadPack(pack);
+      if(rackIndices[0]===cur) activate(cur,true); else go(rackIndices[0],true);
       toast(pack[0]+' loaded · '+rackIndices.length+' cameras');haptic(12);
     };
     byId('packGrid').appendChild(b);
@@ -9456,38 +9524,43 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
   byId('ejectPack').onclick=function(){
     openLauncher(false); loadPack(null); paintRack(); paintPips(); toast('All cameras');
   };
-  byId('prev').onclick=function(){ activate(neighbour(-1),true); };
-  byId('next').onclick=function(){ activate(neighbour(1),true); };
+  byId('prev').onclick=function(){ go(neighbour(-1),true); };
+  byId('next').onclick=function(){ go(neighbour(1),true); };
   byId('total').textContent=CAMS.length;
-  function paintRack(){
-    if(rackIndices.indexOf(cur)<0) loadPack(null);
+  function paintRack(at){
+    if(at===undefined) at=cur;
+    if(rackIndices.indexOf(at)<0) loadPack(null);
+    var fresh=!rackEl.children.length;
     if(!rackEl.children.length) rackIndices.forEach(function(i){
       var c=CAMS[i];
       var b=document.createElement('button'), title=document.createElement('span');
       title.textContent=c.name;
       b.appendChild(example(c)); b.appendChild(title);
       b.title=c.name+' · '+c.line;
-      b.onclick=function(){ if(cur!==i) activate(i,true); };
+      b.onclick=function(){ go(i,true); };
       rackEl.appendChild(b);
     });
     Array.from(rackEl.children).forEach(function(b,pos){
       var i=rackIndices[pos];
-      b.classList.toggle('on',i===cur);
-      b.setAttribute('aria-pressed',String(i===cur));
+      b.classList.toggle('on',i===at);
+      b.setAttribute('aria-pressed',String(i===at));
     });
-    var b=rackEl.children[rackIndices.indexOf(cur)];
-    rackEl.scrollLeft+=b.getBoundingClientRect().left-rackEl.getBoundingClientRect().left-(rackEl.clientWidth-b.offsetWidth)/2;
-    byId('subtitle').textContent=CAMS[cur].line;
-    showPin();
+    var b=rackEl.children[rackIndices.indexOf(at)];
+    var by=b.getBoundingClientRect().left-rackEl.getBoundingClientRect().left-(rackEl.clientWidth-b.offsetWidth)/2;
+    // Glide between neighbours. A long jump would only be a blur.
+    rackEl.scrollBy({left:by,behavior:fresh || calm.matches || Math.abs(by)>rackEl.clientWidth*1.5?'instant':'smooth'});
+    byId('subtitle').textContent=CAMS[at].line;
+    showPin(at);
   }
   /* one tick per instrument. At fifty they are three pixels apart, so
      the two either side of the current one are lifted as well — that is
      what makes a tick you are dragging towards visible before you reach it. */
-  function paintPips(){
+  function paintPips(at){
+    var mid=rackIndices.indexOf(at===undefined?cur:at);
     tickEl.innerHTML='';
     rackIndices.forEach(function(index,i){
       var d=document.createElement('i');
-      var k=Math.abs(i-rackIndices.indexOf(cur));
+      var k=Math.abs(i-mid);
       if(k===0) d.className='on'; else if(k===1) d.className='near';
       tickEl.appendChild(d);
     });
@@ -10010,7 +10083,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
       if(!scrubbing) return;
       scrubbing=false;
       tagEl.className='';
-      if(over>=0 && over!==cur){ haptic(8); activate(over); }
+      if(over>=0 && over!==cur){ haptic(8); go(over); }
       else paintPips();
       over=-1;
     }
@@ -10028,6 +10101,19 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
      A rack of fifty is 3200px of horizontal scrolling four buttons at a
      time, which is hunting rather than browsing. The same instruments as a
      grid are two screens of vertical scroll with a picture on every one. */
+  /* On Android the back gesture should close what is open, not leave the app.
+     Browsers without CloseWatcher keep their usual behaviour. */
+  var backWatch={};
+  function backCloses(name,on,close){
+    var w=backWatch[name];
+    delete backWatch[name];
+    if(w) w.destroy();
+    if(!on || !window.CloseWatcher) return;
+    try {
+      w=backWatch[name]=new CloseWatcher();
+      w.onclose=function(){ if(backWatch[name]===w){ delete backWatch[name]; close(); } };
+    } catch(e){}
+  }
   var launchEl=document.getElementById('launch'), lscrim=document.getElementById('lscrim');
   var launchGrid=document.getElementById('launchGrid');
   /* Favourites. Holding a tile pins it, and pinned cameras come first in
@@ -10057,6 +10143,17 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
     filterGrid();
   }
   search.oninput=filterGrid;
+  // Enter opens the best match: a name before a mention in the notes.
+  search.onkeydown=function(e){
+    var query=search.value.trim().toLowerCase();
+    if(e.key!=='Enter' || !query || e.isComposing) return;
+    e.preventDefault();
+    var found=Array.from(launchGrid.children).filter(function(t){ return !t.hidden; });
+    var named=function(test){ return found.find(function(t){ return test(CAMS[t.dataset.index].name.toLowerCase()); }); };
+    var hit=named(function(n){ return n===query; }) || named(function(n){ return n.startsWith(query); }) ||
+            named(function(n){ return n.includes(query); }) || found[0];
+    if(hit) hit.click();
+  };
   byId('filters').onclick=function(e){ if(e.target.dataset.filter) setFilter(e.target.dataset.filter); };
   function buildLauncher(){
     launchGrid.innerHTML='';
@@ -10108,7 +10205,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
         if(pressFired){ pressFired=false; return; }   // the hold was the gesture, not a tap
         openLauncher(false);
         if(rackIndices!==allIndices) loadPack(null);
-        if(i!==cur) activate(i); else {paintRack();paintPips();}
+        if(i!==cur) go(i); else {paintRack();paintPips();}
       });
       launchGrid.appendChild(b);
     });
@@ -10126,6 +10223,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
       if(on) setTimeout(function(){ try{ on.scrollIntoView({block:'center'}); }catch(e){} },0);
     }
     launchEl.inert=!v2;
+    backCloses('launch',v2,function(){ openLauncher(false); });
     byId('top').inert=byId('studio').inert=v2;
     launchEl.className=v2?'on':'';
     lscrim.className=v2?'on':'';
@@ -10173,12 +10271,39 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
        a loaded file it is letterboxed, and measured against the window the
        touch landed somewhere other than under the finger. */
     function onStage(t){
-      var r=stage.getBoundingClientRect();
+      var r=frame.getBoundingClientRect();     // the stage itself leans during a swipe
       if(!r.width || !r.height) return [t.clientX/Math.max(1,window.innerWidth), t.clientY/Math.max(1,window.innerHeight)];
       return [clamp((t.clientX-r.left)/r.width,0,1), clamp((t.clientY-r.top)/r.height,0,1)];
     }
+    /* What letting go here would do: -1, 0 or 1 cameras along. A quick flick
+       can be short. A slower drag has to travel, and can be taken back. */
+    function verdict(dx,dy,dt){
+      var far=Math.abs(dx);
+      if(sheet.classList.contains('on') || far<=Math.abs(dy)*1.6) return 0;
+      if(edge){ if((x0<(window.innerWidth||1)/2) ? dx<0 : dx>0) return 0; }
+      else if(CAMS[cur] && CAMS[cur].touch) return 0;
+      if(far<=(edge?70:(dt<300?60:110))) return 0;
+      return dx<0?1:-1;
+    }
+    var peek=byId('peek'), leaning=false;
+    function lean(dx,dy,dt){
+      var mine=!sheet.classList.contains('on') && (edge || !(CAMS[cur] && CAMS[cur].touch));
+      if(!mine || (!leaning && (Math.abs(dx)<12 || Math.abs(dx)<=Math.abs(dy)*1.6))) return;
+      leaning=true;
+      // Judge the label by distance alone, so it does not flicker as time passes.
+      var to=verdict(dx,dy,Infinity), was=peek.classList.contains('armed');
+      if(!calm.matches) pull(Math.round(70*Math.tanh(dx/190)));
+      peek.textContent=CAMS[neighbour(dx<0?1:-1)].name;
+      peek.className='on'+(dx>0?' left':'')+(to?' armed':'');
+      if(to && !was) haptic(4);
+    }
+    function straighten(){
+      if(!leaning) return;
+      leaning=false; peek.className=peek.classList.contains('left')?'left':'';
+      glideIn(0);
+    }
     function down(e){
-      if(e.touches && e.touches.length>1){ tracking=false; return; }
+      if(e.touches && e.touches.length>1){ tracking=false; straighten(); return; }
       var t=e.touches?e.touches[0]:e;
       if(!ready || e.target!==frame){ tracking=false; return; }
       byStamp=!!(e.timeStamp && e.timeStamp>0);
@@ -10192,6 +10317,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
       if(!tracking) return;
       var t=e.touches?e.touches[0]:e;
       var c=CAMS[cur];
+      lean(t.clientX-x0,t.clientY-y0,stampOf(e)-t0);
       if(edge){ if(e.preventDefault && e.cancelable) e.preventDefault(); return; }
       if(c && c.touch){
         dragCam=true;
@@ -10202,34 +10328,22 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
     function up(e){
       if(!tracking) return;
       tracking=false;
-      if(sheet.classList.contains('on') || now()-lastSwitch < 600) return;
       var t=e.changedTouches?e.changedTouches[0]:e;
-      var dx=t.clientX-x0, dy=t.clientY-y0, dt=stampOf(e)-t0;
-      // a deliberate flick still changes camera, even on a camera you can drag
-      /* Nineteen of the instruments read a drag on the picture as their own
-         control, and a swipe laid over the top of that is a coin toss: the
-         flick thresholds below were an attempt to tell them apart and they
-         cannot, because turning Loaf's block IS a fast horizontal drag. On
-         those cameras the picture belongs to the camera and the rail is how
-         you leave. On the rest the swipe costs nothing, so it stays. */
-      var inward = edge && ((x0<(window.innerWidth||1)/2) ? dx>0 : dx<0);
-      if(edge && inward && dt<600 && Math.abs(dx)>70 && Math.abs(dx)>Math.abs(dy)*1.6){
-        lastSwitch=now();
-        haptic(8);
-        activate(neighbour(dx<0?1:-1));
-        return;
-      }
-      if(!(CAMS[cur] && CAMS[cur].touch) &&
-         dt<600 && Math.abs(dx)>110 && Math.abs(dx)>Math.abs(dy)*2.2){
-        lastSwitch=now();
-        haptic(8);
-        activate(neighbour(dx<0?1:-1));
-      }
+      var to=now()-lastSwitch<200 ? 0 : verdict(t.clientX-x0,t.clientY-y0,stampOf(e)-t0);
+      /* Many of the instruments read a drag on the picture as their own
+         control, and a swipe laid over the top of that is a coin toss: turning
+         Loaf's block IS a fast horizontal drag. There the picture belongs to
+         the camera, and the rail or a flick in from the side is how you leave. */
+      if(!to){ straighten(); return; }
+      lastSwitch=now();
+      leaning=false; peek.className='';
+      haptic(8);
+      go(neighbour(to));
     }
     // bound to the page, not to one canvas — a shader camera swaps the surface underneath
     document.addEventListener('touchstart',down,false);
     document.addEventListener('touchmove',move,{passive:false});
-    document.addEventListener('touchcancel',function(){ tracking=false; });
+    document.addEventListener('touchcancel',function(){ tracking=false; straighten(); });
     document.addEventListener('touchend',up,false);
     document.addEventListener('mousedown',down,false);
     document.addEventListener('mousemove',move,false);
@@ -10248,6 +10362,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
   function expand(on){
     if(on && sheet.classList.contains('on')) openSheet(false);
     expanded=on;
+    backCloses('expand',on,function(){ expand(false); });
     document.body.classList.toggle('expanded',on);
     byId('expand').setAttribute('aria-pressed',String(on));
     byId('expand').title=on?'Exit expanded preview':'Expand preview';
@@ -10304,7 +10419,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
       return;
     }
     if(e.key==='ArrowRight' || e.key==='ArrowLeft'){
-      e.preventDefault(); activate(neighbour(e.key==='ArrowRight'?1:-1),true);
+      e.preventDefault(); go(neighbour(e.key==='ArrowRight'?1:-1),true);
     }
     if(e.key===' ' && !e.repeat && !e.target.closest('button,a')){
       e.preventDefault(); byId('bShot').click();
@@ -10330,6 +10445,13 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
     if(ready){
       var c=CAMS[cur];
       c.init(); camReady[c.id]=1;
+      // Sizing a canvas wipes it. Repaint now, or the finder blinks for a frame.
+      if(srcReady()) try {
+        updateMotionSrc();
+        c.frame();
+        if(!glActive()) drawRaw(1-c.mix/100);
+        lastGoodFrame=now(); lastEffectAt=now();
+      } catch(e){}
     }
   }
   // Controls can change height after the first camera binds or a long name wraps.
@@ -12621,6 +12743,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
   byId('sheetShot').onclick=function(){ byId('bShot').click(); };
   function openSheet(v2){
     sheet.inert=!v2;
+    backCloses('sheet',v2,function(){ openSheet(false); });
     sheet.className=v2?'on':'';
     if(v2){
       dockSheet();

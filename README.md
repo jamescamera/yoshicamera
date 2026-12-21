@@ -92,11 +92,15 @@ same file.
   **New** shows the five latest cameras. **Touch** finds cameras you can manipulate directly. **Sound** finds
   the ones that respond to the microphone. Tap the star to pin the current
   camera, then choose **Pinned** to find it again.
-- Swipe the picture to switch cameras. On cameras that use drags for their
+- Swipe the picture to switch cameras. It leans with your finger and names
+  the next camera. Let go once the name turns green, or drag back to stay.
+  A quick flick works too. On cameras that use drags for their
   own effects, flick inwards from the side or use the strip instead.
 - Press and hold **Compare** to check the original without changing the mix
   or the recording. Expand the preview to hide the editing controls while
   keeping the shutter and video button available.
+- In search, press Enter to open the best match.
+- On Android, Back closes an open panel in browsers that support it.
 - On a keyboard use the left and right arrows to switch cameras, Space
   for a photo when the viewfinder has focus, and Escape to close a panel.
 
@@ -619,7 +623,8 @@ Then visit `http://localhost:8000`.
 
 For the optional browser smoke test, install Python Playwright and its
 Chromium browser, then run `python3 tests/studio.py`,
-`python3 tests/darkroom.py` and `python3 tests/oddities.py` from the project root.
+`python3 tests/darkroom.py`, `python3 tests/oddities.py` and
+`python3 tests/feel.py` from the project root.
 Set `CHROMIUM_BIN` to use an existing Chromium executable. The tests use a
 synthetic video stream to check saved PNG dimensions on a small screen.
 

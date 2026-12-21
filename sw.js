@@ -1,5 +1,5 @@
 /* Yoshi Camera offline shell. Only handle our own resources. */
-var CACHE = 'yoshi-v13';
+var CACHE = 'yoshi-v14';
 var CORE = ['./', './index.html', './manifest.webmanifest',
             './assets/studio.webp', './assets/cameras.webp', './assets/collection.webp','./assets/gestures.webp','./assets/oddities.webp','./assets/stutter.webp',
             './icon-192.png', './icon-512.png', './icon-maskable.png'];
@@ -23,10 +23,23 @@ self.addEventListener('fetch',function(e){
   var req=e.request, url=new URL(req.url);
   url.search='';
   if(req.method!=='GET' || urls.indexOf(url.href)<0) return;
-  e.respondWith(caches.open(CACHE).then(function(cache){
-    return fetch(req).then(function(res){
-      if(!res.ok) return cache.match(url.href).then(function(hit){ return hit || res; });
-      return cache.put(url.href,res.clone()).catch(function(){}).then(function(){ return res; });
-    }).catch(function(){ return cache.match(url.href); });
+  // Pictures come straight from the cache and refresh behind the scenes.
+  // The page prefers the network, but a weak signal only gets a moment.
+  var page=req.mode==='navigate';
+  var store=caches.open(CACHE), hit=store.then(function(cache){ return cache.match(url.href); });
+  var net=fetch(req).then(function(res){
+    if(!res.ok) return hit.then(function(old){ return old || res; });
+    var copy=res.clone();
+    return store.then(function(cache){ return cache.put(url.href,copy); })
+      .catch(function(){}).then(function(){ return res; });
+  });
+  e.waitUntil(net.catch(function(){}));
+  e.respondWith(hit.then(function(old){
+    if(!old) return net;
+    if(!page) return old;
+    return Promise.race([
+      net.catch(function(){ return old; }),
+      new Promise(function(resolve){ setTimeout(resolve,1500,old); })
+    ]);
   }));
 });
