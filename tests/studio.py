@@ -48,13 +48,13 @@ def check_collection(browser, url):
     expect(selectors.nth(1)).to_have_value("vhs")
     assert retired.keys().isdisjoint(selectors.locator("option").evaluate_all("opts=>opts.map(o=>o.value)"))
     names = page.locator("#rack button span").all_text_contents()
-    assert len(set(names)) == 50 and retired.keys().isdisjoint(n.lower() for n in names)
+    assert len(set(names)) == 51 and retired.keys().isdisjoint(n.lower() for n in names)
     page.locator("#railGrid").tap()
-    expect(page.locator("#launchGrid .tile")).to_have_count(50)
+    expect(page.locator("#launchGrid .tile")).to_have_count(51)
     expect(page.locator(".tile.pinned")).to_have_count(1)
     expect(page.locator(".tile.pinned")).to_contain_text("Gravity")
     page.locator("#packsToggle").tap()
-    for pack, count in [("Oddities",6), ("Chroma",4), ("Press",5), ("Physics",5),
+    for pack, count in [("Oddities",7), ("Chroma",4), ("Press",5), ("Physics",5),
                         ("Time",4), ("Chaos",5), ("Lucky",5)]:
         page.locator("#packGrid strong", has_text=pack).tap()
         expect(page.locator("#rack button")).to_have_count(count)
@@ -62,7 +62,7 @@ def check_collection(browser, url):
             expect(page.locator("#rack button").last).to_have_text("Stain")
         page.locator("#railGrid").tap()
     page.locator("#ejectPack").tap()
-    expect(page.locator("#rack button")).to_have_count(50)
+    expect(page.locator("#rack button")).to_have_count(51)
     # Saving Stain at partial Mix used to overwrite the whole print with the original.
     page.goto(url + "#stain")
     page.set_input_files("#fPick", "assets/studio.webp")
@@ -87,17 +87,18 @@ def check_studio(browser, url):
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.goto(url)
-    page.wait_for_function("document.querySelectorAll('#rack button').length===50")
+    page.wait_for_function("document.querySelectorAll('#rack button').length===51")
     assert page.evaluate("document.getElementById('vid').srcObject === null")
     page.evaluate("navigator.serviceWorker.ready.then(() => true)")
     context.set_offline(True)
     page.reload()
-    expect(page.locator("#rack button")).to_have_count(50)
+    expect(page.locator("#rack button")).to_have_count(51)
     assert page.evaluate("fetch('assets/cameras.webp').then(r=>r.ok)")
     assert page.evaluate("fetch('assets/collection.webp').then(r=>r.ok)")
     assert page.evaluate("fetch('assets/gestures.webp').then(r=>r.ok)")
     assert page.evaluate("fetch('assets/oddities.webp').then(r=>r.ok)")
     assert page.evaluate("fetch('assets/stutter.webp').then(r=>r.ok)")
+    assert page.evaluate("fetch('assets/nest.webp').then(r=>r.ok)")
     for camera in ("Melt", "Rush", "Mercury", "Rip"):
         page.goto(url + "#" + camera.lower())
         expect(page.locator("#hName")).to_have_text(camera)
@@ -184,7 +185,7 @@ def check_studio(browser, url):
         page.locator("#bShot").tap()
     assert download.value.path().read_bytes().startswith(b"\x89PNG")
     page.reload()
-    expect(page.locator("#rack button")).to_have_count(50)
+    expect(page.locator("#rack button")).to_have_count(51)
     assert page.evaluate("localStorage.getItem('yoshi.thumbs.v1')===null")
     assert page.evaluate("JSON.parse(localStorage.getItem('yoshi.state.v1')).pins.includes('vhs')")
     assert not errors, errors

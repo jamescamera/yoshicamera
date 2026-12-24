@@ -48,7 +48,7 @@ def check(browser, base):
         const seen = document.getElementById('hName').textContent;
         document.getElementById('qDice').click();
         return [seen, document.getElementById('camName').textContent];
-    }""") == ["Heist", "Heist"]
+    }""") == ["Stutter", "Stutter"]
 
     # Resizing wipes the canvas. It must be painted again before it is shown.
     assert page.evaluate("""() => {
@@ -191,6 +191,51 @@ def check_noon(browser, base):
     page.close()
 
 
+def check_nest(browser, base):
+    page = browser.new_page(viewport={"width": 390, "height": 844}, has_touch=True)
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.goto(base + "#nest")
+    expect(page.locator("#bShot")).to_be_enabled()
+    page.wait_for_timeout(300)
+    pixels = "() => document.getElementById('stage').toDataURL()"
+    readout = page.locator("#hSub")
+    whole = page.evaluate(pixels)
+    expect(readout).to_contain_text("1,296 of itself")
+    box = page.locator("#frame").bounding_box()
+    at = lambda x, y: (box["x"]+box["width"]*x, box["y"]+box["height"]*y)
+
+    # One tap falls one level, and the tile it lands on is the same picture.
+    page.touchscreen.tap(*at(.3, .6))
+    page.wait_for_function("was => document.getElementById('stage').toDataURL() !== was", arg=whole)
+    page.wait_for_function("was => document.getElementById('stage').toDataURL() === was", arg=whole)
+    expect(readout).to_contain_text("1 deep")
+    page.wait_for_timeout(400)
+    assert page.evaluate(pixels) == whole
+
+    # Dragging down climbs back out, through the start and beyond it.
+    for depth in ["1,296 of itself", "1 out"]:
+        page.mouse.move(*at(.5, .15))
+        page.mouse.down()
+        page.mouse.move(*at(.5, .8), steps=12)
+        page.mouse.up()
+        expect(readout).to_contain_text(depth)
+        page.wait_for_timeout(300)
+    page.wait_for_function("was => document.getElementById('stage').toDataURL() === was", arg=whole)
+    page.locator("#qReset").tap()
+    expect(readout).to_contain_text("1,296 of itself")
+    assert page.evaluate(pixels) == whole
+
+    # Forever moves by itself, even over a still photo, and can be saved mid-fall.
+    page.locator("#ctrls button", has_text="Forever").evaluate("b => b.click()")
+    page.wait_for_function("parseInt(document.getElementById('hSub').textContent) === 2", timeout=60000)
+    with page.expect_download(timeout=30000) as download:
+        page.locator("#bShot").tap()
+    assert download.value.path().read_bytes().startswith(b"\x89PNG")
+    assert not errors, errors
+    page.close()
+
+
 def check_effects(browser, base):
     page = browser.new_page(viewport={"width": 390, "height": 844}, has_touch=True)
     errors = []
@@ -241,6 +286,7 @@ if __name__ == "__main__":
         check(browser, base)
         check_panels(browser, base)
         check_noon(browser, base)
+        check_nest(browser, base)
         check_effects(browser, base)
         browser.close()
         server.shutdown()
