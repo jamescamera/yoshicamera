@@ -5,16 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0C0D10">
 <title>YOSHI CAMERA — one shutter, every camera</title>
-<meta name="description" content="Fifty cameras that refuse to behave, on one shutter. Runs entirely in your browser — your camera feed never leaves your device.">
+<meta name="description" content="Fifty-one cameras that refuse to behave, on one shutter. Runs entirely in your browser — your camera feed never leaves your device.">
 
 <meta property="og:type" content="website">
-<meta property="og:title" content="Yoshi Camera — fifty cameras, one shutter">
-<meta property="og:description" content="Fifty cameras that refuse to behave, on one shutter. Your camera feed never leaves your device.">
+<meta property="og:title" content="Yoshi Camera — fifty-one cameras, one shutter">
+<meta property="og:description" content="Fifty-one cameras that refuse to behave, on one shutter. Your camera feed never leaves your device.">
 <meta property="og:url" content="https://yoshicamera.com/">
 <meta property="og:image" content="https://yoshicamera.com/share.png">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Yoshi Camera — fifty cameras, one shutter">
-<meta name="twitter:description" content="Fifty cameras that refuse to behave, on one shutter.">
+<meta name="twitter:title" content="Yoshi Camera — fifty-one cameras, one shutter">
+<meta name="twitter:description" content="Fifty-one cameras that refuse to behave, on one shutter.">
 <meta name="twitter:image" content="https://yoshicamera.com/share.png">
 <meta name="twitter:creator" content="@minted_i">
 
@@ -751,7 +751,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
     <button id="packsToggle">Film packs</button>
     <button id="launchX" data-icon="close" aria-label="Close cameras"></button>
   </div>
-  <div id="packGrid" hidden><button id="ejectPack">Use all 50 cameras</button></div>
+  <div id="packGrid" hidden><button id="ejectPack">Use all 51 cameras</button></div>
   <input type="search" id="search" placeholder="Search cameras or effects" aria-label="Search cameras or effects" autocomplete="off">
   <div id="filters">
     <button data-filter="all" aria-pressed="true">All</button>
@@ -8943,10 +8943,190 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
     });
   })();
 
+  /* NEST — the scene as a mosaic, and every tile in it is the scene.
+     Each tile is the whole picture, toned to match the spot it covers, and
+     each of those is made of tiles in turn. Fall into one and it becomes the
+     picture you started with, so there is no bottom.
+
+     Toning adds in log-odds: a tile's colours shift until its average lands on
+     the colour wanted, and nothing can clip or leave the range. Shifts from
+     different depths simply sum. A level's shift depends only on how large its
+     tiles look, and fades to nothing as one fills the frame. That is what makes
+     arriving at a tile identical to starting again. */
+  (function(){
+    var ODDS=new Int16Array(256), LIGHT=new Uint8ClampedArray(8192), i;
+    for(i=0;i<256;i++){ var q=lerp(.03,.94,i/255);   // no pure black or white, so every tile keeps its picture
+      ODDS[i]=Math.round(Math.log(q/(1-q))*256); }
+    for(i=0;i<8192;i++) LIGHT[i]=255/(1+Math.exp((4096-i)/256));
+    var v={fall:'hand',ink:'colour',tiles:36,echo:70,speed:40};
+    var mid=mk(), grid=mk(), layer=mk(), pixels=null, level=exposure();
+    // Whole numbers are the picture at rest. In between, it is falling.
+    var pos=0, goal=0, vel=0, cell=null, queue=null, press=null, scrub=false, last=0;
+
+    function moving(){ return v.fall!=='hand' || scrub || pos!==goal; }
+    function cellAt(x,y){
+      return [clamp(Math.floor(x*v.tiles),0,v.tiles-1),clamp(Math.floor(y*v.tiles),0,v.tiles-1)];
+    }
+    // Only turn towards another tile on a whole number, where every path meets.
+    function travel(to){
+      var a=Math.floor(pos), b=Math.floor(to);
+      if(a!==b && queue){ cell=queue; queue=null; to=b>a?b:a-1e-6; }
+      pos=to;
+    }
+    function advance(){
+      var t=now(), dt=clamp((t-last)/1000,0,.06), k;
+      last=t;
+      if(scrub){
+        if(dragging) return;
+        scrub=false; vel=0; goal=Math.round(pos);
+      }
+      if(v.fall!=='hand'){
+        travel(pos+(v.fall==='out'?-1:1)*dt*v.speed/250);
+        goal=Math.round(pos); vel=0;
+        return;
+      }
+      if(pos===goal) return;
+      if(calm.matches){ travel(goal); pos=goal; return; }
+      for(k=0;k<4;k++){                        // a critically damped spring, so taps can pile up
+        vel+=((goal-pos)*7.8-5.6*vel)*dt/4;
+        travel(pos+vel*dt/4);
+      }
+      if(Math.abs(goal-pos)<.003 && Math.abs(vel)<.05){ pos=goal; vel=0; }
+    }
+
+    /* The scene at one sample per tile, as log-odds either side of its average. */
+    function readScene(N){
+      if(!grabInto(mid,N*4,N*4*stage.height/stage.width|0)) return null;
+      fitSurface(grid,N,N);
+      grid.x.imageSmoothingQuality='high';
+      grid.x.drawImage(mid.c,0,0,N,N);
+      var d=grid.x.getImageData(0,0,N,N).data, n=N*N, ex=level(d,n), gain=lerp(1,ex[1],.4), lift=ex[0]*.4*255;
+      var tone=new Float32Array(n*3), luma=new Float32Array(n), out=new Float32Array(n*3), mean=[0,0,0], x,y,c,j;
+      for(j=0;j<n;j++){
+        var r=(d[j*4]-lift)*gain, g=(d[j*4+1]-lift)*gain, b=(d[j*4+2]-lift)*gain;
+        if(v.ink==='mono') r=g=b=.3*r+.59*g+.11*b;
+        tone[j*3]=r; tone[j*3+1]=g; tone[j*3+2]=b; luma[j]=.3*r+.59*g+.11*b;
+      }
+      for(y=0,j=0;y<N;y++) for(x=0;x<N;x++,j++){
+        // Few samples have to carry a likeness, so sharpen them. Light only:
+        // sharpened colour turns into confetti.
+        var edge=(luma[j]-(luma[x?j-1:j]+luma[x<N-1?j+1:j]+luma[y?j-N:j]+luma[y<N-1?j+N:j])/4)*.5;
+        for(c=0;c<3;c++){
+          out[j*3+c]=ODDS[clamp(Math.round(tone[j*3+c]+edge),0,255)];
+          mean[c]+=out[j*3+c]/n;
+        }
+      }
+      for(j=0;j<n*3;j++) out[j]-=mean[j%3];
+      return {shift:out,mean:mean};
+    }
+    // Tiles too small for every sample get an averaged copy, not a sparkling one.
+    function shrink(from,N,R){
+      if(R===N) return from;
+      var out=new Float32Array(R*R*3), count=new Uint16Array(R*R), x,y,c,j;
+      for(y=0;y<N;y++) for(x=0;x<N;x++){
+        j=Math.floor(y*R/N)*R+Math.floor(x*R/N); count[j]++;
+        for(c=0;c<3;c++) out[j*3+c]+=from[(y*N+x)*3+c];
+      }
+      for(j=0;j<out.length;j++) out[j]/=count[j/3|0];
+      return out;
+    }
+    function strength(depth){
+      if(depth>=1) return Math.pow(v.echo/100,depth-1);
+      var t=clamp(depth/.7,0,1);
+      return t*t*(3-2*t);
+    }
+    // Which sample each column (or row) of the output lands on, at every level.
+    function track(n,R,N,k,left,span,step){
+      var out=new Int32Array(n), x, j, u;
+      for(x=0;x<n;x++){
+        u=left+(x+.5)/n*span;
+        for(j=1;j<k;j++){ u*=N; u-=Math.floor(u); }
+        out[x]=Math.min(R-1,Math.floor(u*R))*step;
+      }
+      return out;
+    }
+    function frameNest(){
+      if(!developing) advance();
+      var N=v.tiles, scene=readScene(N);
+      if(!scene) return;
+      if(!cell) cell=[N>>1,Math.floor(N*.4)];
+      var size=workSize(LOW_MEMORY?230000:(SLOW_DEVICE?330000:520000),moving()), w=size[0], h=size[1];
+      var t=pos-Math.floor(pos), scale=Math.pow(N,t), span=1/scale, levels=[], k, j, x, y, n;
+      var left=Math.min(cell[0],N-1)/(N-1)*(1-span), top=Math.min(cell[1],N-1)/(N-1)*(1-span);
+      for(k=1;k<6;k++){
+        var tile=Math.min(w,h)*scale/Math.pow(N,k-1);      // pixels across one whole picture
+        if(k>1 && tile<3) break;
+        var R=Math.max(1,Math.min(N,Math.round(tile))), s=shrink(scene.shift,N,R);
+        var gain=strength(k-t)*(k>1?clamp((tile-3)/9,0,1):1), a=new Int16Array(R*R*3);
+        // Small tiles give up colour before contrast. On a red wall, a grey cat
+        // would otherwise have to turn cyan for its tile to average out grey.
+        var tint=gain*Math.pow(.45,Math.max(0,k-t-1)), base=k===1?4096:0, own=k===1?1:0;
+        for(j=0;j<a.length;j+=3){
+          var grey=(.3*s[j]+.59*s[j+1]+.11*s[j+2])*(gain-tint);
+          a[j]=s[j]*tint+grey+scene.mean[0]*own+base;
+          a[j+1]=s[j+1]*tint+grey+scene.mean[1]*own+base;
+          a[j+2]=s[j+2]*tint+grey+scene.mean[2]*own+base;
+        }
+        levels.push({a:a,x:track(w,R,N,k,left,span,3),y:track(h,R,N,k,top,span,R*3)});
+      }
+      // Always at least three, so the inner loop has nothing to decide.
+      while(levels.length<3) levels.push({a:new Int16Array(3),x:new Int32Array(w),y:new Int32Array(h)});
+      fitSurface(layer,w,h);
+      if(!pixels || pixels.width!==w || pixels.height!==h) pixels=layer.x.createImageData(w,h);
+      var o=pixels.data, A=levels[0], B=levels[1], C=levels[2], D=levels[3];
+      var aa=A.a, ba=B.a, ca=C.a, ax=A.x, bx=B.x, cx=C.x;
+      for(y=0,n=0;y<h;y++){
+        var ay=A.y[y], by=B.y[y], cy=C.y[y];
+        for(x=0;x<w;x++,n+=4){
+          var p=ay+ax[x], q=by+bx[x], r=cy+cx[x], e0=0, e1=0, e2=0;
+          if(D){ j=D.y[y]+D.x[x]; e0=D.a[j]; e1=D.a[j+1]; e2=D.a[j+2]; }
+          o[n]=LIGHT[(aa[p]+ba[q]+ca[r]+e0)&8191];
+          o[n+1]=LIGHT[(aa[p+1]+ba[q+1]+ca[r+1]+e1)&8191];
+          o[n+2]=LIGHT[(aa[p+2]+ba[q+2]+ca[r+2]+e2)&8191];
+          o[n+3]=255;
+        }
+      }
+      layer.x.putImageData(pixels,0,0);
+      showWork(layer);
+      if(developing && w*h>1800000){ pixels=null; fitSurface(layer,1,1); }
+      var deep=Math.round(pos);
+      hSub.textContent=(deep?commas(Math.abs(deep))+(deep>0?' deep':' out'):commas(N*N)+' of itself')+
+        (v.fall==='hand'?' · tap one':' · tap to steer');
+    }
+    reg({
+      id:'nest',name:'Nest',line:'A photo made of itself',
+      note:'Your scene, built from tiny copies of your scene. Tap any tile to fall into it. It turns out to be the whole picture again, made of tiles again, all the way down. Drag up to sink in by hand and down to climb back out. Forever keeps falling into the same tile and makes a video with no end. Fewer tiles are easier to make out, more tiles give a better likeness.',
+      v:v,moving:moving,
+      ctrl:[{t:'seg',k:'fall',label:'Fall',opts:[['hand','By tap'],['in','Forever'],['out','Back out']]},
+            {t:'seg',k:'ink',label:'Ink',opts:[['colour','Colour'],['mono','Mono']]},
+            {t:'sld',k:'tiles',label:'Tiles across',min:12,max:80},
+            {t:'sld',k:'echo',label:'Tile contrast',min:20,max:100},
+            {t:'sld',k:'speed',label:'Speed',min:10,max:100}],
+      init:function(){ level=exposure(); },
+      frame:frameNest,
+      touch:function(x,y,phase){
+        if(phase==='move'){
+          if(!press) return;
+          if(!scrub){
+            if(Math.abs(y-press.y)<.03) return;
+            scrub=true; press={y:y,pos:pos}; vel=0;
+          }
+          travel(press.pos+(press.y-y)*1.8);
+          return;
+        }
+        press={y:y,pos:pos};
+        last=now();
+        if(pos===Math.floor(pos)) cell=cellAt(x,y); else queue=cellAt(x,y);
+        if(v.fall==='hand') goal=Math.min(goal+1,Math.floor(pos)+3);
+      },
+      resetPoint:function(){ pos=goal=vel=0; cell=queue=press=null; scrub=false; }
+    });
+  })();
+
   // Keep the negative for Heist, the pen strokes and the
   // collected swatches in memory only. Camera changes clear each series.
-  var experiments=['heist','ping','scrawl','hunt','stutter','noon'];
-  var latest=['noon','stutter','heist','ping','scrawl'];
+  var experiments=['heist','ping','scrawl','hunt','stutter','noon','nest'];
+  var latest=['nest','noon','stutter','heist','ping'];
 
   // HEIST. Stable counting sorts on both sides. Each output address is
   // visited once, and every donor pixel leaves the bank exactly once.
@@ -9340,7 +9520,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
       var c=CAMS.splice(k,1)[0]; CAMS.splice(to,0,c);
     }
     var order=[
-      'gamut','noon','stutter','heist','ping','scrawl','hunt','gravity','melt','rush','mercury','rip','trichrome','rosette','duplex','booth',
+      'gamut','nest','noon','stutter','heist','ping','scrawl','hunt','gravity','melt','rush','mercury','rip','trichrome','rosette','duplex','booth',
       'infinite','onebit','bluehell','ridge','ascii','shatter','prism','halo',
       'interference','litho','ribbon','ink','facet','fold','joiner','mosaic','goober',
       'vhs','rain'
@@ -9713,7 +9893,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
   function example(c){
     var i=samples.indexOf(c.id), el=document.createElement('div');
     var unique=experiments.indexOf(c.id);
-    if(c.id==='stutter' || c.id==='noon'){
+    if(['stutter','noon','nest'].indexOf(c.id)>=0){
       el.className='preview';
       el.style.backgroundImage="url('assets/"+c.id+".webp')";
       el.style.backgroundSize='cover';
@@ -9761,7 +9941,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
   // canonical order for saved settings, deep links and the sample sprites.
   var allIndices=CAMS.map(function(c,i){return i;}), rackIndices=allIndices;
   var packs=[
-    ['Oddities','#78d7ff','heist ping scrawl hunt stutter noon'],
+    ['Oddities','#78d7ff','heist ping scrawl hunt stutter noon nest'],
     ['Chroma','#ff8851','gamut prism trichrome stain'],
     ['Press','#ece4ce','onebit duplex litho ink ascii'],
     ['Physics','#c4aaff','gravity melt mercury rush rosette'],
@@ -10593,7 +10773,11 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
       leaning=false; peek.className=peek.classList.contains('left')?'left':'';
       glideIn(0);
     }
+    // After a tap, browsers send the same press again as a mouse. Once is enough.
+    var touched=null;
     function down(e){
+      if(!e.touches && touched && now()-touched.at<700 &&
+         Math.abs(e.clientX-touched.x)+Math.abs(e.clientY-touched.y)<4) return;
       if(e.touches && e.touches.length>1){ tracking=false; straighten(); return; }
       var t=e.touches?e.touches[0]:e;
       if(!ready || e.target!==frame){ tracking=false; return; }
@@ -10617,6 +10801,7 @@ body:has(#proof:not([hidden])) #bShot:before{box-shadow:inset 0 0 0 2px var(--li
       }
     }
     function up(e){
+      if(e.changedTouches) touched={at:now(),x:e.changedTouches[0].clientX,y:e.changedTouches[0].clientY};
       if(!tracking) return;
       tracking=false;
       endDrag();

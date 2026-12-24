@@ -19,10 +19,10 @@ def check(browser, base):
     assert page.evaluate("fetch('assets/oddities.webp').then(x => x.ok)")
     page.locator("#railGrid").tap()
     page.locator("[data-filter=fresh]").tap()
-    assert page.locator(".tile:visible b").all_inner_texts() == ["Noon", "Stutter", "Heist", "Ping", "Scrawl"]
+    assert page.locator(".tile:visible b").all_inner_texts() == ["Nest", "Noon", "Stutter", "Heist", "Ping"]
     page.locator("#packsToggle").tap()
     page.locator("#packGrid strong", has_text="Oddities").tap()
-    expect(page.locator("#rack button")).to_have_count(6)
+    expect(page.locator("#rack button")).to_have_count(7)
 
     # An opaque donor with a unique colour at every position. Change the
     # subject through the native-camera file input after banking this image.
@@ -127,6 +127,8 @@ def check(browser, base):
     page.locator("#next").tap()
     expect(page.locator("#hName")).to_have_text("Noon")
     expect(page.locator("#advance")).to_have_text("Keep morning")
+    page.locator("#next").tap()
+    expect(page.locator("#hName")).to_have_text("Nest")
     page.locator("#next").tap()
     expect(page.locator("#hName")).to_have_text("Heist")
     expect(page.locator("#advance")).to_have_text("Steal pixels")
